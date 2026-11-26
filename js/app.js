@@ -566,6 +566,7 @@ function renderInspector() {
   if (sel.kind === 'panel') {
     const p = S.profile;
     el.innerHTML = `<h2>Profile block</h2><div class="dim">5 × 10 in · fixed text column</div>
+      <div class="field"><label>Text panel colour</label><div class="swatches" id="ipSw"></div></div>
       <div class="field"><label for="ipName">Full name</label>
         <input id="ipName" type="text" placeholder="e.g. Aanya Mehta">
         <div class="meta" id="imName"></div></div>
@@ -579,8 +580,7 @@ function renderInspector() {
         <div class="meta" id="imWeb"></div></div>
       <div class="field"><label for="ipPhone">WhatsApp QR number</label>
         <div class="phone"><span>+</span><input id="ipCC" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" aria-label="Country code"><input id="ipPhone" type="tel" inputmode="numeric" pattern="[0-9]*" maxlength="16" placeholder="9876543210" aria-label="10-digit WhatsApp number"></div>
-        <div class="meta" id="imPhone"></div></div>
-      <div class="field"><label>Text panel colour</label><div class="swatches" id="ipSw"></div></div>`;
+        <div class="meta" id="imPhone"></div></div>`;
     $('ipName').value = p.name; $('ipBio').value = p.bio; $('ipWeb').value = p.web;
     $('ipCC').value = p.cc; $('ipPhone').value = p.phone;
     $('ipName').addEventListener('input', () => applyFieldInput('fName', $('ipName')));
