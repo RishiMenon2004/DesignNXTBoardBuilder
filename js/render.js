@@ -221,9 +221,39 @@ function stickerMarkup(key, hidePlaceholder) {
 const handlesOf = r => [{e: 't', x: r.x + r.w / 2, y: r.y}, {e: 'b', x: r.x + r.w / 2, y: r.y + r.h}, {e: 'l', x: r.x, y: r.y + r.h / 2}, {e: 'r', x: r.x + r.w, y: r.y + r.h / 2}];
 
 /* ============================== rules panel ============================== */
+function updatePdfSizeEstimate() {
+  const rawEl = $('pdfEstRaw'), lossEl = $('pdfEstLossless');
+  if (!rawEl || !lossEl) return;
+  const keepRgb = S.colorMode === 'rgb';
+  let rawBytes = 260000, lossBytes = 260000; // embedded EIL fonts + FOGRA39 ICC + vector page
+  const addImg = (im, r, z, fx, fy) => {
+    if (!im) return;
+    if (im.cmyk && im.cmyk.kind === 'jpeg') {
+      const sz = im.blob ? im.blob.size : 0;
+      rawBytes += sz; lossBytes += sz;
+      return;
+    }
+    const pl = place(im, r, z, fx, fy);
+    const ix0 = clamp(Math.floor((r.x - pl.x) / pl.s), 0, im.w - 1), iy0 = clamp(Math.floor((r.y - pl.y) / pl.s), 0, im.h - 1);
+    const ix1 = clamp(Math.ceil((r.x + r.w - pl.x) / pl.s), ix0 + 1, im.w), iy1 = clamp(Math.ceil((r.y + r.h - pl.y) / pl.s), iy0 + 1, im.h);
+    let ow = ix1 - ix0, oh = iy1 - iy0;
+    const ppi = 72 / pl.s;
+    if (ppi > PPI_MAX) { const k = PPI_MAX / ppi; ow = Math.max(1, Math.round(ow * k)); oh = Math.max(1, Math.round(oh * k)); }
+    const nc = (keepRgb && !(im.cmyk && im.cmyk.kind === 'tiff')) ? 3 : 4;
+    const bytes = ow * oh * nc;
+    rawBytes += bytes;
+    lossBytes += bytes * 0.45;
+  };
+  if (S.profile.photo) addImg(IMGS.get(S.profile.photo.img), bleedRect(PHOTO()), S.profile.photo.zoom, S.profile.photo.fx, S.profile.photo.fy);
+  S.blocks.forEach(b => { if (b.type === 'image') addImg(IMGS.get(b.img), bleedRect(blockRect(b)), b.zoom, b.fx, b.fy); });
+  const fmt = b => b < 1048576 ? `~${Math.max(1, Math.round(b / 1024))} KB` : `~${b >= 10485760 ? Math.round(b / 1048576) : (b / 1048576).toFixed(1)} MB`;
+  rawEl.textContent = `Largest File Size · ${fmt(rawBytes)}`;
+  lossEl.textContent = `Smaller File Size · ${fmt(lossBytes)}`;
+}
 let hasStarted = false;
 function markStarted() { if (!hasStarted) { hasStarted = true; if (lastEval) renderRules(lastEval); } }
 function renderRules(ev) {
+  updatePdfSizeEstimate();
   const ic = {ok: '✓', warn: '!', err: '×'};
   const errs = ev.list.filter(r => r.level === 'err');
   const warns = ev.list.filter(r => r.level === 'warn');
