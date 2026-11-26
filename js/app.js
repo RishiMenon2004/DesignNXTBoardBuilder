@@ -581,17 +581,53 @@ function renderInspector() {
   if (b.type === 'color') {
     body.innerHTML = `<div class="swatches" id="iSw"></div>`;
     makeSwatches($('iSw'), () => b.color, i => { b.color = i; commit(); });
-  } else if (im) {
-    body.innerHTML = `<div class="row"><span>Zoom</span><input type="range" id="iZoom" min="1" max="4" step="0.01" value="${b.zoom}"></div>
+  } else {
+    const proj = S.library.map(id => IMGS.get(id)).filter(Boolean);
+    body.innerHTML = `<div class="sel-img-wrap">
+        <button type="button" class="sel-img-btn" id="iImgPickBtn" aria-expanded="false">
+          <span class="sel-img-th" id="iImgTh">${im ? '' : '+'}</span>
+          <span class="sel-img-meta"><b>${im ? esc(im.name) : 'No image selected'}</b><span>${im ? `${im.w} × ${im.h} px` : (proj.length ? `Choose from ${proj.length} uploaded` : 'Upload an image')}</span></span>
+          <span class="sel-img-chev">Change ▾</span>
+        </button>
+        <div class="sel-img-picker" id="iImgPicker" hidden>
+          ${proj.length ? '<div class="sel-img-grid" id="iImgGrid"></div>' : '<p class="hint">No uploaded images yet.</p>'}
+          <button type="button" class="small primary btn-up" id="iUploadNew">+ Upload new image</button>
+        </div>
+      </div>` + (im ? `<div class="row"><span>Zoom</span><input type="range" id="iZoom" min="1" max="4" step="0.01" value="${b.zoom}"></div>
       <p class="hint" style="margin-top:0">Drag the image on the board to reposition it.</p>
       <div class="row">${ppiBadge(ppiOf(im, bleedRect(r), b.zoom))}<button class="small ghost" id="iReset">Reset crop</button></div>
-      <div class="row"><button class="small" id="iReplace">Replace image</button><button class="small ghost" id="iRemove">Remove image</button></div>`;
-    bindZoom(b);
-    $('iRemove').onclick = () => { b.img = null; commit(); };
-    $('iReplace').onclick = () => pickForBlock(b.id);
-  } else {
-    body.innerHTML = `<button class="small" id="iUpload">Upload image for this block</button><p class="hint">Or double-click the box, drop a file onto it, or click a thumbnail in <b>Images</b>.</p>`;
-    $('iUpload').onclick = () => pickForBlock(b.id);
+      <div class="row"><button class="small" id="iReplace">Replace file</button><button class="small ghost" id="iRemove">Remove image</button></div>`
+      : `<button class="small" id="iUpload">Upload image for this block</button><p class="hint">Or double-click the box, drop a file onto it, or click <b>Change ▾</b> above.</p>`);
+    if (im) $('iImgTh').appendChild(thumbCanvas(im, 80));
+    const grid = $('iImgGrid');
+    if (grid) {
+      proj.forEach(item => {
+        const used = S.blocks.filter(k => k.type === 'image' && k.img === item.id).map(k => S.blocks.indexOf(k) + 1);
+        const t = document.createElement('button');
+        t.type = 'button';
+        t.className = 'thumb' + (used.length ? ' used' : '') + (b.img === item.id ? ' cur' : '');
+        t.appendChild(thumbCanvas(item, 100));
+        t.title = `${item.name} · ${item.w}×${item.h}px`;
+        if (used.length) t.dataset.used = used.join(',');
+        t.onclick = () => { b.type = 'image'; b.img = item.id; b.zoom = 1; b.fx = .5; b.fy = .5; commit(); };
+        grid.appendChild(t);
+      });
+    }
+    const pickBtn = $('iImgPickBtn'), picker = $('iImgPicker');
+    pickBtn.onclick = () => {
+      const open = picker.hidden;
+      picker.hidden = !open;
+      pickBtn.classList.toggle('open', open);
+      pickBtn.setAttribute('aria-expanded', open);
+    };
+    $('iUploadNew').onclick = () => pickForBlock(b.id);
+    if (im) {
+      bindZoom(b);
+      $('iRemove').onclick = () => { b.img = null; commit(); };
+      $('iReplace').onclick = () => pickForBlock(b.id);
+    } else {
+      $('iUpload').onclick = () => pickForBlock(b.id);
+    }
   }
   el.querySelectorAll('.seg button').forEach(bt => bt.onclick = () => { b.type = bt.dataset.t; commit(); });
   $('iDel').onclick = () => deleteSelected();
