@@ -220,6 +220,8 @@ $('btnAutofill').onclick = () => { autofill(false); commit(); };
 /* ============================== profile form ============================== */
 const swatchTip = $('swatchTip');
 function placeTip(el) {
+  swatchTip.style.left = '0px';
+  swatchTip.style.top = '0px';
   const r = el.getBoundingClientRect(), tw_ = swatchTip.offsetWidth, th_ = swatchTip.offsetHeight;
   const cx = clamp(r.left + r.width / 2, tw_ / 2 + 8, window.innerWidth - tw_ / 2 - 8);
   const below = r.top - th_ - 10 < 6;

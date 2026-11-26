@@ -34,7 +34,7 @@ function renderInspector() {
         <div class="meta" id="imName"></div></div>
       <div class="field"><label>Looking for</label>
         <div class="seg2" id="ipLooking" role="radiogroup" aria-label="Looking for"><button type="button" role="radio" data-look="PLACEMENT">Placement</button><button type="button" role="radio" data-look="INTERNSHIP">4 – 6 mo internship</button></div></div>
-      <div class="field"><div class="label-row"><label for="ipBio">About you</label><button type="button" class="fmt-btn small-fmt" id="ipBold" title="Bold the selected text (Ctrl+B)" aria-label="Bold"><b>B</b></button></div>
+      <div class="field"><div class="label-row"><label for="ipBio">About you</label><button type="button" class="fmt-btn small-fmt" id="ipBold" title="Bold (Ctrl+B)" aria-label="Bold"><b>B</b></button></div>
         <div id="ipBio" class="ce-input" contenteditable="true" role="textbox" aria-multiline="true" aria-label="About you" data-placeholder="Short descriptive text about your expertise, interests, projects, internship experience…"></div>
         <div class="meter"><div class="meterbar"><i id="ipBioBar"></i></div><span id="imBio"></span></div>
         <div class="spellpop" id="ipSpellPop" role="status" aria-live="polite" hidden></div></div>
