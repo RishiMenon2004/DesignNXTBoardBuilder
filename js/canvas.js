@@ -82,13 +82,44 @@ function syncFmtBar() {
   bar.style.left = (first.left + first.width / 2 - lr.left - bw / 2) + 'px';
   bar.style.top = (first.top - lr.top - bh - 6) + 'px';
 }
-function toggleBoldCE() {
-  if (!inlineEd || inlineEd.kind !== 'bio') return;
-  inlineEd.el.focus();
+function toggleBoldIn(el) {
+  if (!el) return;
+  el.focus();
   document.execCommand('styleWithCSS', false, false);
   document.execCommand('bold');
-  inlineEd.el.dispatchEvent(new Event('input'));
+  el.dispatchEvent(new Event('input'));
+}
+function toggleBoldCE() {
+  if (!inlineEd || inlineEd.kind !== 'bio') return;
+  toggleBoldIn(inlineEd.el);
   syncFmtBar();
+}
+// sidebar "About you": a contenteditable that shows bold as bold, but still behaves like the old textarea
+// (.value reads/writes the **marker** text, setSelectionRange works) so the rest of the app is unchanged
+function makeBioField(el) {
+  if (!el || el.__bio) return el;
+  el.__bio = true;
+  Object.defineProperty(el, 'value', {
+    get() { return getBioCE(el); },
+    set(v) { if (v !== getBioCE(el)) setBioCE(el, v); el.classList.toggle('is-empty', !stripMarks(v)); },
+  });
+  el.setSelectionRange = s => setCaretCE(el, stripMarks(getBioCE(el).slice(0, s)).length);
+  el.addEventListener('input', () => {
+    const txt = getBioCE(el);
+    el.classList.toggle('is-empty', !stripMarks(txt));
+    if (!el.querySelector('p')) setBioCE(el, txt);
+  });
+  el.addEventListener('paste', e => {
+    e.preventDefault();
+    document.execCommand('insertText', false, (e.clipboardData || window.clipboardData).getData('text/plain'));
+  });
+  el.addEventListener('keydown', e => {
+    if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+    const k = e.key.toLowerCase();
+    if (k === 'b') { e.preventDefault(); toggleBoldIn(el); }
+    else if (k === 'i' || k === 'u') e.preventDefault();   // the print font has no italic/underline
+  });
+  return el;
 }
 function setBioCE(el, text) {
   el.innerHTML = '';

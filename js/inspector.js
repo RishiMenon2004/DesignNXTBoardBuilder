@@ -35,7 +35,7 @@ function renderInspector() {
       <div class="field"><label>Looking for</label>
         <div class="seg2" id="ipLooking" role="radiogroup" aria-label="Looking for"><button type="button" role="radio" data-look="PLACEMENT">Placement</button><button type="button" role="radio" data-look="INTERNSHIP">4 – 6 mo internship</button></div></div>
       <div class="field"><div class="label-row"><label for="ipBio">About you</label><button type="button" class="fmt-btn small-fmt" id="ipBold" title="Bold the selected text (Ctrl+B)" aria-label="Bold"><b>B</b></button></div>
-        <textarea id="ipBio" rows="7" placeholder="Short descriptive text about your expertise, interests, projects, internship experience…"></textarea>
+        <div id="ipBio" class="ce-input" contenteditable="true" role="textbox" aria-multiline="true" aria-label="About you" data-placeholder="Short descriptive text about your expertise, interests, projects, internship experience…"></div>
         <div class="meter"><div class="meterbar"><i id="ipBioBar"></i></div><span id="imBio"></span></div>
         <div class="spellpop" id="ipSpellPop" role="status" aria-live="polite" hidden></div></div>
       <div class="field"><label for="ipWeb">Portfolio website</label>
@@ -48,12 +48,13 @@ function renderInspector() {
         <div id="qrBig" class="qrBig"></div>
         <p class="hint">Recruiters who scan it get this message pre-filled:<br><em>“Hi, I'm [Recruiters Name] from [Company Name]. Please share your DesigNXT portfolio link for us to review your work further.”</em></p>
       </div>`;
+    makeBioField($('ipBio'));
     $('ipName').value = p.name; $('ipBio').value = p.bio; $('ipWeb').value = p.web;
     $('ipCC').value = p.cc; $('ipPhone').value = p.phone;
     $('ipName').addEventListener('input', () => applyFieldInput('fName', $('ipName')));
     $('ipBio').addEventListener('input', () => applyFieldInput('fBio', $('ipBio')));
     $('ipBold').addEventListener('mousedown', e => e.preventDefault());   // keep the textarea selection
-    $('ipBold').addEventListener('click', () => toggleBoldTextarea($('ipBio')));
+    $('ipBold').addEventListener('click', () => toggleBoldIn($('ipBio')));
     $('ipWeb').addEventListener('input', () => applyFieldInput('fWeb', $('ipWeb')));
     [$('ipCC'), $('ipPhone')].forEach(inp => inp.addEventListener('input', () => applyPhoneInput($('ipCC'), $('ipPhone'))));
     $('ipLooking').querySelectorAll('[data-look]').forEach(c => c.onclick = () => { S.profile.looking = c.dataset.look; syncChoices(); commit(); });

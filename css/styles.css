@@ -302,7 +302,7 @@ button.xs{padding:4px 8px;font-size:10.5px;text-transform:uppercase;letter-spaci
 
 /* ---------- Form controls ---------- */
 .field{margin:0 0 12px}.field:last-child{margin-bottom:0}
-.field>label{
+.field>label,.field>.label-row>label{
   display:block;font-size:11px;font-weight:700;color:var(--ink2);
   text-transform:uppercase;letter-spacing:.05em;margin:0 0 5px;
 }
@@ -1052,5 +1052,15 @@ button.danger-solid:hover{background:#a52619;border-color:#a52619}
 .fmt-btn:hover{background:var(--surface);border-color:var(--line)}
 .fmt-btn.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 .label-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.label-row label{margin:0}
+.label-row label{margin:0!important}
+.label-row{margin-bottom:6px}
 .small-fmt{width:24px;height:22px;border-color:var(--line);background:var(--paper)}
+
+/* sidebar "About you" rich-text field: looks like the other inputs, shows bold as bold */
+.ce-input{width:100%;min-height:110px;max-height:320px;overflow:auto;resize:vertical;border:1px solid var(--line2);padding:7px 9px;background:var(--paper);outline:none;font-size:12.5px;line-height:1.45;white-space:pre-wrap;word-break:break-word;position:relative;cursor:text}
+.ce-input:hover{border-color:var(--ink2)}
+.ce-input:focus{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.ce-input p{margin:0;min-height:1.45em}
+.ce-input p + p{margin-top:.45em}
+.ce-input b,.ce-input strong{font-weight:700}
+.ce-input.is-empty::before{content:attr(data-placeholder);color:var(--muted);pointer-events:none;position:absolute;left:9px;top:7px;right:9px}
