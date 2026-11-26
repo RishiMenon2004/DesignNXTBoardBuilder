@@ -442,6 +442,12 @@ function renderRules(ev) {
   const st = $('status');
   if (ev.errors) { st.textContent = `${ev.errors} issue${ev.errors > 1 ? 's' : ''} to fix before export.`; st.classList.add('bad'); }
   else { st.textContent = ev.warns ? `Ready to export (${ev.warns} note${ev.warns > 1 ? 's' : ''}).` : 'Ready to export. 15 × 30 in + 3 mm bleed, CMYK, EIL fonts embedded, no marks.'; st.classList.remove('bad'); }
+  const rb = $('rulesBadge');
+  if (rb) {
+    rb.hidden = false;
+    rb.className = 'rtab-badge ' + (ev.errors ? 'err' : ev.warns ? 'warn' : 'ok');
+    rb.textContent = ev.errors ? ev.errors : ev.warns ? ev.warns : '✓';
+  }
 }
 
 /* ============================== inspector ============================== */
@@ -509,7 +515,9 @@ function updatePpiBadge() {
 /* ============================== library ============================== */
 function renderLibrary() {
   const lib = $('library'), proj = S.library.map(id => IMGS.get(id)).filter(Boolean);
-  if (!proj.length) { lib.innerHTML = '<p class="hint">Upload your project photographs. Click a thumbnail to place it in the selected block.</p>'; return; }
+  const badge = $('imgCountBadge');
+  if (badge) { badge.textContent = proj.length; badge.hidden = !proj.length; }
+  if (!proj.length) { lib.innerHTML = '<p class="hint">Upload your project photographs. Click a thumbnail to place it in the selected block, or drop files straight onto any box.</p>'; return; }
   const curImg = sel && sel.kind === 'block' && blockById(sel.id) ? blockById(sel.id).img : null;
   lib.innerHTML = '';
   proj.forEach(im => {
@@ -761,12 +769,12 @@ svg.addEventListener('pointerdown', e => {
     sel = {kind: 'block', id: b.id};
     drag = {mode: 'pan', last: p, moved: false, blockId: b.id, start: p};
     svg.setPointerCapture(e.pointerId);
-    if (changed) { render(); renderInspector(); renderLibrary(); }
+    if (changed) { openRightTab('design'); render(); renderInspector(); renderLibrary(); }
     return;
   }
   if (inR(p, PHOTO())) {
     sel = {kind: 'photo'}; drag = {mode: 'pan', last: p}; svg.setPointerCapture(e.pointerId);
-    render(); renderInspector(); renderLibrary();
+    openRightTab('design'); render(); renderInspector(); renderLibrary();
     if (!S.profile.photo) $('photoInput').click();
     return;
   }
@@ -930,12 +938,43 @@ function layoutThumb(L) {
     g.appendChild(b);
   });
 })();
-function toggleGallery(open) {
-  const g = $('gallery'), on = open == null ? g.hidden : open;
-  g.hidden = !on; $('btnLayouts').setAttribute('aria-expanded', on);
+/* ============================== Figma-style sidebar tabs ============================== */
+const leftDock = $('leftDock'), btnToggleLeft = $('btnToggleLeft');
+function openLeftTab(name) {
+  if (leftDock) leftDock.classList.remove('collapsed');
+  if (btnToggleLeft) btnToggleLeft.classList.remove('collapsed');
+  document.querySelectorAll('[data-ltab]').forEach(b => {
+    const on = b.dataset.ltab === name;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-selected', on);
+  });
+  document.querySelectorAll('[data-lpane]').forEach(p => { p.hidden = p.dataset.lpane !== name; p.classList.toggle('on', p.dataset.lpane === name); });
 }
-$('btnLayouts').onclick = e => { e.stopPropagation(); toggleGallery(); };
-document.addEventListener('click', e => { if (!$('gallery').hidden && !$('gallery').contains(e.target) && e.target !== $('btnLayouts')) toggleGallery(false); });
+function openRightTab(name) {
+  document.querySelectorAll('[data-rtab]').forEach(b => {
+    const on = b.dataset.rtab === name;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-selected', on);
+  });
+  document.querySelectorAll('[data-rpane]').forEach(p => { p.hidden = p.dataset.rpane !== name; p.classList.toggle('on', p.dataset.rpane === name); });
+}
+document.querySelectorAll('[data-ltab]').forEach(b => {
+  b.onclick = () => {
+    const alreadyOn = b.classList.contains('on') && leftDock && !leftDock.classList.contains('collapsed');
+    if (alreadyOn) { leftDock.classList.add('collapsed'); if (btnToggleLeft) btnToggleLeft.classList.add('collapsed'); }
+    else openLeftTab(b.dataset.ltab);
+  };
+});
+if (btnToggleLeft && leftDock) {
+  btnToggleLeft.onclick = () => {
+    const collapsed = leftDock.classList.toggle('collapsed');
+    btnToggleLeft.classList.toggle('collapsed', collapsed);
+    btnToggleLeft.title = collapsed ? 'Expand sidebar' : 'Collapse sidebar';
+  };
+}
+document.querySelectorAll('[data-rtab]').forEach(b => { b.onclick = () => openRightTab(b.dataset.rtab); });
+
+function toggleGallery(open) { if (open) openLeftTab('layouts'); }
 function applyLayout(i) {
   const L = PRESETS[i];
   if (S.blocks.length && !confirm(`Switch to the “${L.name}” layout? Your images are kept and re-placed.`)) return;
@@ -1381,7 +1420,7 @@ function cmykEngine() {
 }
 async function exportPDF() {
   const ev = evaluate();
-  if (ev.errors) { renderRules(ev); toast(`Fix ${ev.errors} issue${ev.errors > 1 ? 's' : ''} in the rules panel first.`); $('rules').scrollIntoView({behavior: 'smooth', block: 'center'}); return; }
+  if (ev.errors) { openRightTab('export'); renderRules(ev); toast(`Fix ${ev.errors} issue${ev.errors > 1 ? 's' : ''} in Checks & Export first.`); $('rules').scrollIntoView({behavior: 'smooth', block: 'center'}); return; }
   if (SPELL) { const si = spellIssues(); if (si.words.length) { renderSpell(true); toast('Heads up: check the spelling note under “About you” before you upload.', 3800); } }
   const btns = [$('btnExport'), $('btnExportTop')]; btns.forEach(b => b.disabled = true);
   const st = $('status'); st.classList.remove('bad');
