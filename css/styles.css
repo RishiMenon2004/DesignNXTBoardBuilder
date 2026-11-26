@@ -490,6 +490,34 @@ details.guide ul{margin:6px 0 0;padding-left:16px}
 .preview-banner button{background:var(--highlight);color:var(--ink);border-color:var(--highlight);padding:3px 7px}
 .preview-banner button:hover{background:var(--paper);border-color:var(--paper)}
 
+.canvas-issues{
+  position:absolute;top:56px;right:14px;z-index:11;
+  width:258px;max-width:calc(100vw - 28px);
+  max-height:calc(100% - 340px);
+  display:flex;flex-direction:column;
+  background:var(--paper);border:1px solid var(--ink);
+  box-shadow:3px 3px 0 #1111111e;
+}
+.canvas-issues[hidden],body.preview-mode .canvas-issues{display:none}
+.ci-head{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:6px 8px 6px 10px;
+  background:var(--surface);border-bottom:1px solid var(--line);
+  font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;
+  flex:none;
+}
+.canvas-issues.collapsed .ci-head{border-bottom:0}
+.canvas-issues.collapsed .ci-list{display:none}
+.ci-head .iconbtn{height:22px;min-width:22px;padding:0;font-size:13px}
+.ci-list{padding:9px 10px;overflow-y:auto;gap:6px}
+.ci-list li{font-size:11px}
+.ci-list li small{font-size:10px}
+.ci-ok{
+  padding:8px 10px;font-size:11px;font-weight:700;
+  color:var(--ok);background:var(--ok-soft);
+  display:flex;align-items:center;gap:6px;
+}
+
 .help-anchor{position:absolute;right:14px;bottom:14px;z-index:14;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
 body.preview-mode .help-anchor{display:none}
 .help-fab{

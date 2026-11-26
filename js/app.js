@@ -514,6 +514,27 @@ function renderRules(ev) {
     rb.className = 'rtab-badge ' + (ev.errors ? 'err' : ev.warns ? 'warn' : 'ok');
     rb.textContent = ev.errors ? ev.errors : ev.warns ? ev.warns : '✓';
   }
+  const ci = $('canvasIssues'), ciList = $('ciList'), ciTitle = $('ciTitle');
+  if (ci && ciList && ciTitle) {
+    const flagged = ev.list.filter(r => r.level === 'err' || r.level === 'warn');
+    if (!flagged.length) {
+      ciTitle.textContent = '✓ Ready to export';
+      ciList.innerHTML = '<li class="ok"><span class="ic">✓</span><div>All template rules &amp; checks passed.</div></li>';
+    } else {
+      const parts = [];
+      if (ev.errors) parts.push(`${ev.errors} error${ev.errors > 1 ? 's' : ''}`);
+      if (ev.warns) parts.push(`${ev.warns} note${ev.warns > 1 ? 's' : ''}`);
+      ciTitle.textContent = parts.join(' · ');
+      ciList.innerHTML = flagged.map(r => `<li class="${r.level}"><span class="ic">${ic[r.level]}</span><div>${esc(r.title)}<small>${esc(r.detail)}</small></div></li>`).join('');
+    }
+  }
+}
+if ($('btnCiToggle') && $('canvasIssues')) {
+  $('btnCiToggle').onclick = () => {
+    const c = $('canvasIssues').classList.toggle('collapsed');
+    $('btnCiToggle').textContent = c ? '+' : '−';
+    $('btnCiToggle').title = c ? 'Expand checks' : 'Minimize checks';
+  };
 }
 
 /* ============================== inspector ============================== */
