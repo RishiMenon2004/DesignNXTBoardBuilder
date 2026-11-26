@@ -267,6 +267,9 @@ function ensureGizmo() {
     if (e.button !== 0 || view.preview) return;
     const t = gizmoTarget(); if (!t) return;
     e.preventDefault(); e.stopPropagation();
+    // the handle appears under the cursor after the first click of a double-click, so it has to pass doubles on
+    clearTimeout(popTimer);
+    if (isDoublePress(e) && onBoardDoublePress(e)) return;
     mv.classList.add('grabbing');
     gDrag = {startX: e.clientX, startY: e.clientY, last: toPt(e), rawFx: t.obj.fx, rawFy: t.obj.fy, active: false, id: e.pointerId};
     mv.setPointerCapture(e.pointerId);
