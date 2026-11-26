@@ -1767,6 +1767,10 @@ async function nextNumber(kind) {
 function syncColorModeUI() {
   const rgb = S.colorMode === 'rgb';
   document.querySelectorAll('input[name=colormode]').forEach(r => { r.checked = r.value === (rgb ? 'rgb' : 'cmyk'); });
+  document.querySelectorAll('[data-cmode]').forEach(b => {
+    const on = b.dataset.cmode === (rgb ? 'rgb' : 'cmyk');
+    b.classList.toggle('on', on); b.setAttribute('aria-checked', on);
+  });
   const badge = $('boardSpecBadge');
   if (badge) badge.textContent = rgb ? '15 × 30 in · RGB IMAGES' : '15 × 30 in · CMYK FOGRA39';
   const info = $('expInfo');
@@ -1788,6 +1792,11 @@ function hydrateForm() {
 }
 document.querySelectorAll('input[name=pdfmode]').forEach(r => r.onchange = () => { S.pdfMode = r.value; record(); persistSoon(); });
 document.querySelectorAll('input[name=colormode]').forEach(r => r.onchange = () => { S.colorMode = r.value === 'rgb' ? 'rgb' : 'cmyk'; syncColorModeUI(); commit(); });
+document.querySelectorAll('[data-cmode]').forEach(b => b.onclick = () => {
+  const next = b.dataset.cmode === 'rgb' ? 'rgb' : 'cmyk';
+  if (S.colorMode === next) return;
+  S.colorMode = next; syncColorModeUI(); commit();
+});
 
 /* ---------- Safari: remind students to keep a backup file ---------- */
 const UA = navigator.userAgent;

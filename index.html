@@ -199,7 +199,11 @@
       <button type="button" class="xs" id="btnExitPreview">Exit (Esc)</button>
     </div>
 
-    <div class="canvas-bar-right" aria-label="Overlays and preview">
+    <div class="canvas-bar-right" aria-label="Overlays, colour mode and preview">
+      <div class="float-group" id="colorModeQuick" role="radiogroup" aria-label="Image colour space">
+        <button type="button" class="fmode on" data-cmode="cmyk" aria-checked="true" title="Convert images to CMYK (FOGRA39) · soft-proofed">CMYK</button>
+        <button type="button" class="fmode" data-cmode="rgb" aria-checked="false" title="Keep images in sRGB (wider digital-print gamut)">RGB</button>
+      </div>
       <div class="float-group view-pills" id="viewPills" role="group" aria-label="Canvas overlays">
         <label class="ftoggle" title="Toggle grid &amp; block numbers"><input type="checkbox" id="tGrid" checked><span>Grid</span></label>
         <label class="ftoggle" title="Toggle marked template zones"><input type="checkbox" id="tZones"><span>Zones</span></label>
