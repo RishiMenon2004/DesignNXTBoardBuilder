@@ -4,7 +4,7 @@ let imgPickerOpenFor = null;
 function renderInspector() {
   const el = $('inspector');
   if (!sel) {
-    el.innerHTML = `<h2>Inspector</h2><p class="hint" style="margin:0 0 12px">Click any <b>block</b>, <b>profile photo</b>, <b>profile text panel</b>, or <b>sticker</b> on the board to edit it here. Drag across empty cells to draw a new block.</p>
+    el.innerHTML = `<h2>Inspector</h2><p class="hint" style="margin:0 0 12px">Select anything on the board to edit it, or drag empty cells to draw a block.</p>
       <div class="sec-label">Quick edit</div>
       <div class="insp-quick">
         <button type="button" data-qsel="panel"><span>Profile text &amp; QR</span>${icon('chevR')}</button>
