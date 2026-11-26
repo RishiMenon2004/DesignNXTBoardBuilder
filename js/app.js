@@ -439,6 +439,7 @@ function render() {
   if ($('btnClear')) $('btnClear').disabled = !S.blocks.length;
   if ($('btnClearLayout')) $('btnClearLayout').disabled = !S.blocks.length;
   syncPageTheme();
+  if (typeof updateImgGizmo === 'function') updateImgGizmo();
   renderRules(ev);
 }
 // On-board image: <image> with a data:/blob: URL, or: where a preview blocks image URLs: a canvas in a foreignObject
@@ -469,9 +470,9 @@ function sizeLabel(ir, r, title) {
     `<text x="${cx}" y="${cy + fs * 0.55}" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="700" font-size="${fs}" fill="#55534f">${w} × ${h} px</text>` +
     `<text x="${cx}" y="${cy + fs * 1.75}" text-anchor="middle" font-family="system-ui,sans-serif" font-size="${fs * 0.68}" fill="#8a867f">min ${mw} × ${mh}</text>`;
 }
-function sizeTag(ir, r) {      // shown on a selected box that already has an image
-  const [w, h] = pxAt(r, 300), t = `${w} × ${h} px · 300 ppi`, fs = 17, tw_ = t.length * fs * 0.56 + 18;
-  return `<rect x="${ir.x + 12}" y="${ir.y + ir.h - 12 - fs * 1.9}" width="${tw_}" height="${fs * 1.9}" fill="#111111" fill-opacity=".88"/><text x="${ir.x + 21}" y="${ir.y + ir.h - 12 - fs * 0.62}" font-family="'EIL Sans',system-ui,sans-serif" font-weight="700" font-size="${fs}" fill="#fff">${t}</text>`;
+function sizeTag(ir, r) {      // shown on a selected box that already has an image (top-right so bottom stays clear for zoom bar)
+  const [w, h] = pxAt(r, 300), t = `${w} × ${h} px · 300 ppi`, fs = 16, tw_ = t.length * fs * 0.56 + 18;
+  return `<rect x="${ir.x + ir.w - 12 - tw_}" y="${ir.y + 12}" width="${tw_}" height="${fs * 1.9}" fill="#111111" fill-opacity=".88"/><text x="${ir.x + ir.w - 12 - tw_ + 9}" y="${ir.y + 12 + fs * 1.28}" font-family="'EIL Sans',system-ui,sans-serif" font-weight="700" font-size="${fs}" fill="#fff">${t}</text>`;
 }
 function stickerMarkup(key, hidePlaceholder) {
   const st = STICKERS[key], {cx, cy, d} = STICKER;
@@ -984,15 +985,16 @@ function startInlineEdit(kind) {
   setTimeout(() => { el.focus(); const len = el.value.length; try { el.setSelectionRange(len, len); } catch (e) {} }, 0);
 }
 
-/* ============================== Affinity-style image hover gizmo ============================== */
-let hoverImg = null, gizmoBusy = false, gizmoEl = null;
-function gizmoTarget(h) {
-  if (!h) return null;
-  if (h.kind === 'photo') {
+/* ============================== Affinity-style selected image gizmo ============================== */
+let gizmoBusy = false, gizmoEl = null;
+function gizmoTarget() {
+  if (!sel) return null;
+  if (sel.kind === 'photo') {
     const im = S.profile.photo && IMGS.get(S.profile.photo.img);
     return im ? {obj: S.profile.photo, im, r: PHOTO(), br: bleedRect(PHOTO())} : null;
   }
-  const b = blockById(h.id); if (!b || b.type !== 'image') return null;
+  if (sel.kind !== 'block') return null;
+  const b = blockById(sel.id); if (!b || b.type !== 'image') return null;
   const im = IMGS.get(b.img); return im ? {obj: b, im, r: blockRect(b), br: bleedRect(blockRect(b))} : null;
 }
 function ensureGizmo() {
@@ -1014,17 +1016,15 @@ function ensureGizmo() {
   let gDrag = null;
   mv.addEventListener('pointerdown', e => {
     if (e.button !== 0 || view.preview) return;
-    const t = gizmoTarget(hoverImg); if (!t) return;
+    const t = gizmoTarget(); if (!t) return;
     e.preventDefault(); e.stopPropagation();
-    sel = hoverImg.kind === 'photo' ? {kind: 'photo'} : {kind: 'block', id: hoverImg.id};
-    openRightTab('design'); render(); renderInspector(); renderLibrary();
     gizmoBusy = true; mv.classList.add('grabbing');
     gDrag = {last: toPt(e), id: e.pointerId};
     mv.setPointerCapture(e.pointerId);
   });
   mv.addEventListener('pointermove', e => {
     if (!gDrag) return;
-    const t = gizmoTarget(hoverImg); if (!t) return;
+    const t = gizmoTarget(); if (!t) return;
     const p = toPt(e), pl = place(t.im, t.br, t.obj.zoom, t.obj.fx, t.obj.fy);
     const dx = p.x - gDrag.last.x, dy = p.y - gDrag.last.y; gDrag.last = p;
     if (t.br.w - pl.w < -0.01) t.obj.fx = clamp(t.obj.fx + dx / (t.br.w - pl.w), 0, 1);
@@ -1036,8 +1036,7 @@ function ensureGizmo() {
 
   zIn.addEventListener('pointerdown', e => { e.stopPropagation(); gizmoBusy = true; });
   zIn.addEventListener('input', () => {
-    const t = gizmoTarget(hoverImg); if (!t) return;
-    sel = hoverImg.kind === 'photo' ? {kind: 'photo'} : {kind: 'block', id: hoverImg.id};
+    const t = gizmoTarget(); if (!t) return;
     t.obj.zoom = +zIn.value;
     rst.textContent = Math.round(t.obj.zoom * 100) + '%';
     const iz = $('iZoom'); if (iz) iz.value = t.obj.zoom;
@@ -1049,19 +1048,18 @@ function ensureGizmo() {
 
   rst.addEventListener('click', e => {
     e.stopPropagation();
-    const t = gizmoTarget(hoverImg); if (!t) return;
-    sel = hoverImg.kind === 'photo' ? {kind: 'photo'} : {kind: 'block', id: hoverImg.id};
+    const t = gizmoTarget(); if (!t) return;
     t.obj.zoom = 1; t.obj.fx = .5; t.obj.fy = .5;
-    commit(); updateImgGizmo();
+    commit();
   });
   gizmoEl = g;
   return g;
 }
-function hideImgGizmo() { hoverImg = null; gizmoBusy = false; if (gizmoEl) gizmoEl.hidden = true; }
+function hideImgGizmo() { gizmoBusy = false; if (gizmoEl) gizmoEl.hidden = true; }
 function updateImgGizmo() {
   const g = ensureGizmo(); if (!g) return;
-  if (view.preview || drag || inlineEd) { g.hidden = true; return; }
-  const t = gizmoTarget(hoverImg);
+  if (view.preview || (drag && drag.mode !== 'pan') || inlineEd) { g.hidden = true; return; }
+  const t = gizmoTarget();
   if (!t) { g.hidden = true; return; }
   const scale = svg.clientWidth / PW;
   g.style.left = ((t.r.x + BL) * scale) + 'px';
@@ -1071,11 +1069,9 @@ function updateImgGizmo() {
   const zIn = g.querySelector('#gZoom'), rst = g.querySelector('#gReset');
   if (zIn && !gizmoBusy) zIn.value = t.obj.zoom;
   if (rst) rst.textContent = Math.round(t.obj.zoom * 100) + '%';
-  // hide zoom bar if frame is very tiny on screen
   g.querySelector('#gZoomBar').hidden = (t.r.w * scale < 96 || t.r.h * scale < 84);
   g.hidden = false;
 }
-$('boardWrap').addEventListener('pointerleave', () => { if (!gizmoBusy) hideImgGizmo(); });
 
 svg.addEventListener('pointerdown', e => {
   if (e.button !== 0 || view.preview) return;
@@ -1132,15 +1128,6 @@ svg.addEventListener('pointermove', e => {
   if (!drag) {
     if (view.preview) { svg.style.cursor = 'default'; return; }
     const p = toPt(e);
-    let nextHover = null;
-    if (!inSticker(p)) {
-      if (inR(p, PHOTO()) && S.profile.photo && IMGS.get(S.profile.photo.img)) nextHover = {kind: 'photo'};
-      else { const hb = blockAtPt(p); if (hb && hb.type === 'image' && IMGS.get(hb.img)) nextHover = {kind: 'block', id: hb.id}; }
-    }
-    if (!gizmoBusy) {
-      const same = (!nextHover && !hoverImg) || (nextHover && hoverImg && nextHover.kind === hoverImg.kind && nextHover.id === hoverImg.id);
-      if (!same) { hoverImg = nextHover; updateImgGizmo(); }
-    }
     if (inSticker(p) || inR(p, PHOTO())) svg.style.cursor = 'pointer';
     else if (inR(p, PANEL_R)) { const t = panelFocusAt(p); svg.style.cursor = (t === 'name' || t === 'bio') ? 'text' : 'pointer'; }
     else if (blockAtPt(p)) svg.style.cursor = 'pointer';
