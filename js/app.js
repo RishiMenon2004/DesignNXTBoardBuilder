@@ -618,7 +618,8 @@ function renderInspector() {
         <div class="seg2" id="ipLooking" role="radiogroup" aria-label="Looking for"><button type="button" role="radio" data-look="PLACEMENT">Placement</button><button type="button" role="radio" data-look="INTERNSHIP">4 – 6 mo internship</button></div></div>
       <div class="field"><label for="ipBio">About you</label>
         <textarea id="ipBio" rows="7" placeholder="Short descriptive text about your expertise, interests, projects, internship experience…"></textarea>
-        <div class="meter"><div class="meterbar"><i id="ipBioBar"></i></div><span id="imBio"></span></div></div>
+        <div class="meter"><div class="meterbar"><i id="ipBioBar"></i></div><span id="imBio"></span></div>
+        <div class="spell" id="ipSpellPop" hidden></div></div>
       <div class="field"><label for="ipWeb">Portfolio website</label>
         <input id="ipWeb" type="text" placeholder="yourname.com">
         <div class="meta" id="imWeb"></div></div>
@@ -633,7 +634,7 @@ function renderInspector() {
     [$('ipCC'), $('ipPhone')].forEach(inp => inp.addEventListener('input', () => applyPhoneInput($('ipCC'), $('ipPhone'))));
     $('ipLooking').querySelectorAll('[data-look]').forEach(c => c.onclick = () => { S.profile.looking = c.dataset.look; syncChoices(); commit(); });
     makeSwatches($('ipSw'), () => S.profile.panel, i => { S.profile.panel = i; makeSwatches($('swPanel'), () => S.profile.panel, j => { S.profile.panel = j; commit(); }); commit(); });
-    syncChoices(); updateMeters();
+    syncChoices(); updateMeters(); syncSpellPops(false);
     const focusMap = {name: 'ipName', bio: 'ipBio', qr: 'ipPhone'};
     if (sel.focus && focusMap[sel.focus]) {
       const target = $(focusMap[sel.focus]);
@@ -2048,26 +2049,37 @@ function spellIssues() {
   return {words};
 }
 let spellDismissed = '', cachedSpell = {words: []};
+function syncSpellPops(force) {
+  const pops = [$('spellPop'), $('ipSpellPop')].filter(Boolean);
+  if (!pops.length) return;
+  const iss = cachedSpell;
+  const sig = JSON.stringify(iss.words.map(x => x.w));
+  if (!iss.words.length || (!force && sig === spellDismissed)) {
+    pops.forEach(p => { p.hidden = true; });
+    return;
+  }
+  const html = `<button class="x" aria-label="Dismiss">×</button><b>Check before printing</b><ul>` +
+    iss.words.slice(0, 5).map(x => `<li><span class="w">${esc(x.w)}</span>${x.sug && x.sug.length ? ' → ' + x.sug.map(s => `<button class="s" data-w="${esc(x.w)}" data-s="${esc(s)}">${esc(s)}</button>`).join('') : ' <span class="lite">no suggestions</span>'}<button class="ig" data-ig="${esc(x.w)}">Ignore</button></li>`).join('') +
+    (iss.words.length > 5 ? `<li class="lite">+${iss.words.length - 5} more</li>` : '') + '</ul>';
+  pops.forEach(pop => {
+    pop.hidden = false;
+    pop.innerHTML = html;
+    pop.querySelector('.x').onclick = () => { spellDismissed = sig; pops.forEach(p => { p.hidden = true; }); };
+    pop.querySelectorAll('[data-s]').forEach(b => b.onclick = () => {
+      const w = b.dataset.w, sug = b.dataset.s, el = $('fBio');
+      const out = el.value.replace(new RegExp(`(^|[^A-Za-z\u00C0-\u024F'’])(${reEsc(w)})(?=[^A-Za-z\u00C0-\u024F'’]|$)`, 'g'), (m0, pre, word) => pre + (word[0] === word[0].toUpperCase() ? sug[0].toUpperCase() + sug.slice(1) : sug));
+      el.value = out; el.dispatchEvent(new Event('input')); renderSpell(true); render();
+    });
+    pop.querySelectorAll('[data-ig]').forEach(b => b.onclick = () => { IGN.add(b.dataset.ig.toLowerCase()); kvSet('spellIgnore', [...IGN]); renderSpell(true); render(); });
+  });
+}
 function renderSpell(force) {
   if (!SPELL) return;
   const prevSig = JSON.stringify(cachedSpell.words.map(x => x.w));
-  const iss = spellIssues(), pop = $('spellPop');
-  cachedSpell = iss;
-  const sig = JSON.stringify(iss.words.map(x => x.w));
+  cachedSpell = spellIssues();
+  const sig = JSON.stringify(cachedSpell.words.map(x => x.w));
   if (sig !== prevSig) scheduleEval();
-  if (!iss.words.length) { pop.hidden = true; return; }
-  if (!force && sig === spellDismissed) return;
-  pop.hidden = false;
-  pop.innerHTML = `<button class="x" aria-label="Dismiss">×</button><b>Check before printing</b><ul>` +
-    iss.words.slice(0, 5).map(x => `<li><span class="w">${esc(x.w)}</span>${x.sug && x.sug.length ? ' → ' + x.sug.map(s => `<button class="s" data-w="${esc(x.w)}" data-s="${esc(s)}">${esc(s)}</button>`).join('') : ' <span class="lite">no suggestions</span>'}<button class="ig" data-ig="${esc(x.w)}">Ignore</button></li>`).join('') +
-    (iss.words.length > 5 ? `<li class="lite">+${iss.words.length - 5} more</li>` : '') + '</ul>';
-  pop.querySelector('.x').onclick = () => { spellDismissed = sig; pop.hidden = true; };
-  pop.querySelectorAll('[data-s]').forEach(b => b.onclick = () => {
-    const w = b.dataset.w, sug = b.dataset.s, el = $('fBio');
-    const out = el.value.replace(new RegExp(`(^|[^A-Za-z\u00C0-\u024F'’])(${reEsc(w)})(?=[^A-Za-z\u00C0-\u024F'’]|$)`, 'g'), (m0, pre, word) => pre + (word[0] === word[0].toUpperCase() ? sug[0].toUpperCase() + sug.slice(1) : sug));
-    el.value = out; el.dispatchEvent(new Event('input')); renderSpell(true); render();
-  });
-  pop.querySelectorAll('[data-ig]').forEach(b => b.onclick = () => { IGN.add(b.dataset.ig.toLowerCase()); kvSet('spellIgnore', [...IGN]); renderSpell(true); render(); });
+  syncSpellPops(force);
 }
 setTimeout(() => { getSpeller(); renderSpell(false); render(); }, 1200);
 
