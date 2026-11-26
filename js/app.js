@@ -1242,7 +1242,7 @@ function updateGridHover(cell) {
     hoverHintEl = document.createElement('div');
     hoverHintEl.className = 'grid-hover-hint';
     hoverHintEl.hidden = true;
-    hoverHintEl.innerHTML = '<span></span>';
+    hoverHintEl.innerHTML = '<span class="gh-plus">+</span><span class="gh-tip"></span>';
     layer.appendChild(hoverHintEl);
   }
   if (!hoverCell || view.preview || drag || gizmoBusy || panDrag || spaceDown || inlineEd) {
@@ -1257,7 +1257,8 @@ function updateGridHover(cell) {
   hoverHintEl.style.top = ((y + BL) * sy) + 'px';
   hoverHintEl.style.width = (w * sx) + 'px';
   hoverHintEl.style.height = (h * sy) + 'px';
-  hoverHintEl.firstElementChild.textContent = sel ? '+ Drag to add box' : '+ Click or drag to add box';
+  hoverHintEl.classList.toggle('top-row', hoverCell.b === 0);
+  hoverHintEl.querySelector('.gh-tip').textContent = sel ? 'Drag to add box' : 'Click or drag to add box';
   hoverHintEl.hidden = false;
 }
 svg.addEventListener('pointerleave', () => { if (hoverCell) updateGridHover(null); });

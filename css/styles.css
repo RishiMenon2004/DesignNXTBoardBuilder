@@ -460,21 +460,36 @@ details.guide ul{margin:6px 0 0;padding-left:16px}
 .grid-hover-hint{
   position:absolute;
   pointer-events:none;
-  border:1.5px dashed rgba(17,17,17,.5);
-  background:rgba(255,255,255,.16);
+  border:1.5px dashed rgba(17,17,17,.45);
+  background:rgba(255,255,255,.18);
   display:flex;align-items:center;justify-content:center;
   z-index:12;
 }
 .grid-hover-hint[hidden]{display:none}
-.grid-hover-hint span{
-  background:rgba(17,17,17,.84);
-  color:#fff;
-  font-size:10.5px;
-  font-weight:700;
-  letter-spacing:.02em;
-  padding:4px 8px;
+.grid-hover-hint .gh-plus{
+  font-size:18px;
+  font-weight:400;
+  line-height:1;
+  color:rgba(17,17,17,.65);
+}
+.grid-hover-hint .gh-tip{
+  position:absolute;
+  left:50%;
+  bottom:calc(100% + 7px);
+  transform:translateX(-50%);
+  background:var(--ink);
+  color:var(--paper);
+  font-size:11px;
+  font-weight:600;
+  letter-spacing:.01em;
+  line-height:1.25;
+  padding:5px 9px;
   white-space:nowrap;
-  box-shadow:0 2px 8px #00000028;
+  box-shadow:0 4px 14px #00000033;
+}
+.grid-hover-hint.top-row .gh-tip{
+  bottom:auto;
+  top:calc(100% + 7px);
 }
 .img-gizmo.idle .gizmo-move{opacity:0;pointer-events:none}
 .gizmo-move{
