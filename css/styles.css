@@ -388,9 +388,17 @@ details.guide ul{margin:6px 0 0;padding-left:16px}
 }
 .thumb:hover{border-color:var(--ink)}
 .thumb.used::after{
-  content:attr(data-used);position:absolute;right:2px;bottom:2px;
+  content:attr(data-used);position:absolute;left:2px;top:2px;
   background:var(--ink);color:#fff;font-size:9.5px;font-weight:700;
   padding:0 4px;line-height:15px;
+}
+.thumb-name{
+  position:absolute;left:0;right:0;bottom:0;
+  background:rgba(17,17,17,.78);color:#fff;
+  font-size:9.5px;font-weight:500;line-height:1.35;
+  padding:2px 4px;text-align:left;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  pointer-events:none;
 }
 .thumb.cur{border-color:var(--accent)}
 .thumb .x{

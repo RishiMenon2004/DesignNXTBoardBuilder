@@ -718,7 +718,8 @@ function renderInspector() {
         t.type = 'button';
         t.className = 'thumb' + (used.length ? ' used' : '') + (b.img === item.id ? ' cur' : '');
         t.appendChild(thumbCanvas(item, 100));
-        t.title = `${item.name} · ${item.w}×${item.h}px`;
+        const nm = document.createElement('span'); nm.className = 'thumb-name'; nm.textContent = item.name;
+        t.appendChild(nm);
         if (used.length) t.dataset.used = used.join(',');
         t.onclick = () => { imgPickerOpenFor = b.id; b.type = 'image'; b.img = item.id; b.zoom = 1; b.fx = .5; b.fy = .5; commit(); };
         grid.appendChild(t);
@@ -779,7 +780,9 @@ function renderLibrary() {
     const used = S.blocks.filter(b => b.type === 'image' && b.img === im.id).map(b => S.blocks.indexOf(b) + 1);
     const t = document.createElement('button');
     t.className = 'thumb' + (used.length ? ' used' : '') + (curImg === im.id ? ' cur' : '');
-    t.appendChild(thumbCanvas(im, 140)); t.title = `${im.name} · ${im.w}×${im.h}px`;
+    t.appendChild(thumbCanvas(im, 140));
+    const nm = document.createElement('span'); nm.className = 'thumb-name'; nm.textContent = im.name;
+    t.appendChild(nm);
     if (used.length) t.dataset.used = used.join(',');
     t.onclick = () => assignImage(im.id);
     const x = document.createElement('span'); x.className = 'x'; x.textContent = '×'; x.title = 'Remove from project';
