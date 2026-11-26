@@ -443,6 +443,7 @@ function updateGridHover(cell) {
 svg.addEventListener('pointerleave', () => { if (hoverCell) updateGridHover(null); if (hoverBox) updateBoxHover(null); });
 svg.addEventListener('pointerdown', e => {
   if (e.button !== 0 || view.preview) return;
+  clearTimeout(popTimer);   // a pending single-click pop-up gives way to whatever this press does
   if (isDoublePress(e) && onBoardDoublePress(e)) { drag = null; return; }
   updateGridHover(null); updateBoxHover(null);
   closeInlineEdit();
@@ -575,7 +576,10 @@ function endDrag() {
     const b = blockById(d.id);
     if (!d.moved && b && b.type === 'image' && (d.wasSelected || !IMGS.get(b.img)) && d.upX != null) {
       // clicking an empty block, or a selected one, opens the image pop-up (a quick double-click swaps it for the file picker)
-      render(); openQuickImgPop(b.id, d.upX, d.upY); return;
+      // wait out the double-click window so a double-click goes straight to the file picker without a flash
+      render(); clearTimeout(popTimer);
+      popTimer = setTimeout(() => { if (blockById(b.id) && sel && sel.id === b.id) openQuickImgPop(b.id, d.upX, d.upY); }, DOUBLE_MS);
+      return;
     }
     if (!d.moved || !b || (b.c0 === d.orig.c0 && b.b0 === d.orig.b0)) { render(); return; }
     sortBlocks(); commit();
@@ -641,11 +645,12 @@ document.addEventListener('keydown', e => {
 });
 // The board re-renders on press/release, which removes the element under the cursor, so the browser's own
 // click/dblclick events are unreliable here. Double presses are detected by hand in the pointerdown handler.
-let lastPress = null;
+let lastPress = null, popTimer = 0;
+const DOUBLE_MS = 350;   // a second press within this window counts as a double-click
 function isDoublePress(e) {
   const now = performance.now(), prev = lastPress;
   lastPress = {t: now, x: e.clientX, y: e.clientY};
-  if (!prev || now - prev.t > 450 || Math.hypot(e.clientX - prev.x, e.clientY - prev.y) > 8) return false;
+  if (!prev || now - prev.t > DOUBLE_MS || Math.hypot(e.clientX - prev.x, e.clientY - prev.y) > 8) return false;
   lastPress = null;   // a third press starts a new pair
   return true;
 }
