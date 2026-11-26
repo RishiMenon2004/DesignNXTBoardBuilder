@@ -977,7 +977,6 @@ document.querySelectorAll('[data-rtab]').forEach(b => { b.onclick = () => openRi
 function toggleGallery(open) { if (open) openLeftTab('layouts'); }
 function applyLayout(i) {
   const L = PRESETS[i];
-  if (S.blocks.length && !confirm(`Switch to the “${L.name}” layout? Your images are kept and re-placed.`)) return;
   const imgs = S.blocks.filter(b => b.type === 'image' && IMGS.get(b.img)).map(b => b.img);
   S.parked = [];
   S.blocks = L.blocks.map(([c0, c1, b0, b1, t]) => newBlock(c0, c1, b0, b1, t === 'c' ? {type: 'color', color: S.profile.panel} : {}));
@@ -986,7 +985,7 @@ function applyLayout(i) {
   sortBlocks();
   S.blocks.forEach(b => { if (b.type === 'image' && imgs.length) b.img = imgs.shift(); });
   autofill(true); sel = null; toggleGallery(false); syncChoices(); commit();
-  toast(`“${L.name}” applied.`);
+  toast(`“${L.name}” applied · Ctrl+Z to undo`);
 }
 $('btnClear').onclick = () => { if (S.blocks.length && confirm('Remove all shape blocks?')) { S.blocks = []; sel = null; commit(); } };
 $('tGrid').onchange = e => { view.grid = e.target.checked; render(); };
