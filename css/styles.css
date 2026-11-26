@@ -1311,6 +1311,11 @@ button.danger-solid:hover{background:#a52619;border-color:#a52619}
 [data-theme="dark"] .ce-input:focus{
   background:#141416;border-color:var(--highlight);box-shadow:inset 0 0 0 1px var(--highlight);
 }
+[data-theme="dark"] .inline-ed,
+[data-theme="dark"] .inline-ed:focus{
+  background:transparent!important;border:0!important;box-shadow:none!important;
+  color:#262422!important;caret-color:#111111!important;
+}
 [data-theme="dark"] input[type=checkbox],
 [data-theme="dark"] input[type=radio]{
   background:#141416;border-color:#52525B;
