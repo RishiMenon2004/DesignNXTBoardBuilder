@@ -150,7 +150,7 @@ function setHelp(open) {
 if ($('btnHelp')) $('btnHelp').onclick = () => setHelp(true);
 if ($('btnHelpClose')) $('btnHelpClose').onclick = () => setHelp(false);
 document.addEventListener('keydown', e => {
-  if (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) || document.activeElement.isContentEditable || e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.key === 'p' || e.key === 'P') { e.preventDefault(); setPreview(!view.preview); }
   else if (e.key === '?') { e.preventDefault(); setHelp(); }
   else if (e.key === 'Escape' && view.preview) { e.preventDefault(); setPreview(false); }
@@ -371,7 +371,7 @@ function redo() { if (!hist.redo.length) return; hist.undo.push(hist.cur); hist.
 function updUndo() { $('btnUndo').disabled = !hist.undo.length; $('btnRedo').disabled = !hist.redo.length; }
 $('btnUndo').onclick = undo; $('btnRedo').onclick = redo;
 document.addEventListener('keydown', e => {
-  if (/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)) return;
+  if (/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName) || document.activeElement.isContentEditable) return;
   const mod = e.ctrlKey || e.metaKey; if (!mod) return;
   const k = e.key.toLowerCase();
   if (k === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }

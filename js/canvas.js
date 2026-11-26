@@ -26,6 +26,54 @@ function closeInlineEdit() {
   if (cur.el && cur.el.parentNode) cur.el.remove();
   render();
 }
+function getBioCE(el) {
+  const kids = [...el.childNodes];
+  if (!kids.length) return '';
+  const hasBlocks = kids.some(n => n.nodeType === 1 && /^(P|DIV)$/.test(n.nodeName));
+  if (!hasBlocks) return (el.innerText || '').replace(/\r\n/g, '\n').replace(/\n$/, '');
+  const out = [];
+  kids.forEach(n => {
+    if (n.nodeType === 3) { if (n.nodeValue) out.push(n.nodeValue); }
+    else if (n.nodeType === 1) {
+      let t = (n.innerText || '').replace(/\r\n/g, '\n');
+      if (t === '\n') t = '';
+      else t = t.replace(/\n$/, '');
+      out.push(t);
+    }
+  });
+  return out.join('\n');
+}
+function setBioCE(el, text) {
+  el.innerHTML = '';
+  const paras = String(text || '').replace(/\r\n/g, '\n').split('\n');
+  paras.forEach(line => {
+    const p = document.createElement('p');
+    if (line) p.textContent = line;
+    else p.appendChild(document.createElement('br'));
+    el.appendChild(p);
+  });
+  el.classList.toggle('is-empty', !text);
+}
+function setCaretCE(el, offset) {
+  const selObj = window.getSelection(); if (!selObj) return;
+  const range = document.createRange();
+  const paras = [...el.querySelectorAll('p')];
+  if (!paras.length) { range.selectNodeContents(el); range.collapse(false); selObj.removeAllRanges(); selObj.addRange(range); return; }
+  let rem = Math.max(0, offset);
+  for (let i = 0; i < paras.length; i++) {
+    const p = paras[i];
+    const txt = p.firstChild && p.firstChild.nodeType === 3 ? p.firstChild : null;
+    const len = txt ? txt.nodeValue.length : 0;
+    if (rem <= len || i === paras.length - 1) {
+      if (txt) range.setStart(txt, Math.min(rem, len));
+      else range.setStart(p, 0);
+      range.collapse(true);
+      selObj.removeAllRanges(); selObj.addRange(range);
+      return;
+    }
+    rem -= len + 1; // +1 for the newline between paragraphs
+  }
+}
 function positionInlineEdit() {
   if (!inlineEd) return;
   const scale = svg.clientWidth / PW;
@@ -53,11 +101,13 @@ function positionInlineEdit() {
     el.style.padding = '0';
     el.style.fontSize = (TY.bodySize * scale) + 'px';
     el.style.lineHeight = linePx + 'px';
-    el.style.height = linePx + 'px';
+    el.style.setProperty('--para-gap', (TY.paraGap * scale) + 'px');
+    el.style.maxHeight = maxH + 'px';
+    el.style.height = 'auto';
     const sh = Math.min(maxH, Math.max(linePx, el.scrollHeight));
-    el.style.height = sh + 'px';
-    const nLines = Math.max(1, Math.round(sh / linePx));
-    inlineEd.lastBioY = TY.bodyY + (nLines - 1) * TY.lead;
+    const bioLayout = S.profile.bio.trim() ? layoutBody(S.profile.bio, '') : null;
+    const domLastY = TY.bodyY + Math.max(0, (sh - linePx) / scale);
+    inlineEd.lastBioY = bioLayout ? Math.max(bioLayout.lastY, domLastY) : TY.bodyY;
   }
 }
 function caretOffsetAt(kind, val, pt) {
@@ -102,26 +152,57 @@ function caretOffsetAt(kind, val, pt) {
 function startInlineEdit(kind, pt) {
   closeInlineEdit();
   const layer = $('inlineLayer'); if (!layer) return;
-  const el = document.createElement(kind === 'name' ? 'input' : 'textarea');
-  if (kind === 'name') el.type = 'text';
-  else el.rows = 1;
+  const isBio = kind === 'bio';
+  const el = document.createElement(isBio ? 'div' : 'input');
+  if (isBio) {
+    el.contentEditable = 'true';
+    el.dataset.placeholder = 'Type about yourself…';
+    setBioCE(el, S.profile.bio);
+  } else {
+    el.type = 'text';
+    el.value = S.profile.name;
+    el.placeholder = 'YOUR NAME';
+  }
   el.className = 'inline-ed ' + kind;
-  el.value = kind === 'name' ? S.profile.name : S.profile.bio;
-  el.placeholder = kind === 'name' ? 'YOUR NAME' : 'Type about yourself…';
   layer.appendChild(el);
   inlineEd = {kind, el};
   positionInlineEdit();
   render();
+  const bioProxy = isBio ? {
+    get value() { return getBioCE(el); },
+    set value(v) { setBioCE(el, v); },
+    setSelectionRange(s) { setCaretCE(el, s); },
+  } : null;
   el.addEventListener('input', () => {
-    applyFieldInput(kind === 'name' ? 'fName' : 'fBio', el);
-    if (kind === 'bio') { positionInlineEdit(); renderPanelText(); }
+    if (isBio) {
+      const txt = getBioCE(el);
+      el.classList.toggle('is-empty', !txt);
+      if (!el.querySelector('p')) setBioCE(el, txt);
+      applyFieldInput('fBio', bioProxy);
+      positionInlineEdit(); renderPanelText();
+    } else {
+      applyFieldInput('fName', el);
+    }
   });
+  if (isBio) {
+    el.addEventListener('paste', e => {
+      e.preventDefault();
+      const plain = (e.clipboardData || window.clipboardData).getData('text/plain');
+      document.execCommand('insertText', false, plain);
+    });
+  }
   el.addEventListener('keydown', e => {
-    if (e.key === 'Escape' || (kind === 'name' && e.key === 'Enter')) { e.preventDefault(); el.blur(); }
+    if (e.key === 'Escape' || (!isBio && e.key === 'Enter')) { e.preventDefault(); el.blur(); }
   });
   el.addEventListener('blur', () => closeInlineEdit());
-  const caret = caretOffsetAt(kind, el.value, pt);
-  setTimeout(() => { el.focus(); try { el.setSelectionRange(caret, caret); } catch (e) {} }, 0);
+  const caret = caretOffsetAt(kind, isBio ? S.profile.bio : S.profile.name, pt);
+  setTimeout(() => {
+    el.focus();
+    try {
+      if (isBio) setCaretCE(el, caret);
+      else el.setSelectionRange(caret, caret);
+    } catch (e) {}
+  }, 0);
 }
 
 const SNAP_PT = 10;
@@ -536,7 +617,7 @@ function deleteSelected() {
   S.blocks = S.blocks.filter(b => b.id !== sel.id); sel = null; commit();
 }
 document.addEventListener('keydown', e => {
-  if (/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)) return;
+  if (/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName) || document.activeElement.isContentEditable) return;
   if ((e.key === 'Delete' || e.key === 'Backspace') && sel && sel.kind === 'block') { e.preventDefault(); deleteSelected(); }
   if (e.key === 'Escape' && sel) { sel = null; render(); renderInspector(); renderLibrary(); }
 });
@@ -628,7 +709,7 @@ stage.addEventListener('gesturestart', e => { e.preventDefault(); gScale = 1; })
 stage.addEventListener('gesturechange', e => { e.preventDefault(); zoomBy(e.scale / gScale, e.clientX, e.clientY); gScale = e.scale; });
 stage.addEventListener('gestureend', e => e.preventDefault());
 document.addEventListener('keydown', e => {
-  if (/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)) return;
+  if (/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName) || document.activeElement.isContentEditable) return;
   if (e.ctrlKey || e.metaKey) {
     if (e.key === '=' || e.key === '+') { e.preventDefault(); zoomBy(1.25); }
     else if (e.key === '-' || e.key === '_') { e.preventDefault(); zoomBy(1 / 1.25); }
@@ -640,7 +721,7 @@ let spaceDown = false, panDrag = null;
 let overStage = false;
 stage.addEventListener('pointerenter', () => { overStage = true; }); stage.addEventListener('pointerleave', () => { overStage = false; });
 document.addEventListener('keydown', e => {
-  if (e.code !== 'Space' || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) return;
+  if (e.code !== 'Space' || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) || document.activeElement.isContentEditable) return;
   if (!overStage && !spaceDown) return;               // Space keeps its normal meaning elsewhere
   e.preventDefault();
   if (document.activeElement.tagName === 'BUTTON') document.activeElement.blur();   // don't "press" a focused button
