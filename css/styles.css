@@ -683,7 +683,6 @@ details.guide ul{margin:6px 0 0;padding-left:16px}
   max-height:calc(100vh - 390px);
   display:flex;flex-direction:column;
   background:var(--paper);border:1px solid var(--ink);
-  box-shadow:3px 3px 0 #1111111e;
 }
 .canvas-issues[hidden],body.preview-mode .canvas-issues{display:none}
 .ci-head{
@@ -719,7 +718,6 @@ body.preview-mode .help-anchor{display:none}
 .help-pop{
   width:258px;max-width:calc(100vw - 28px);
   background:var(--paper);border:1px solid var(--ink);
-  box-shadow:3px 3px 0 #1111111e;
 }
 .help-pop[hidden]{display:none}
 .help-head{
