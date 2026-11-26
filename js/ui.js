@@ -1,4 +1,26 @@
 'use strict';
+/* ============================== dark / light mode toggle ============================== */
+(function initThemeToggle() {
+  const btn = $('btnTheme'), KEY = 'eil_theme_v1';
+  if (!btn) return;
+  const syncBtn = () => {
+    const dark = document.documentElement.dataset.theme === 'dark';
+    btn.innerHTML = icon(dark ? 'sun' : 'moon');
+    btn.dataset.tip = dark ? 'Switch to light mode' : 'Switch to dark mode';
+    btn.setAttribute('aria-label', btn.dataset.tip);
+    btn.setAttribute('aria-pressed', dark);
+  };
+  btn.onclick = () => {
+    const nextDark = document.documentElement.dataset.theme !== 'dark';
+    if (nextDark) document.documentElement.dataset.theme = 'dark';
+    else delete document.documentElement.dataset.theme;
+    try { localStorage.setItem(KEY, nextDark ? 'dark' : 'light'); } catch (e) {}
+    syncBtn();
+    syncPageTheme();
+  };
+  syncBtn();
+})();
+
 /* ============================== presets & toolbar ============================== */
 function layoutThumb(L) {
   const sh = ['#9C9A92', '#B4B2A9', '#888780', '#C2C0B6', '#A3A198'];

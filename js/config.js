@@ -106,16 +106,24 @@ function mixHex(h1, h2, t) {
 }
 let lastThemeKey = '';
 function syncPageTheme() {
+  const dark = document.documentElement.dataset.theme === 'dark';
   const panelHex = swRGB(S.profile.panel), bgHex = swRGB(S.bg), stKey = S.profile.sticker || '';
-  const key = panelHex + '|' + bgHex + '|' + stKey;
+  const key = (dark ? 'D|' : 'L|') + panelHex + '|' + bgHex + '|' + stKey;
   if (key === lastThemeKey) return;
   lastThemeKey = key;
   const root = document.documentElement.style;
   root.setProperty('--highlight', panelHex);
-  root.setProperty('--accent', darkenHex(bgHex, 0.56));
-  root.setProperty('--accent-soft', mixHex('#ffffff', bgHex, 0.28));
-  root.setProperty('--canvas', mixHex('#ECEAE5', bgHex, 0.14));
-  root.setProperty('--surface', mixHex('#F4F3EF', panelHex, 0.08));
+  if (dark) {
+    root.setProperty('--accent', mixHex('#ffffff', bgHex, 0.65));
+    root.setProperty('--accent-soft', mixHex('#181817', bgHex, 0.22));
+    root.setProperty('--canvas', mixHex('#121211', bgHex, 0.06));
+    root.setProperty('--surface', mixHex('#20201E', panelHex, 0.05));
+  } else {
+    root.setProperty('--accent', darkenHex(bgHex, 0.56));
+    root.setProperty('--accent-soft', mixHex('#ffffff', bgHex, 0.28));
+    root.setProperty('--canvas', mixHex('#ECEAE5', bgHex, 0.14));
+    root.setProperty('--surface', mixHex('#F4F3EF', panelHex, 0.08));
+  }
   if (typeof refreshLayoutThumbs === 'function') refreshLayoutThumbs();
 }
 /* ============================== line icons (20px grid, matches the sidebar icons) ============================== */
@@ -128,6 +136,8 @@ const ICON_PATHS = {
   undo: 'M7.5 5L4 8.5 7.5 12M4 8.5h8.5a3.75 3.75 0 0 1 0 7.5H10',
   redo: 'M12.5 5L16 8.5 12.5 12M16 8.5H7.5a3.75 3.75 0 0 0 0 7.5H10',
   rotateCW: 'M15.5 10a5.5 5.5 0 1 1-1.6-3.9L16 8.2M16 4.5v3.7h-3.7',
+  moon: 'M15.5 12.2A5.8 5.8 0 0 1 7.8 4.5a6 6 0 1 0 7.7 7.7z',
+  sun: 'M10 6.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM10 2.5v1.8M10 15.7v1.8M2.5 10h1.8M15.7 10h1.8M4.7 4.7l1.3 1.3M14 14l1.3 1.3M15.3 4.7L14 6M6 14l-1.3 1.3',
 };
 const icon = name => `<svg class="ico" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICON_PATHS[name]}"/></svg>`;
 let toastT;

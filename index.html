@@ -7,6 +7,7 @@
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%231b1b1a%22/%3E%3Crect%20x%3D%2217%22%20y%3D%227%22%20width%3D%2230%22%20height%3D%2250%22%20rx%3D%222.5%22%20fill%3D%22%23f3f1ec%22/%3E%3Crect%20x%3D%2219.5%22%20y%3D%2214%22%20width%3D%229%22%20height%3D%2214%22%20fill%3D%22%23e2604b%22/%3E%3Crect%20x%3D%2219.5%22%20y%3D%2228%22%20width%3D%229%22%20height%3D%2216%22%20fill%3D%22%23f0c98a%22/%3E%3Crect%20x%3D%2230.5%22%20y%3D%229.5%22%20width%3D%2214%22%20height%3D%2213%22%20fill%3D%22%239a958c%22/%3E%3Crect%20x%3D%2230.5%22%20y%3D%2224.5%22%20width%3D%2214%22%20height%3D%2213%22%20fill%3D%22%23c9c4ba%22/%3E%3Crect%20x%3D%2219.5%22%20y%3D%2246%22%20width%3D%2225%22%20height%3D%228.5%22%20fill%3D%22%236e6a63%22/%3E%3Crect%20x%3D%2230.5%22%20y%3D%2239.5%22%20width%3D%2214%22%20height%3D%224.5%22%20fill%3D%22%236e6a63%22/%3E%3C/svg%3E">
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACe0lEQVR4AeySz2vUQBTHXyYXm3W727LIZrZQqBfBmyL05kFRW08iFPxZqT9KURAU8Ueh0IKIF0VQVKiIVryKsNRW9C8QZS+CIBZP2a0Hu7Du1kKT6XsNLRs6aSad5taQT0jevO/7fpkJg6YrixfnfJRzexqZLRS42AxoFoIz+ShaZJssYTVAPp/vSaWs74YBI4ZhHEJ2NDfqvNMsBGfCCHmQ18q85QC2bR82TTaJRY4kfXPyWgnBMplMG2PGyzDXdHo7nDl9Eq5cHooFaUgbNhdDjHd0tLYzy7L6sclGpPfR3h4YvnNLan7qRB/0HT8m5cb1a0Ba6VC/yF03dZbh2XT73/JnLpeTL2D129cv8PnTlJTq3F9YT4tyIG/8B8S6AagxOUQ37UBnlMHizx8wd7U/ANWidFHruAOduANRbcmubwXQ2oE9e/fBgYNHpGTb2pXOTivAwsI8NBo1KZ63mHyA//MYoI4BJHiut3kBzEIWWof2B6CakkNEk9YRRMxWWt4KoLUD21pawEqlpTBTbbRaV8hpCmGAJ0wpAowQVbCsFaBYLMKL8edSyk456BTypRUgZGasslIAw8qDuWsgANUuXhqEu/fuS+na2aUURCnAzK8ZGL59MxakUUmgFEBl0EZ7mBBidqNiXR150w6UdAdp6EsYQEQGsLkN5y8MxoI00cFEiXkePMPGKiK9X72egAcPH8Hk1HQsSENa6VC/WCVvVqlUfnueGPBra5+12j+YePMWHj95GgvSkHbtRL8iBJwjbzwCgHK5/M51vV5ccpCkb4e8HMd5T0bLAegF03yo1xu7MdkY/p0fkT9U14X0NAvBmTBGHuRFdWIJAAD///tSY3IAAAAGSURBVAMAidiKdDOtM7MAAAAASUVORK5CYII=">
 <meta name="theme-color" content="#1b1b1a">
+<script>try{var t=localStorage.getItem('eil_theme_v1');if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme:dark)').matches))document.documentElement.dataset.theme='dark';}catch(e){}</script>
 <meta name="description" content="Lay out your 15 × 30 in DesigNXT placement board on the official grid and export a print-ready CMYK PDF with 3 mm bleed. Free, runs in your browser, and your files never leave your device.">
 <link rel="canonical" href="https://eilboardbuilder.vercel.app/">
 <meta property="og:type" content="website">
@@ -35,6 +36,7 @@
   </div>
 
   <div class="top-right">
+    <button class="ghost small theme-btn" id="btnTheme" title="Toggle dark mode" aria-label="Toggle dark mode"></button>
     <button class="ghost small" id="btnGuide" title="Open guided board setup">Setup</button>
     <button class="ghost small" id="btnVersions" title="Saved versions of your board in this browser">Versions</button>
     <button class="ghost small" id="btnOpen" title="Open a saved project file">Open</button>
