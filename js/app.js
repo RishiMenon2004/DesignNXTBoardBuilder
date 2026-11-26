@@ -322,7 +322,7 @@ function evaluate() {
   add(p.bio.trim() ? 'ok' : 'err', 'About you', p.bio.trim() ? 'Proofread for typos and punctuation.' : 'Add a short description.', 'content');
   add(cleanWeb(p.web) ? 'ok' : 'warn', 'Portfolio website', cleanWeb(p.web) || 'Recommended. It appears under your text.', 'content');
   add(phoneValid() ? 'ok' : 'err', 'WhatsApp QR', phoneValid() ? `wa.me/${phoneDigits().cc}${phoneDigits().n}` : phoneProblem(), 'content');
-  if (SPELL) { const si = spellIssues(); if (si.words.length) add('warn', 'Spelling', `${si.words.length} possible typo${si.words.length > 1 ? 's' : ''}: ${si.words.slice(0, 4).map(x => x.w).join(', ')}. See About you.`, 'content'); }
+  if (SPELL && cachedSpell.words.length) { const si = cachedSpell; add('warn', 'Spelling', `${si.words.length} possible typo${si.words.length > 1 ? 's' : ''}: ${si.words.slice(0, 4).map(x => x.w).join(', ')}. See About you.`, 'content'); }
   const empty = blocks.filter(b => b.type === 'image' && !IMGS.get(b.img));
   if (empty.length) add('err', 'Block images', `Block ${empty.map(b => num(b.id)).join(', ')} still need${empty.length === 1 ? 's' : ''} an image (or switch to colour).`, 'content');
   const low = blocks.filter(b => b.type === 'image' && IMGS.get(b.img) && ppiOf(IMGS.get(b.img), bleedRect(blockRect(b)), b.zoom) < PPI_WARN);
@@ -335,6 +335,42 @@ const svg = $('board');
 svg.setAttribute('viewBox', `${-BL} ${-BL} ${PW} ${PH}`);
 const hatch = (id, col, op = .55) => `<pattern id="${id}" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="14" height="14" fill="${col}" fill-opacity=".10"/><line x1="0" y1="0" x2="0" y2="14" stroke="${col}" stroke-width="5" stroke-opacity="${op}"/></pattern>`;
 const R = (r, fill, extra = '') => `<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" fill="${fill}" ${extra}/>`;
+
+function panelTextMarkup() {
+  const p = S.profile, tOut = [];
+  const nm = nameText();
+  if (!(inlineEd && inlineEd.kind === 'name')) {
+    tOut.push(`<text x="${TY.nameX}" y="${TY.nameY}" font-size="${TY.nameSize}" font-weight="700" fill="${nm ? INK_RGB : '#b5b0a8'}">${esc(nm || 'YOUR NAME')}</text>`);
+  }
+  tOut.push(`<text x="${TY.lookX}" y="${TY.lookY}" font-size="${TY.lookSize}" font-weight="700" fill="#fff">LOOKING FOR</text>`);
+  tOut.push(`<text x="${TY.valX}" y="${TY.lookY}" font-size="${TY.lookSize}" font-weight="700" fill="#fff">${esc(lookText())}</text>`);
+  const hasBio = !!p.bio.trim(), webTxt = cleanWeb(p.web);
+  const phBio = 'Short descriptive text about your expertise, interests, projects in general and internship experience.\nClick here to type directly on the board.';
+  if (!(inlineEd && inlineEd.kind === 'bio')) {
+    const bioL = layoutBody(hasBio ? p.bio : phBio, '');
+    bioL.lines.forEach(l => tOut.push(`<text x="${TY.bodyX}" y="${l.y}" font-size="${TY.bodySize}" fill="${INK_RGB}"${hasBio ? '' : ' fill-opacity=".55"'}>${esc(l.t)}</text>`));
+    const showWeb = webTxt || (!hasBio ? 'yourwebsite.com' : '');
+    if (showWeb) {
+      let wy = bioL.lastY + TY.paraGap;
+      wrap(showWeb, fkBook, TY.bodySize, TY.bodyW).forEach(t => {
+        wy += TY.lead;
+        if (wy <= TY.bodyMaxBase + 0.5) tOut.push(`<text x="${TY.bodyX}" y="${wy}" font-size="${TY.bodySize}" fill="${INK_RGB}"${webTxt ? '' : ' fill-opacity=".55"'}>${esc(t)}</text>`);
+      });
+    }
+  } else if (webTxt) {
+    let wy = (inlineEd.lastBioY || TY.bodyY) + TY.paraGap;
+    wrap(webTxt, fkBook, TY.bodySize, TY.bodyW).forEach(t => {
+      wy += TY.lead;
+      if (wy <= TY.bodyMaxBase + 0.5) tOut.push(`<text x="${TY.bodyX}" y="${wy}" font-size="${TY.bodySize}" fill="${INK_RGB}">${esc(t)}</text>`);
+    });
+  }
+  return tOut.join('');
+}
+function renderPanelText() {
+  const layer = svg.querySelector('#panelTextLayer');
+  if (layer) layer.innerHTML = panelTextMarkup();
+  else render();
+}
 
 let lastEval = null;
 function render() {
@@ -381,32 +417,7 @@ function render() {
   // text panel
   out.push(R(bleedRect(PANEL_R), swRGB(p.panel)));
   out.push(R(TY.bar, '#fff'), R(TY.rule, BLK_RGB), R(TY.look, BLK_RGB));
-  const nm = nameText();
-  if (!(inlineEd && inlineEd.kind === 'name')) {
-    out.push(`<text x="${TY.nameX}" y="${TY.nameY}" font-size="${TY.nameSize}" font-weight="700" fill="${nm ? INK_RGB : '#b5b0a8'}">${esc(nm || 'YOUR NAME')}</text>`);
-  }
-  out.push(`<text x="${TY.lookX}" y="${TY.lookY}" font-size="${TY.lookSize}" font-weight="700" fill="#fff">LOOKING FOR</text>`);
-  out.push(`<text x="${TY.valX}" y="${TY.lookY}" font-size="${TY.lookSize}" font-weight="700" fill="#fff">${esc(lookText())}</text>`);
-  const hasBio = !!p.bio.trim(), webTxt = cleanWeb(p.web);
-  const phBio = 'Short descriptive text about your expertise, interests, projects in general and internship experience.\nClick here to type directly on the board.';
-  if (!(inlineEd && inlineEd.kind === 'bio')) {
-    const bioL = layoutBody(hasBio ? p.bio : phBio, '');
-    bioL.lines.forEach(l => out.push(`<text x="${TY.bodyX}" y="${l.y}" font-size="${TY.bodySize}" fill="${INK_RGB}"${hasBio ? '' : ' fill-opacity=".55"'}>${esc(l.t)}</text>`));
-    const showWeb = webTxt || (!hasBio ? 'yourwebsite.com' : '');
-    if (showWeb) {
-      let wy = bioL.lastY + TY.paraGap;
-      wrap(showWeb, fkBook, TY.bodySize, TY.bodyW).forEach(t => {
-        wy += TY.lead;
-        if (wy <= TY.bodyMaxBase + 0.5) out.push(`<text x="${TY.bodyX}" y="${wy}" font-size="${TY.bodySize}" fill="${INK_RGB}"${webTxt ? '' : ' fill-opacity=".55"'}>${esc(t)}</text>`);
-      });
-    }
-  } else if (webTxt) {
-    let wy = (inlineEd.lastBioY || TY.bodyY) + TY.paraGap;
-    wrap(webTxt, fkBook, TY.bodySize, TY.bodyW).forEach(t => {
-      wy += TY.lead;
-      if (wy <= TY.bodyMaxBase + 0.5) out.push(`<text x="${TY.bodyX}" y="${wy}" font-size="${TY.bodySize}" fill="${INK_RGB}">${esc(t)}</text>`);
-    });
-  }
+  out.push(`<g id="panelTextLayer">${panelTextMarkup()}</g>`);
 
   // QR
   out.push(R({x: TY.qr.x, y: TY.qr.y, w: TY.qr.s, h: TY.qr.s}, '#fff'));
@@ -1071,7 +1082,7 @@ function startInlineEdit(kind) {
   render();
   el.addEventListener('input', () => {
     applyFieldInput(kind === 'name' ? 'fName' : 'fBio', el);
-    if (kind === 'bio') { positionInlineEdit(); render(); }
+    if (kind === 'bio') { positionInlineEdit(); renderPanelText(); }
   });
   el.addEventListener('keydown', e => {
     if (e.key === 'Escape' || (kind === 'name' && e.key === 'Enter')) { e.preventDefault(); el.blur(); }
@@ -1638,6 +1649,9 @@ const fields = {
   fWeb:     {key: 'web',     fits: v => layoutBody(S.profile.bio, v).fits, msg: 'No room left for the website line. Shorten your text above.'},
 };
 const lastGood = {};
+let evalT = null;
+function scheduleEval() { clearTimeout(evalT); evalT = setTimeout(() => { lastEval = evaluate(); renderRules(lastEval); }, 180); }
+
 function applyFieldInput(id, srcEl) {
   const f = fields[id], el = srcEl || $(id);
   if (f.fits(el.value)) { lastGood[id] = el.value; S.profile[f.key] = el.value; }
@@ -1663,7 +1677,7 @@ function applyFieldInput(id, srcEl) {
   const leftEl = $(id); if (leftEl && leftEl !== el) leftEl.value = S.profile[f.key];
   const mirrorMap = {fName: 'ipName', fBio: 'ipBio', fWeb: 'ipWeb'};
   const rightEl = $(mirrorMap[id]); if (rightEl && rightEl !== el) rightEl.value = S.profile[f.key];
-  updateMeters(); markStarted(); render(); persistSoon();
+  updateMeters(); markStarted(); renderPanelText(); scheduleEval(); persistSoon();
   if (id === 'fBio' || id === 'fWeb') { clearTimeout(spellT); spellT = setTimeout(() => renderSpell(false), 900); }
 }
 Object.entries(fields).forEach(([id]) => {
@@ -1726,7 +1740,13 @@ function updateMeters() {
     else { ph.textContent = phoneProblem(); ph.classList.add('bad'); }
   });
   const pt = $('photoThumb'), im = p.photo && IMGS.get(p.photo.img);
-  pt.querySelectorAll('canvas').forEach(c => c.remove()); if (im) pt.appendChild(thumbCanvas(im, 160)); pt.classList.toggle('has', !!im);
+  const ptKey = (im ? im.id : '') + '|' + S.colorMode;
+  if (pt.dataset.thumbKey !== ptKey) {
+    pt.dataset.thumbKey = ptKey;
+    pt.querySelectorAll('canvas').forEach(c => c.remove());
+    if (im) pt.appendChild(thumbCanvas(im, 160));
+    pt.classList.toggle('has', !!im);
+  }
 }
 function renderQRBig() {
   const q = getQR(), host = $('qrBig');
