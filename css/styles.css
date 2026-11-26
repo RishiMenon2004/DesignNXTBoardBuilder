@@ -617,6 +617,8 @@ details.guide ul{margin:6px 0 0;padding-left:16px}
 .quick-img-head button:hover{color:var(--ink)}
 .quick-img-body{padding:10px;overflow:auto;display:flex;flex-direction:column;gap:8px}
 .quick-img-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.qp-color-sec{padding-top:8px;border-top:1px solid var(--line)}
+.qp-sec-lbl{display:block;font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:6px}
 .quick-img-actions{display:flex;gap:6px;padding:8px 10px;border-top:1px solid var(--line);background:var(--surface)}
 .quick-img-actions button{flex:1}
 .photo-tall-btn{

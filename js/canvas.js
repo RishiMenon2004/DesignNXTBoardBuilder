@@ -746,8 +746,8 @@ function endDrag() {
   } else if (d.mode === 'move') {
     svg.style.cursor = '';
     const b = blockById(d.id);
-    if (!d.moved && b && b.type === 'image' && (d.wasSelected || !IMGS.get(b.img)) && d.upX != null) {
-      // clicking an empty block, or a selected one, opens the image pop-up (a quick double-click swaps it for the file picker)
+    if (!d.moved && b && (d.wasSelected || (b.type === 'image' && !IMGS.get(b.img))) && d.upX != null) {
+      // clicking an empty block, or a selected one, opens the image/colour pop-up (a quick double-click swaps it for the file picker)
       // wait out the double-click window so a double-click goes straight to the file picker without a flash
       render(); clearTimeout(popTimer);
       popTimer = setTimeout(() => { if (blockById(b.id) && sel && sel.id === b.id) openQuickImgPop(b.id, d.upX, d.upY); }, DOUBLE_MS);
@@ -828,21 +828,23 @@ function openPhonePop() {
   setTimeout(() => { ph.focus(); ph.select(); }, 0);
 }
 function openQuickImgPop(blockId, cx, cy) {
-  const b = blockById(blockId); if (!b || b.type !== 'image') return;
+  const b = blockById(blockId); if (!b) return;
   ensureQuickPop();
   quickPopFor = blockId;
   const idx = S.blocks.indexOf(b) + 1;
   const proj = S.library.map(id => IMGS.get(id)).filter(Boolean);
-  quickPopEl.innerHTML = `<div class="quick-img-head"><b>Block ${idx} · Image</b><button type="button" id="qpClose" aria-label="Close">×</button></div>` +
-    `<div class="quick-img-body">${proj.length ? '<div class="quick-img-grid" id="qpGrid"></div>' : '<p class="hint" style="margin:0">No uploaded images yet.</p>'}</div>` +
-    `<div class="quick-img-actions"><button type="button" class="small primary" id="qpUpload">+ Upload new</button>${IMGS.get(b.img) ? '<button type="button" class="small ghost" id="qpRemove">Remove</button>' : ''}</div>`;
+  const hasImg = b.type === 'image' && IMGS.get(b.img);
+  quickPopEl.innerHTML = `<div class="quick-img-head"><b>Block ${idx} · Fill</b><button type="button" id="qpClose" aria-label="Close">×</button></div>` +
+    `<div class="quick-img-body">${proj.length ? '<div class="quick-img-grid" id="qpGrid"></div>' : '<p class="hint" style="margin:0">No uploaded images yet.</p>'}` +
+    `<div class="qp-color-sec"><span class="qp-sec-lbl">Or fill with colour</span><div class="swatches" id="qpSw"></div></div></div>` +
+    `<div class="quick-img-actions"><button type="button" class="small primary" id="qpUpload">+ Upload new</button>${hasImg ? '<button type="button" class="small ghost" id="qpRemove">Remove</button>' : (b.type === 'color' ? '<button type="button" class="small ghost" id="qpRemove">Clear</button>' : '')}</div>`;
   const grid = quickPopEl.querySelector('#qpGrid');
   if (grid) {
     proj.forEach(item => {
       const used = S.blocks.filter(k => k.type === 'image' && k.img === item.id).map(k => S.blocks.indexOf(k) + 1);
       const t = document.createElement('button');
       t.type = 'button';
-      t.className = 'thumb' + (used.length ? ' used' : '') + (b.img === item.id ? ' cur' : '');
+      t.className = 'thumb' + (used.length ? ' used' : '') + (b.type === 'image' && b.img === item.id ? ' cur' : '');
       t.appendChild(thumbCanvas(item, 110));
       const nm = document.createElement('span'); nm.className = 'thumb-name'; nm.textContent = item.name;
       t.appendChild(nm);
@@ -855,10 +857,15 @@ function openQuickImgPop(blockId, cx, cy) {
       grid.appendChild(t);
     });
   }
+  makeSwatches(quickPopEl.querySelector('#qpSw'), () => b.type === 'color' ? b.color : -1, i => {
+    b.type = 'color'; b.color = i;
+    commit();
+    openQuickImgPop(blockId, cx, cy);
+  });
   quickPopEl.querySelector('#qpClose').onclick = closeQuickImgPop;
   quickPopEl.querySelector('#qpUpload').onclick = () => { closeQuickImgPop(); pickForBlock(blockId); };
   const rm = quickPopEl.querySelector('#qpRemove');
-  if (rm) rm.onclick = () => { b.img = null; commit(); closeQuickImgPop(); };
+  if (rm) rm.onclick = () => { b.type = 'image'; b.img = null; commit(); closeQuickImgPop(); };
   showQuickPopAt(cx, cy);
 }
 document.addEventListener('pointerdown', e => {
@@ -900,7 +907,7 @@ svg.addEventListener('contextmenu', e => {
   const p = toPt(e);
   if (inSticker(p)) return;
   const b = blockAtPt(p);
-  if (b && b.type === 'image') {
+  if (b) {
     clearTimeout(popTimer);
     closeInlineEdit();
     sel = {kind: 'block', id: b.id};
