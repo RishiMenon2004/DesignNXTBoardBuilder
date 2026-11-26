@@ -367,7 +367,7 @@ function render() {
       for (let c = 1; c < NC; c++) g += `<line x1="${c * CW}" y1="0" x2="${c * CW}" y2="${H}"/>`;
       for (let b = 1; b < NB; b++) g += `<line x1="0" y1="${BY[b]}" x2="${W}" y2="${BY[b]}"/>`;
       out.push(g + '</g>');
-      S.blocks.forEach((b, i) => { const r = blockRect(b); out.push(`<circle cx="${r.x + 26}" cy="${r.y + 26}" r="17" fill="#1b1b1a" fill-opacity=".78"/><text x="${r.x + 26}" y="${r.y + 32.5}" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="700" font-size="18" fill="#fff">${i + 1}</text>`); });
+      S.blocks.forEach((b, i) => { const r = blockRect(b); out.push(`<rect x="${r.x + 10}" y="${r.y + 10}" width="32" height="32" fill="#111111" fill-opacity=".86"/><text x="${r.x + 26}" y="${r.y + 32.5}" text-anchor="middle" font-family="'EIL Sans',system-ui,sans-serif" font-weight="700" font-size="18" fill="#fff">${i + 1}</text>`); });
     }
     if (view.trim) {
       out.push(`<rect class="ov-trim" x="0" y="0" width="${W}" height="${H}"/>`);
@@ -395,7 +395,7 @@ function render() {
         if (r && ((sb && sb.type === 'image' && IMGS.get(sb.img)) || (sel.kind === 'photo' && S.profile.photo && IMGS.get(S.profile.photo.img)))) out.push(`<g pointer-events="none">${sizeTag(r, bleedRect(r))}</g>`);
         if (r) {
           out.push(`<rect class="sel" x="${r.x + 1.5}" y="${r.y + 1.5}" width="${r.w - 3}" height="${r.h - 3}" pointer-events="none"/>`);
-          if (sel.kind === 'block') handlesOf(r).forEach(h => out.push(`<rect class="handle ${h.e === 't' || h.e === 'b' ? 'h' : 'v'}" x="${h.x - 9}" y="${h.y - 9}" width="18" height="18" rx="4"/>`));
+          if (sel.kind === 'block') handlesOf(r).forEach(h => out.push(`<rect class="handle ${h.e === 't' || h.e === 'b' ? 'h' : 'v'}" x="${h.x - 9}" y="${h.y - 9}" width="18" height="18"/>`));
         }
       }
     }
@@ -421,7 +421,7 @@ function thumbCanvas(im, size) {   // URL-free thumbnail
   const cv = document.createElement('canvas'); cv.width = cv.height = size;
   const s = Math.max(size / im.prev.width, size / im.prev.height), w = im.prev.width * s, h = im.prev.height * s;
   cv.getContext('2d').drawImage(im.prev, (size - w) / 2, (size - h) / 2, w, h);
-  cv.style.cssText = 'width:100%;height:100%;display:block;border-radius:4px';
+  cv.style.cssText = 'width:100%;height:100%;display:block';
   return cv;
 }
 // "+ ADD IMAGE" placeholder with the pixel size to prepare: 300 ppi ideal, 150 ppi minimum
@@ -434,7 +434,7 @@ function sizeLabel(ir, r, title) {
 }
 function sizeTag(ir, r) {      // shown on a selected box that already has an image
   const [w, h] = pxAt(r, 300), t = `${w} × ${h} px · 300 ppi`, fs = 17, tw_ = t.length * fs * 0.56 + 18;
-  return `<rect x="${ir.x + 12}" y="${ir.y + ir.h - 12 - fs * 1.9}" width="${tw_}" height="${fs * 1.9}" rx="${fs * 0.95}" fill="#1b1b1a" fill-opacity=".82"/><text x="${ir.x + 21}" y="${ir.y + ir.h - 12 - fs * 0.62}" font-family="system-ui,sans-serif" font-weight="600" font-size="${fs}" fill="#fff">${t}</text>`;
+  return `<rect x="${ir.x + 12}" y="${ir.y + ir.h - 12 - fs * 1.9}" width="${tw_}" height="${fs * 1.9}" fill="#111111" fill-opacity=".88"/><text x="${ir.x + 21}" y="${ir.y + ir.h - 12 - fs * 0.62}" font-family="'EIL Sans',system-ui,sans-serif" font-weight="700" font-size="${fs}" fill="#fff">${t}</text>`;
 }
 function stickerMarkup(key, hidePlaceholder) {
   const st = STICKERS[key], {cx, cy, d} = STICKER;
