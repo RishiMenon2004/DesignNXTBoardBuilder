@@ -1123,7 +1123,7 @@ function updateImgGizmo() {
   const zIn = g.querySelector('#gZoom'), rst = g.querySelector('#gReset');
   if (zIn && !gizmoBusy) zIn.value = t.obj.zoom;
   if (rst) rst.textContent = Math.round(t.obj.zoom * 100) + '%';
-  g.querySelector('#gZoomBar').hidden = (t.r.w * scale < 96 || t.r.h * scale < 84);
+  g.querySelector('#gZoomBar').hidden = false;
   const panning = gizmoPanning || !!(drag && drag.mode === 'pan' && drag.moved);
   g.classList.toggle('panning', panning);
   g.classList.toggle('idle', !panning && !gizmoBusy && !gizmoHover);
