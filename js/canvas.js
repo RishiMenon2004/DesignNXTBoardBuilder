@@ -367,7 +367,42 @@ $('boardWrap').addEventListener('pointerleave', () => {
   if (!gizmoBusy && gizmoHover) { gizmoHover = false; updateImgGizmo(); }
 });
 
-let hoverCell = null, hoverHintEl = null, hoverBox = null, hoverRingEl = null;
+let hoverCell = null, hoverHintEl = null, hoverBox = null, hoverRingEl = null, panelHintEl = null, panelHintFor = null;
+// what each part of the profile block does when clicked, outlined with a tip while hovering
+function panelHintRegion(t) {
+  const bioTop = TY.look.y + TY.look.h, qrTop = TY.qr.y - 10, x = PANEL_R.x, w = PANEL_R.w;
+  if (t === 'name') return {r: TY.bar, tip: S.profile.name.trim() ? 'Click to edit your name' : 'Click to type your name'};
+  if (t === 'looking') return {r: TY.look, tip: 'Click to choose placement or internship'};
+  if (t === 'bio') return {r: {x, y: bioTop, w, h: qrTop - bioTop}, tip: S.profile.bio.trim() ? 'Click to edit your text' : 'Click to write about yourself'};
+  if (t === 'qr') return {r: {x, y: qrTop, w, h: PANEL_R.y + PANEL_R.h - qrTop}, tip: S.profile.phone ? 'Click to change your WhatsApp number' : 'Click to add your WhatsApp number for the QR'};
+  return null;
+}
+function updatePanelHint(t) {
+  panelHintFor = t || null;
+  if (!panelHintEl) {
+    const layer = $('inlineLayer'); if (!layer) return;
+    panelHintEl = document.createElement('div');
+    panelHintEl.className = 'grid-hover-hint panel-hint';
+    panelHintEl.hidden = true;
+    panelHintEl.innerHTML = '<span class="gh-tip"></span>';
+    layer.appendChild(panelHintEl);
+  }
+  const reg = panelHintFor && panelHintRegion(panelHintFor);
+  // hide while dragging/panning, in preview, or over the field that is already being edited
+  if (!reg || view.preview || drag || gizmoBusy || panDrag || spaceDown || (inlineEd && inlineEd.kind === panelHintFor)) { panelHintEl.hidden = true; return; }
+  const rect = svg.getBoundingClientRect(); if (!rect.width) { panelHintEl.hidden = true; return; }
+  const sx = rect.width / PW, sy = rect.height / PH, r = reg.r;
+  Object.assign(panelHintEl.style, {left: ((r.x + BL) * sx) + 'px', top: ((r.y + BL) * sy) + 'px', width: (r.w * sx) + 'px', height: (r.h * sy) + 'px'});
+  panelHintEl.querySelector('.gh-tip').textContent = reg.tip;
+  panelHintEl.hidden = false;
+}
+// the tip trails the cursor so it never covers the line you're about to click
+function movePanelTip(e) {
+  if (!panelHintEl || panelHintEl.hidden) return;
+  const box = panelHintEl.getBoundingClientRect(), tip = panelHintEl.querySelector('.gh-tip');
+  tip.style.left = (e.clientX - box.left + 14) + 'px';
+  tip.style.top = (e.clientY - box.top + 20) + 'px';
+}
 function updateBoxHover(target) {
   hoverBox = target || null;
   if (!hoverRingEl) {
@@ -443,12 +478,12 @@ function updateGridHover(cell) {
   hoverHintEl.querySelector('.gh-tip').textContent = 'Click or drag to add box';
   hoverHintEl.hidden = false;
 }
-svg.addEventListener('pointerleave', () => { if (hoverCell) updateGridHover(null); if (hoverBox) updateBoxHover(null); });
+svg.addEventListener('pointerleave', () => { if (hoverCell) updateGridHover(null); if (hoverBox) updateBoxHover(null); if (panelHintFor) updatePanelHint(null); });
 svg.addEventListener('pointerdown', e => {
   if (e.button !== 0 || view.preview) return;
   clearTimeout(popTimer);   // a pending single-click pop-up gives way to whatever this press does
   if (isDoublePress(e) && onBoardDoublePress(e)) { drag = null; return; }
-  updateGridHover(null); updateBoxHover(null);
+  updateGridHover(null); updateBoxHover(null); updatePanelHint(null);
   closeInlineEdit();
   const p = toPt(e);
   // resize handles
@@ -502,9 +537,10 @@ svg.addEventListener('pointermove', e => {
     const gt = gizmoTarget();
     const overSel = !!(gt && !inSticker(p) && inR(p, gt.r));
     if (overSel !== gizmoHover && !gizmoBusy) { gizmoHover = overSel; updateImgGizmo(); }
+    if (panelHintFor && (inSticker(p) || !inR(p, PANEL_R))) updatePanelHint(null);
     if (inSticker(p)) { svg.style.cursor = 'pointer'; updateGridHover(null); if (!hoverBox || hoverBox.kind !== 'sticker') updateBoxHover({kind: 'sticker'}); }
     else if (inR(p, PHOTO())) { svg.style.cursor = 'pointer'; updateGridHover(null); if (!hoverBox || hoverBox.kind !== 'photo') updateBoxHover({kind: 'photo'}); }
-    else if (inR(p, PANEL_R)) { const t = panelFocusAt(p); svg.style.cursor = (t === 'name' || t === 'bio') ? 'text' : 'pointer'; updateGridHover(null); if (!hoverBox || hoverBox.kind !== 'panel') updateBoxHover({kind: 'panel'}); }
+    else if (inR(p, PANEL_R)) { const t = panelFocusAt(p); svg.style.cursor = (t === 'name' || t === 'bio') ? 'text' : 'pointer'; updateGridHover(null); if (!hoverBox || hoverBox.kind !== 'panel') updateBoxHover({kind: 'panel'}); if (t !== panelHintFor) updatePanelHint(t); movePanelTip(e); }
     else {
       const hb = blockAtPt(p);
       if (hb) {
@@ -742,7 +778,7 @@ function applySize() {
   svg.style.height = (baseH * zoom) + 'px';
   $('zFit').textContent = Math.round(zoom * 100) + '%';
   applyPan();
-  positionInlineEdit(); updateImgGizmo(); updateGridHover(hoverCell); updateBoxHover(hoverBox);
+  positionInlineEdit(); updateImgGizmo(); updateGridHover(hoverCell); updateBoxHover(hoverBox); updatePanelHint(panelHintFor);
 }
 function setZoom(z, cx, cy) {                          // cx, cy = screen point to keep fixed (defaults to stage centre)
   stopPanInertia();

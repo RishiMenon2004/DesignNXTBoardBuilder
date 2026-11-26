@@ -515,6 +515,9 @@ details.guide ul{margin:6px 0 0;padding-left:16px}
   white-space:nowrap;
   box-shadow:0 4px 14px #00000033;
 }
+/* profile-block hints: thinner outline so the text underneath stays readable */
+.grid-hover-hint.panel-hint{background:rgba(255,255,255,.12);border-color:rgba(17,17,17,.35);z-index:13}
+.grid-hover-hint.panel-hint .gh-tip{bottom:auto;transform:none;z-index:1}
 .grid-hover-hint.top-row .gh-tip{
   bottom:auto;
   top:calc(100% + 7px);
