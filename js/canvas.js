@@ -689,8 +689,7 @@ function openLookingPop(cx, cy) {
 function openPhonePop() {
   ensureQuickPop(); quickPopFor = 'phone';
   quickPopEl.innerHTML = `<div class="quick-img-head"><b>WhatsApp number</b><button type="button" id="qpClose" aria-label="Close">×</button></div>` +
-    `<div class="quick-img-body"><div class="phone"><span>+</span><input id="qpCC" class="qp-cc" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" aria-label="Country code"><input id="qpPhone" type="tel" inputmode="numeric" pattern="[0-9]*" maxlength="16" placeholder="9876543210" aria-label="10-digit WhatsApp number"></div>` +
-    `<p class="hint" style="margin:0">10-digit mobile number. The QR updates as you type.</p></div>`;
+    `<div class="quick-img-body"><div class="phone"><span>+</span><input id="qpCC" class="qp-cc" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" aria-label="Country code"><input id="qpPhone" type="tel" inputmode="numeric" pattern="[0-9]*" maxlength="16" placeholder="9876543210" aria-label="10-digit WhatsApp number"></div></div>`;
   const cc = quickPopEl.querySelector('#qpCC'), ph = quickPopEl.querySelector('#qpPhone');
   cc.value = S.profile.cc; ph.value = S.profile.phone;
   [cc, ph].forEach(inp => {
