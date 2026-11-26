@@ -63,10 +63,6 @@
         <span>Images</span>
         <em class="rail-badge" id="imgCountBadge" hidden>0</em>
       </button>
-      <button type="button" class="rail-btn" role="tab" aria-selected="false" data-ltab="style" title="Board colours">
-        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" stroke-linejoin="miter"><rect x="3" y="3" width="6" height="6"/><rect x="11" y="3" width="6" height="6" fill="currentColor" fill-opacity=".22"/><rect x="3" y="11" width="6" height="6" fill="currentColor" fill-opacity=".22"/><rect x="11" y="11" width="6" height="6"/></svg>
-        <span>Colours</span>
-      </button>
       <button type="button" class="rail-btn" role="tab" aria-selected="false" data-ltab="qr" title="WhatsApp QR">
         <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="5.5" height="5.5" rx=".8"/><rect x="11.5" y="3" width="5.5" height="5.5" rx=".8"/><rect x="3" y="11.5" width="5.5" height="5.5" rx=".8"/><path d="M11.5 11.5h2v2h-2zM15.5 11.5v2M11.5 15.5h5.5M15.5 15.5v1.5"/></svg>
         <span>QR</span>
@@ -128,14 +124,21 @@
         </div>
       </div>
 
-      <!-- TAB: Layouts -->
+      <!-- TAB: Layouts & Colours -->
       <div class="tab-pane" data-lpane="layouts" role="tabpanel" hidden>
         <div class="pane-head">
           <h2>Layouts</h2>
           <button type="button" class="ghost xs" id="btnClearLayout" title="Remove all shape blocks">Clear blocks</button>
         </div>
         <div class="pane-section">
-          <p class="hint" style="margin:0 0 12px">Pick a starting grid. Uploaded images are kept and re-placed automatically.</p>
+          <div class="sec-label">Board colours</div>
+          <div class="field"><label>Text panel colour</label><div class="swatches" id="swPanel"></div></div>
+          <div class="field"><label>Board background <span class="lite">(empty cells &amp; bleed)</span></label><div class="swatches" id="swBg"></div></div>
+          <p class="hint">9 EIL CMYK inks · hover any swatch for print values.</p>
+        </div>
+        <div class="pane-section">
+          <div class="sec-label">Starting grids</div>
+          <p class="hint" style="margin:0 0 10px">Uploaded images are kept and re-placed automatically.</p>
           <div class="galgrid" id="galgrid"></div>
         </div>
       </div>
@@ -152,19 +155,6 @@
             <button type="button" class="btn small ghost" id="btnAutofill">Auto-fill</button>
           </div>
           <div class="library" id="library"><p class="hint">Upload your project photographs. Click a thumbnail to place it in the selected block, or drop files straight onto any box.</p></div>
-        </div>
-      </div>
-
-      <!-- TAB: Colours -->
-      <div class="tab-pane" data-lpane="style" role="tabpanel" hidden>
-        <div class="pane-head">
-          <h2>Colours</h2>
-          <span class="pane-sub">9 EIL CMYK inks</span>
-        </div>
-        <div class="pane-section">
-          <div class="field"><label>Text panel colour</label><div class="swatches" id="swPanel"></div></div>
-          <div class="field"><label>Board background <span class="lite">(empty cells &amp; bleed)</span></label><div class="swatches" id="swBg"></div></div>
-          <p class="hint">Hover any swatch to see its city name and exact print CMYK values.</p>
         </div>
       </div>
 
