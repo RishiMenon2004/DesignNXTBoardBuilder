@@ -1371,6 +1371,61 @@ function endDrag() {
     sortBlocks(); commit();
   }
 }
+let quickPopEl = null, quickPopFor = null;
+function closeQuickImgPop() {
+  quickPopFor = null;
+  if (quickPopEl) quickPopEl.hidden = true;
+}
+function openQuickImgPop(blockId, cx, cy) {
+  const b = blockById(blockId); if (!b || b.type !== 'image') return;
+  if (!quickPopEl) {
+    quickPopEl = document.createElement('div');
+    quickPopEl.className = 'quick-img-pop';
+    quickPopEl.hidden = true;
+    document.body.appendChild(quickPopEl);
+  }
+  quickPopFor = blockId;
+  const idx = S.blocks.indexOf(b) + 1;
+  const proj = S.library.map(id => IMGS.get(id)).filter(Boolean);
+  quickPopEl.innerHTML = `<div class="quick-img-head"><b>Block ${idx} · Image</b><button type="button" id="qpClose" aria-label="Close">×</button></div>` +
+    `<div class="quick-img-body">${proj.length ? '<div class="quick-img-grid" id="qpGrid"></div>' : '<p class="hint" style="margin:0">No uploaded images yet.</p>'}</div>` +
+    `<div class="quick-img-actions"><button type="button" class="small primary" id="qpUpload">+ Upload new</button>${IMGS.get(b.img) ? '<button type="button" class="small ghost" id="qpRemove">Remove</button>' : ''}</div>`;
+  const grid = quickPopEl.querySelector('#qpGrid');
+  if (grid) {
+    proj.forEach(item => {
+      const used = S.blocks.filter(k => k.type === 'image' && k.img === item.id).map(k => S.blocks.indexOf(k) + 1);
+      const t = document.createElement('button');
+      t.type = 'button';
+      t.className = 'thumb' + (used.length ? ' used' : '') + (b.img === item.id ? ' cur' : '');
+      t.appendChild(thumbCanvas(item, 110));
+      const nm = document.createElement('span'); nm.className = 'thumb-name'; nm.textContent = item.name;
+      t.appendChild(nm);
+      if (used.length) t.dataset.used = used.join(',');
+      t.onclick = () => {
+        b.type = 'image'; b.img = item.id; b.zoom = 1; b.fx = .5; b.fy = .5;
+        commit();
+        openQuickImgPop(blockId, cx, cy);
+      };
+      grid.appendChild(t);
+    });
+  }
+  quickPopEl.querySelector('#qpClose').onclick = closeQuickImgPop;
+  quickPopEl.querySelector('#qpUpload').onclick = () => { closeQuickImgPop(); pickForBlock(blockId); };
+  const rm = quickPopEl.querySelector('#qpRemove');
+  if (rm) rm.onclick = () => { b.img = null; commit(); closeQuickImgPop(); };
+  quickPopEl.hidden = false;
+  const pw = quickPopEl.offsetWidth || 272, ph = quickPopEl.offsetHeight || 220;
+  const left = clamp(cx + 12, 12, window.innerWidth - pw - 12);
+  const top = clamp(cy - 24, 56, window.innerHeight - ph - 12);
+  quickPopEl.style.left = left + 'px';
+  quickPopEl.style.top = top + 'px';
+}
+document.addEventListener('pointerdown', e => {
+  if (quickPopEl && !quickPopEl.hidden && !quickPopEl.contains(e.target)) closeQuickImgPop();
+}, true);
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && quickPopEl && !quickPopEl.hidden) { e.preventDefault(); closeQuickImgPop(); }
+});
 svg.addEventListener('dblclick', e => {
   if (view.preview) return;
   const p = toPt(e);
@@ -1379,12 +1434,9 @@ svg.addEventListener('dblclick', e => {
   const b = blockAtPt(p);
   if (b && b.type === 'image') {
     sel = {kind: 'block', id: b.id};
-    if (S.library.some(id => IMGS.has(id))) {
-      imgPickerOpenFor = b.id;
-      openRightTab('design'); render(); renderInspector(); renderLibrary();
-    } else {
-      pickForBlock(b.id);
-    }
+    render(); renderInspector(); renderLibrary();
+    if (S.library.some(id => IMGS.has(id))) openQuickImgPop(b.id, e.clientX, e.clientY);
+    else pickForBlock(b.id);
   }
 });
 svg.addEventListener('pointerup', e => { if (drag) drag.lastUp = toPt(e); endDrag(); });
