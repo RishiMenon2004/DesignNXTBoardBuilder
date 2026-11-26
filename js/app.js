@@ -421,10 +421,8 @@ function render() {
       out.push(`<rect class="ov-trim" x="0" y="0" width="${W}" height="${H}"/>`);
       PUNCH_HOLES.forEach(h => out.push(
         `<g class="ov-punch">` +
-        `<line x1="${h.x - 18}" y1="${h.y}" x2="${h.x + 18}" y2="${h.y}" stroke="#e5322d" stroke-width="1.5" vector-effect="non-scaling-stroke"/>` +
-        `<line x1="${h.x}" y1="${h.y - 18}" x2="${h.x}" y2="${h.y + 18}" stroke="#e5322d" stroke-width="1.5" vector-effect="non-scaling-stroke"/>` +
-        `<circle cx="${h.x}" cy="${h.y}" r="11" fill="#ffffff" stroke="#e5322d" stroke-width="2" vector-effect="non-scaling-stroke"/>` +
-        `<circle cx="${h.x}" cy="${h.y}" r="5.5" fill="#111111"/>` +
+        `<circle cx="${h.x}" cy="${h.y}" r="9.5" fill="none" stroke="#ffffff" stroke-opacity=".85" stroke-width="2.5" vector-effect="non-scaling-stroke"/>` +
+        `<circle cx="${h.x}" cy="${h.y}" r="8" fill="#ECEAE5" stroke="#111111" stroke-opacity=".75" stroke-width="1.5" vector-effect="non-scaling-stroke"/>` +
         `</g>`
       ));
     }
