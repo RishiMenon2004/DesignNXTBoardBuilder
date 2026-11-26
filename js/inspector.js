@@ -213,10 +213,20 @@ function assignImage(id) {
 }
 function autofill(silent) {
   const libImgs = S.library.map(id => IMGS.get(id)).filter(Boolean);
+  if (!libImgs.length) {
+    if (!silent) toast('Upload at least one image first.');
+    return 0;
+  }
   const unused = libImgs.filter(i => !S.blocks.some(b => b.img === i.id));
-  const pool = unused.length ? unused : libImgs;
-  let k = 0, n = 0;
-  S.blocks.forEach(b => { if (b.type === 'image' && !IMGS.get(b.img) && k < pool.length && (unused.length || !silent)) { b.img = pool[k++].id; b.zoom = 1; b.fx = .5; b.fy = .5; n++; } });
-  if (!silent) toast(n ? `Placed ${n} image${n > 1 ? 's' : ''}.` : 'No empty image blocks to fill.');
+  let u = 0, c = 0, n = 0;
+  S.blocks.forEach(b => {
+    if (b.type !== 'image' || IMGS.get(b.img)) return;
+    if (u < unused.length) {
+      b.img = unused[u++].id; b.zoom = 1; b.fx = .5; b.fy = .5; n++;
+    } else if (!silent) {
+      b.img = libImgs[c++ % libImgs.length].id; b.zoom = 1; b.fx = .5; b.fy = .5; n++;
+    }
+  });
+  if (!silent) toast(n ? `Filled ${n} empty block${n > 1 ? 's' : ''}.` : 'No empty image blocks to fill.');
   return n;
 }
