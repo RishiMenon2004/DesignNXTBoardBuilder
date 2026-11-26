@@ -341,7 +341,7 @@ function render() {
   out.push(`<text x="${TY.nameX}" y="${TY.nameY}" font-size="${TY.nameSize}" font-weight="700" fill="${nm ? INK_RGB : '#b5b0a8'}">${esc(nm || 'YOUR NAME')}</text>`);
   out.push(`<text x="${TY.lookX}" y="${TY.lookY}" font-size="${TY.lookSize}" font-weight="700" fill="#fff">LOOKING FOR</text>`);
   out.push(`<text x="${TY.valX}" y="${TY.lookY}" font-size="${TY.lookSize}" font-weight="700" fill="#fff">${esc(lookText())}</text>`);
-  const body = (p.bio.trim() || cleanWeb(p.web)) ? layoutBody(p.bio, p.web) : layoutBody('Short descriptive text about your expertise, interests, projects in general and internship experience.\nType in the “About you” box on the left.', 'yourwebsite.com');
+  const body = (p.bio.trim() || cleanWeb(p.web)) ? layoutBody(p.bio, p.web) : layoutBody('Short descriptive text about your expertise, interests, projects in general and internship experience.\nClick here to type directly on the board.', 'yourwebsite.com');
   const bodyFill = (p.bio.trim() || cleanWeb(p.web)) ? INK_RGB : '#9b968e';
   body.lines.forEach(l => out.push(`<text x="${TY.bodyX}" y="${l.y}" font-size="${TY.bodySize}" fill="${bodyFill}">${esc(l.t)}</text>`));
 
@@ -537,8 +537,8 @@ function renderInspector() {
   const r = blockRect(b), idx = S.blocks.indexOf(b) + 1, im = IMGS.get(b.img);
   const punch = coversPunch(b);
   el.innerHTML = `<h2>Block ${idx}</h2><div class="dim">${b.c1 - b.c0 + 1} col × ${BAND_UNITS.slice(b.b0, b.b1 + 1).reduce((a, v) => a + v, 0)} row · ${(r.w / 72).toFixed(1)} × ${(r.h / 72).toFixed(1)} in${punch ? ' · covers a punch-hole corner' : ''}</div>
-    ${b.type === 'image' ? `<div class="pxline">Image size: <b>${pxAt(bleedRect(r), 300).join(' × ')} px</b> at 300 ppi<span>Minimum ${pxAt(bleedRect(r), 150).join(' × ')} px (150 ppi)${bleedRect(r).w !== r.w || bleedRect(r).h !== r.h ? ' · includes 3 mm bleed' : ''}</span></div>` : ''}
     <div class="seg"><button data-t="image" class="${b.type === 'image' ? 'on' : ''}">Image</button><button data-t="color" class="${b.type === 'color' ? 'on' : ''}">Colour</button></div>
+    ${b.type === 'image' ? `<div class="pxline">Image size: <b>${pxAt(bleedRect(r), 300).join(' × ')} px</b> at 300 ppi<span>Minimum ${pxAt(bleedRect(r), 150).join(' × ')} px (150 ppi)${bleedRect(r).w !== r.w || bleedRect(r).h !== r.h ? ' · includes 3 mm bleed' : ''}</span></div>` : ''}
     <div id="iBody"></div>
     <button class="small danger" id="iDel" style="margin-top:12px">Delete block</button>`;
   const body = $('iBody');
@@ -826,8 +826,61 @@ function panelFocusAt(p) {
   return 'bio';
 }
 
+/* ============================== inline canvas text editing ============================== */
+let inlineEd = null;   // {kind: 'name' | 'bio', el}
+function closeInlineEdit() {
+  if (!inlineEd) return;
+  const cur = inlineEd; inlineEd = null;
+  if (cur.el && cur.el.parentNode) cur.el.remove();
+  render();
+}
+function positionInlineEdit() {
+  if (!inlineEd) return;
+  const scale = svg.clientWidth / PW;
+  const {kind, el} = inlineEd;
+  if (kind === 'name') {
+    el.style.left = ((TY.bar.x + BL) * scale) + 'px';
+    el.style.top = ((TY.bar.y + BL) * scale) + 'px';
+    el.style.width = (TY.bar.w * scale) + 'px';
+    el.style.height = (TY.bar.h * scale) + 'px';
+    el.style.paddingLeft = ((TY.nameX - TY.bar.x) * scale) + 'px';
+    el.style.fontSize = (TY.nameSize * scale) + 'px';
+    el.style.lineHeight = (TY.bar.h * scale) + 'px';
+  } else if (kind === 'bio') {
+    const topY = TY.bodyY - TY.bodySize * 0.95;
+    const h = TY.bodyMaxBase - topY + TY.lead * 0.5;
+    el.style.left = ((TY.bodyX - 4 + BL) * scale) + 'px';
+    el.style.top = ((topY + BL) * scale) + 'px';
+    el.style.width = ((TY.bodyW + 8) * scale) + 'px';
+    el.style.height = (h * scale) + 'px';
+    el.style.padding = `${(2 * scale)}px ${(4 * scale)}px`;
+    el.style.fontSize = (TY.bodySize * scale) + 'px';
+    el.style.lineHeight = (TY.lead * scale) + 'px';
+    el.style.background = swRGB(S.profile.panel);
+  }
+}
+function startInlineEdit(kind) {
+  closeInlineEdit();
+  const layer = $('inlineLayer'); if (!layer) return;
+  const el = document.createElement(kind === 'name' ? 'input' : 'textarea');
+  if (kind === 'name') el.type = 'text';
+  el.className = 'inline-ed ' + kind;
+  el.value = kind === 'name' ? S.profile.name : S.profile.bio;
+  el.placeholder = kind === 'name' ? 'YOUR NAME' : 'Type about yourself…';
+  layer.appendChild(el);
+  inlineEd = {kind, el};
+  positionInlineEdit();
+  el.addEventListener('input', () => applyFieldInput(kind === 'name' ? 'fName' : 'fBio', el));
+  el.addEventListener('keydown', e => {
+    if (e.key === 'Escape' || (kind === 'name' && e.key === 'Enter')) { e.preventDefault(); el.blur(); }
+  });
+  el.addEventListener('blur', () => closeInlineEdit());
+  setTimeout(() => { el.focus(); const len = el.value.length; try { el.setSelectionRange(len, len); } catch (e) {} }, 0);
+}
+
 svg.addEventListener('pointerdown', e => {
   if (e.button !== 0 || view.preview) return;
+  closeInlineEdit();
   const p = toPt(e);
   // resize handles
   if (sel && sel.kind === 'block') {
@@ -847,8 +900,17 @@ svg.addEventListener('pointerdown', e => {
     return;
   }
   if (inR(p, PANEL_R)) {
-    sel = {kind: 'panel', focus: panelFocusAt(p)};
+    const target = panelFocusAt(p);
+    if (target === 'looking') {
+      S.profile.looking = S.profile.looking === 'PLACEMENT' ? 'INTERNSHIP' : 'PLACEMENT';
+      sel = {kind: 'panel'};
+      openRightTab('design'); syncChoices(); commit();
+      toast(`Looking for: ${LOOKING[S.profile.looking]}`);
+      return;
+    }
+    sel = {kind: 'panel', focus: target === 'qr' ? 'qr' : null};
     openRightTab('design'); render(); renderInspector(); renderLibrary();
+    if (target === 'name' || target === 'bio') startInlineEdit(target);
     return;
   }
   const b = blockAtPt(p);
@@ -872,7 +934,9 @@ svg.addEventListener('pointermove', e => {
   if (!drag) {
     if (view.preview) { svg.style.cursor = 'default'; return; }
     const p = toPt(e);
-    if (inSticker(p) || inR(p, PHOTO()) || inR(p, PANEL_R) || blockAtPt(p)) svg.style.cursor = 'pointer';
+    if (inSticker(p) || inR(p, PHOTO())) svg.style.cursor = 'pointer';
+    else if (inR(p, PANEL_R)) { const t = panelFocusAt(p); svg.style.cursor = (t === 'name' || t === 'bio') ? 'text' : 'pointer'; }
+    else if (blockAtPt(p)) svg.style.cursor = 'pointer';
     else { const c = cellAt(p); svg.style.cursor = (c && !inProfile(c.c, c.b)) ? 'crosshair' : 'default'; }
     return;
   }
@@ -955,7 +1019,7 @@ function fitBase() {
   const bw = view.preview ? W : PW, bh = view.preview ? H : PH;
   baseH = Math.min(ah, aw * bh / bw); baseW = baseH * bw / bh;
 }
-function applySize() { svg.style.width = (baseW * zoom) + 'px'; svg.style.height = (baseH * zoom) + 'px'; $('zFit').textContent = Math.round(zoom * 100) + '%'; }
+function applySize() { svg.style.width = (baseW * zoom) + 'px'; svg.style.height = (baseH * zoom) + 'px'; $('zFit').textContent = Math.round(zoom * 100) + '%'; positionInlineEdit(); }
 function setZoom(z, cx, cy) {                          // cx, cy = screen point to keep fixed (defaults to stage centre)
   z = clamp(z, ZMIN, ZMAX); if (Math.abs(z - zoom) < 1e-4) return;
   const sr = stage.getBoundingClientRect();
@@ -1081,6 +1145,7 @@ $('tGrid').onchange = e => { view.grid = e.target.checked; render(); };
 $('tZones').onchange = e => { view.zones = e.target.checked; render(); };
 $('tTrim').onchange = e => { view.trim = e.target.checked; render(); };
 function setPreview(on) {
+  if (on) closeInlineEdit();
   view.preview = !!on;
   const btn = $('btnPreview'), pills = $('viewPills'), banner = $('previewBanner');
   if (btn) { btn.classList.toggle('on', view.preview); btn.setAttribute('aria-pressed', view.preview); }
