@@ -104,7 +104,7 @@ kbd{
 }
 .canvas-right-col{
   margin-left:auto;
-  display:flex;flex-direction:column;align-items:flex-end;gap:8px;
+  display:flex;flex-direction:column;align-items:flex-end;gap:12px;   /* same 12px as the canvas edge margin */
   pointer-events:none;
 }
 .canvas-bar-right{
