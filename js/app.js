@@ -1664,7 +1664,7 @@ function updateMeters() {
   const bioMsg = `${L.lines.length} lines · ${left <= 0 ? 'full' : `room for ~${left} more`}`;
   [$('bioBar'), $('ipBioBar')].forEach(bar => { if (bar) { bar.style.width = Math.min(100, used * 100) + '%'; bar.className = barCls; } });
   $('mBio').textContent = bioMsg; if ($('imBio')) $('imBio').textContent = bioMsg;
-  const webMsg = cleanWeb(p.web) ? `Prints as: ${cleanWeb(p.web)}` : '';
+  const cw = cleanWeb(p.web), webMsg = (cw && cw !== p.web.trim()) ? `Prints as: ${cw}` : '';
   $('mWeb').textContent = webMsg; if ($('imWeb')) $('imWeb').textContent = webMsg;
   [$('mPhone'), $('imPhone')].forEach(ph => {
     if (!ph) return;
