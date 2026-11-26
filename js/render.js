@@ -69,7 +69,7 @@ function render() {
       out.push(R(r, '#f7f6f3'));
     } else {
       const ir = blockRect(b);
-      out.push(R(r, '#f7f6f3'), R({x: ir.x + 10, y: ir.y + 10, w: ir.w - 20, h: ir.h - 20}, 'none', 'stroke="#c9c4ba" stroke-width="2" stroke-dasharray="10 6"'));
+      out.push(R(r, '#f7f6f3'), R(ir, 'none', 'stroke="#c9c4ba" stroke-width="1.2" vector-effect="non-scaling-stroke"'));
       out.push(sizeLabel(ir, r, 'CLICK TO ADD IMAGE'));
     }
   });
