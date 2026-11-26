@@ -1352,7 +1352,7 @@ function applyPhoneInput(ccEl, phEl) {
 function updateMeters() {
   const p = S.profile;
   const nw = tw(fkBold, nameText(), TY.nameSize);
-  const nameMsg = nameText() ? `Prints as: ${nameText()} · ${Math.round(nw / TY.nameMaxW * 100)}% of line` : 'Printed in capitals, EIL Sans Bold 20 pt.';
+  const nameMsg = nameText() ? `${Math.round(nw / TY.nameMaxW * 100)}% of name bar used` : '';
   $('mName').textContent = nameMsg; if ($('imName')) $('imName').textContent = nameMsg;
   const L = layoutBody(p.bio, p.web);
   const used = L.lines.length ? (L.lastY - TY.bodyY + TY.lead) / (TY.bodyMaxBase - TY.bodyY + TY.lead) : 0;
