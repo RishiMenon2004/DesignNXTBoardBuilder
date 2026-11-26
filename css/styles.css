@@ -648,11 +648,11 @@ button.danger-solid:hover{background:#a52619;border-color:#a52619}
   font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;
   color:var(--muted);display:flex;align-items:center;justify-content:center;gap:6px;
 }
+.ob-step:last-child{border-right:0}
 .ob-step:hover{background:var(--surface2);color:var(--ink)}
 .ob-step span{font-family:ui-monospace,Menlo,monospace;font-size:10px;opacity:.75}
 .ob-step.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 .ob-step.on span{color:var(--highlight);opacity:1}
-.ob-top .iconbtn{height:auto;width:40px;border-left:1px solid var(--line)}
 
 .ob-pane{padding:22px 24px;overflow-y:auto}
 .ob-pane[hidden]{display:none}
