@@ -501,7 +501,7 @@ details.guide ul{margin:6px 0 0;padding-left:16px}
 .canvas-issues[hidden],body.preview-mode .canvas-issues{display:none}
 .ci-head{
   display:flex;align-items:center;justify-content:space-between;gap:8px;
-  padding:6px 8px 6px 10px;
+  padding:8px 8px 8px 12px;
   background:var(--surface);border-bottom:1px solid var(--line);
   font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;
   flex:none;
@@ -509,9 +509,9 @@ details.guide ul{margin:6px 0 0;padding-left:16px}
 .canvas-issues.collapsed .ci-head{border-bottom:0}
 .canvas-issues.collapsed .ci-list{display:none}
 .ci-head .iconbtn{height:22px;min-width:22px;padding:0;font-size:13px}
-.ci-list{padding:9px 10px;overflow-y:auto;gap:6px}
-.ci-list li{font-size:11px}
-.ci-list li small{font-size:10px}
+.rules.ci-list{padding:11px 12px;overflow-y:auto;gap:8px}
+.rules.ci-list li{font-size:11px}
+.rules.ci-list li small{font-size:10px}
 .ci-ok{
   padding:8px 10px;font-size:11px;font-weight:700;
   color:var(--ok);background:var(--ok-soft);
