@@ -96,7 +96,7 @@ kbd{
 .brand b{font-weight:700}
 .brand-mark{
   width:18px;height:18px;flex:none;
-  background:var(--ink);
+  background:#111111;
   position:relative;
   box-shadow:inset -6px -6px 0 var(--highlight);
 }
@@ -1291,6 +1291,7 @@ button.danger-solid:hover{background:#a52619;border-color:#a52619}
 [data-theme="dark"] .btn.ghost{background:var(--surface);border-color:var(--line2);color:var(--ink)}
 [data-theme="dark"] button.ghost:hover,
 [data-theme="dark"] .btn.ghost:hover{background:var(--surface2);border-color:#52525B;color:var(--ink)}
+[data-theme="dark"] .brand-mark{outline:1px solid #ffffff24}
 [data-theme="dark"] .brand .ver,
 [data-theme="dark"] .ob-tag,
 [data-theme="dark"] .rtab-badge.warn{
