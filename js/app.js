@@ -1374,9 +1374,17 @@ svg.addEventListener('dblclick', e => {
   if (view.preview) return;
   const p = toPt(e);
   if (inSticker(p)) return;
-  if (inR(p, PHOTO()) && !S.profile.photo) { $('photoInput').click(); return; }
+  if (inR(p, PHOTO())) { $('photoInput').click(); return; }
   const b = blockAtPt(p);
-  if (b && b.type === 'image' && !IMGS.get(b.img)) pickForBlock(b.id);
+  if (b && b.type === 'image') {
+    sel = {kind: 'block', id: b.id};
+    if (S.library.some(id => IMGS.has(id))) {
+      imgPickerOpenFor = b.id;
+      openRightTab('design'); render(); renderInspector(); renderLibrary();
+    } else {
+      pickForBlock(b.id);
+    }
+  }
 });
 svg.addEventListener('pointerup', e => { if (drag) drag.lastUp = toPt(e); endDrag(); });
 svg.addEventListener('pointercancel', endDrag);
