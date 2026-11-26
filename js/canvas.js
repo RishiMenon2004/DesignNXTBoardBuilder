@@ -332,17 +332,19 @@ function startInlineEdit(kind, pt) {
 }
 
 const SNAP_PT = 10;
-function applyPanWithSnap(t, st, p) {
+let snapDisabled = false;
+function applyPanWithSnap(t, st, p, noSnap) {
+  snapDisabled = !!noSnap;
   const pl = place(t.im, t.br || t.r, t.obj.zoom, st.rawFx, st.rawFy, t.obj.rot);
   const r = t.br || t.r;
   const dx = p.x - st.last.x, dy = p.y - st.last.y; st.last = p;
   if (r.w - pl.w < -0.01) {
     st.rawFx = clamp(st.rawFx + dx / (r.w - pl.w), 0, 1);
-    t.obj.fx = Math.abs((st.rawFx - 0.5) * (pl.w - r.w)) < SNAP_PT ? 0.5 : st.rawFx;
+    t.obj.fx = (!noSnap && Math.abs((st.rawFx - 0.5) * (pl.w - r.w)) < SNAP_PT) ? 0.5 : st.rawFx;
   }
   if (r.h - pl.h < -0.01) {
     st.rawFy = clamp(st.rawFy + dy / (r.h - pl.h), 0, 1);
-    t.obj.fy = Math.abs((st.rawFy - 0.5) * (pl.h - r.h)) < SNAP_PT ? 0.5 : st.rawFy;
+    t.obj.fy = (!noSnap && Math.abs((st.rawFy - 0.5) * (pl.h - r.h)) < SNAP_PT) ? 0.5 : st.rawFy;
   }
 }
 
@@ -443,13 +445,13 @@ function ensureGizmo() {
       if (Math.hypot(e.clientX - gDrag.startX, e.clientY - gDrag.startY) < 6) return;
       gDrag.active = true; gDrag.last = toPt(e); gizmoBusy = true; gizmoPanning = true;
     }
-    applyPanWithSnap(t, gDrag, toPt(e));
+    applyPanWithSnap(t, gDrag, toPt(e), e.altKey);
     render();
   });
   const endG = () => {
     if (!gDrag) return;
     const wasActive = gDrag.active;
-    gDrag = null; gizmoBusy = false; gizmoPanning = false; mv.classList.remove('grabbing');
+    gDrag = null; gizmoBusy = false; gizmoPanning = false; snapDisabled = false; mv.classList.remove('grabbing');
     if (wasActive) { render(); record(); persistSoon(); }
   };
   mv.addEventListener('pointerup', endG); mv.addEventListener('pointercancel', endG);
@@ -744,7 +746,7 @@ svg.addEventListener('pointermove', e => {
       if (Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) < 6) return;
       drag.moved = true; drag.last = p; drag.rawFx = t.obj.fx; drag.rawFy = t.obj.fy;
     }
-    applyPanWithSnap(t, drag, p);
+    applyPanWithSnap(t, drag, p, e.altKey);
     render();
   } else if (drag.mode === 'move') {
     const b = blockById(drag.id); if (!b) return;
@@ -776,7 +778,7 @@ svg.addEventListener('pointermove', e => {
 });
 function endDrag() {
   if (!drag) return;
-  const d = drag; drag = null;
+  const d = drag; drag = null; snapDisabled = false;
   if (d.mode === 'draw') {
     const r = drawRectFrom(d);
     if (fitsFree(r)) {
