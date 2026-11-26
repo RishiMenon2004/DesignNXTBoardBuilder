@@ -432,8 +432,10 @@ details.guide ul{margin:6px 0 0;padding-left:16px}
 .img-gizmo{
   position:absolute;pointer-events:none;z-index:5;
   display:flex;flex-direction:column;align-items:center;justify-content:center;
+  transition:opacity .08s;
 }
 .img-gizmo[hidden]{display:none}
+.img-gizmo.panning{opacity:0}
 .gizmo-move{
   pointer-events:auto;
   width:42px;height:42px;padding:0;

@@ -1031,7 +1031,7 @@ function startInlineEdit(kind) {
 }
 
 /* ============================== Affinity-style selected image gizmo ============================== */
-let gizmoBusy = false, gizmoEl = null;
+let gizmoBusy = false, gizmoPanning = false, gizmoEl = null;
 function gizmoTarget() {
   if (!sel) return null;
   if (sel.kind === 'photo') {
@@ -1072,7 +1072,7 @@ function ensureGizmo() {
     const t = gizmoTarget(); if (!t) return;
     if (!gDrag.active) {
       if (Math.hypot(e.clientX - gDrag.startX, e.clientY - gDrag.startY) < 6) return;
-      gDrag.active = true; gDrag.last = toPt(e); gizmoBusy = true;
+      gDrag.active = true; gDrag.last = toPt(e); gizmoBusy = true; gizmoPanning = true;
     }
     const p = toPt(e), pl = place(t.im, t.br, t.obj.zoom, t.obj.fx, t.obj.fy);
     const dx = p.x - gDrag.last.x, dy = p.y - gDrag.last.y; gDrag.last = p;
@@ -1083,7 +1083,7 @@ function ensureGizmo() {
   const endG = () => {
     if (!gDrag) return;
     const wasActive = gDrag.active;
-    gDrag = null; gizmoBusy = false; mv.classList.remove('grabbing');
+    gDrag = null; gizmoBusy = false; gizmoPanning = false; mv.classList.remove('grabbing');
     if (wasActive) { render(); record(); persistSoon(); }
   };
   mv.addEventListener('pointerup', endG); mv.addEventListener('pointercancel', endG);
@@ -1124,6 +1124,7 @@ function updateImgGizmo() {
   if (zIn && !gizmoBusy) zIn.value = t.obj.zoom;
   if (rst) rst.textContent = Math.round(t.obj.zoom * 100) + '%';
   g.querySelector('#gZoomBar').hidden = (t.r.w * scale < 96 || t.r.h * scale < 84);
+  g.classList.toggle('panning', gizmoPanning || !!(drag && drag.mode === 'pan' && drag.moved));
   g.hidden = false;
 }
 
