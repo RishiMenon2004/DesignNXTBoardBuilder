@@ -834,7 +834,7 @@ function openQuickImgPop(blockId, cx, cy) {
   const idx = S.blocks.indexOf(b) + 1;
   const proj = S.library.map(id => IMGS.get(id)).filter(Boolean);
   const hasImg = b.type === 'image' && IMGS.get(b.img);
-  quickPopEl.innerHTML = `<div class="quick-img-head"><b>Block ${idx} · Fill</b><button type="button" id="qpClose" aria-label="Close">×</button></div>` +
+  quickPopEl.innerHTML = `<div class="quick-img-head"><b>Block ${idx}</b><button type="button" id="qpClose" aria-label="Close">×</button></div>` +
     `<div class="quick-img-body">${proj.length ? '<div class="quick-img-grid" id="qpGrid"></div>' : '<p class="hint" style="margin:0">No uploaded images yet.</p>'}` +
     `<div class="qp-color-sec"><span class="qp-sec-lbl">Or fill with colour</span><div class="swatches" id="qpSw"></div></div></div>` +
     `<div class="quick-img-actions"><button type="button" class="small primary" id="qpUpload">+ Upload new</button>${hasImg ? '<button type="button" class="small ghost" id="qpRemove">Remove</button>' : (b.type === 'color' ? '<button type="button" class="small ghost" id="qpRemove">Clear</button>' : '')}</div>`;
