@@ -1013,16 +1013,21 @@ function positionInlineEdit() {
   const scale = svg.clientWidth / PW;
   const {kind, el} = inlineEd;
   if (kind === 'name') {
-    el.style.left = ((TY.bar.x + BL) * scale) + 'px';
-    el.style.top = ((TY.bar.y + BL) * scale) + 'px';
-    el.style.width = (TY.bar.w * scale) + 'px';
-    el.style.height = (TY.bar.h * scale) + 'px';
-    el.style.paddingLeft = ((TY.nameX - TY.bar.x) * scale) + 'px';
+    const asc = fkBold.ascent / fkBold.unitsPerEm, desc = -fkBold.descent / fkBold.unitsPerEm;
+    const h = TY.nameSize * (asc + desc);
+    const topY = TY.nameY - TY.nameSize * asc;
+    el.style.left = ((TY.nameX + BL) * scale) + 'px';
+    el.style.top = ((topY + BL) * scale) + 'px';
+    el.style.width = ((TY.bar.x + TY.bar.w - TY.nameX) * scale) + 'px';
+    el.style.height = (h * scale) + 'px';
+    el.style.padding = '0';
     el.style.fontSize = (TY.nameSize * scale) + 'px';
-    el.style.lineHeight = (TY.bar.h * scale) + 'px';
+    el.style.lineHeight = (h * scale) + 'px';
   } else if (kind === 'bio') {
-    const topY = TY.bodyY - TY.bodySize * 0.95;
-    const h = TY.bodyMaxBase - topY + TY.lead * 0.5;
+    const asc = fkBook.ascent / fkBook.unitsPerEm, desc = -fkBook.descent / fkBook.unitsPerEm;
+    const halfLead = (TY.lead - TY.bodySize * (asc + desc)) / 2;
+    const topY = TY.bodyY - TY.bodySize * asc - halfLead;
+    const h = TY.bodyMaxBase - topY + TY.lead * 0.6;
     el.style.left = ((TY.bodyX + BL) * scale) + 'px';
     el.style.top = ((topY + BL) * scale) + 'px';
     el.style.width = (TY.bodyW * scale) + 'px';
