@@ -89,6 +89,18 @@ kbd{font:10.5px ui-monospace,Menlo,monospace;background:#fff;border:1px solid va
 .vpill:hover{background:var(--surface);color:var(--ink)}
 .vpill input{margin:0;accent-color:var(--ink);cursor:pointer}
 .vpill:has(input:checked){color:var(--ink);font-weight:600}
+.view-pills.dimmed{opacity:.38;pointer-events:none}
+.preview-btn{
+  height:28px;padding:0 10px;border-radius:6px;
+  background:var(--surface);border:1px solid var(--line2);
+  color:var(--ink);font-size:11.5px;font-weight:600;
+  display:inline-flex;align-items:center;gap:5px;
+}
+.preview-btn svg{width:15px;height:15px;flex:none}
+.preview-btn:hover{background:#ece9e2}
+.preview-btn.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.preview-btn.on:hover{background:#333}
+body.preview-mode #board{cursor:default}
 
 /* ---------- Buttons ---------- */
 button{cursor:pointer;border:0;border-radius:7px;padding:8px 12px;font-weight:600;font-size:12px;background:#efece6;transition:background .12s,border-color .12s,color .12s}

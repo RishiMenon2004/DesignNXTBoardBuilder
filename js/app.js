@@ -300,8 +300,9 @@ const R = (r, fill, extra = '') => `<rect x="${r.x}" y="${r.y}" width="${r.w}" h
 
 let lastEval = null;
 function render() {
-  const p = S.profile, out = [];
+  const p = S.profile, out = [], pv = !!view.preview;
   const ev = lastEval = evaluate();
+  svg.setAttribute('viewBox', pv ? `0 0 ${W} ${H}` : `${-BL} ${-BL} ${PW} ${PH}`);
   out.push('<defs>' + ZONES.map(z => hatch('hz-' + z.id, z.color)).join('') + hatch('hatchErr', '#c8412f', .7) + '</defs>');
   out.push(R({x: -BL, y: -BL, w: PW, h: PH}, swRGB(S.bg)));
 
@@ -313,6 +314,8 @@ function render() {
     if (im) {
       const pl = place(im, r, b.zoom, b.fx, b.fy);
       out.push(imgMarkup(im, r, pl, b.id));
+    } else if (pv) {
+      out.push(R(r, '#f7f6f3'));
     } else {
       const ir = blockRect(b);
       out.push(R(r, '#f7f6f3'), R({x: ir.x + 10, y: ir.y + 10, w: ir.w - 20, h: ir.h - 20}, 'none', 'stroke="#c9c4ba" stroke-width="2" stroke-dasharray="10 6"'));
@@ -325,6 +328,8 @@ function render() {
   if (ph) {
     const pl = place(ph, pr, p.photo.zoom, p.photo.fx, p.photo.fy);
     out.push(imgMarkup(ph, pr, pl, 'photo'));
+  } else if (pv) {
+    out.push(R(pr, '#e9e6e0'));
   } else {
     out.push(R(pr, '#e9e6e0'), sizeLabel(PHOTO(), pr, '+ PROFILE PHOTO'));
   }
@@ -350,40 +355,42 @@ function render() {
     out.push(R({x: TY.qr.x + 8, y: TY.qr.y + 8, w: TY.qr.s - 16, h: TY.qr.s - 16}, 'none', 'stroke="#cfcac1" stroke-width="2" stroke-dasharray="6 4"'), `<text class="ph-text" x="${TY.qr.x + TY.qr.s / 2}" y="${TY.qr.y + TY.qr.s / 2 + 7}" text-anchor="middle">QR</text>`);
   }
   out.push(`<text x="${TY.scanX}" y="${TY.scanY}" font-size="${TY.scanSize}" fill="${INK_RGB}">Scan for an interview</text>`);
-  out.push(stickerMarkup(p.sticker));
+  out.push(stickerMarkup(p.sticker, pv));
 
-  // ---------- editor overlays (never exported) ----------
-  out.push('<g pointer-events="none">');
-  if (view.zones) ZONES.forEach(z => z.cells.forEach(([c, b]) => out.push(R({x: c * CW, y: BY[b], w: CW, h: BY[b + 1] - BY[b]}, `url(#hz-${z.id})`))));
-  ev.holes.forEach(([c, b]) => out.push(`<rect class="hole" x="${c * CW + 3}" y="${BY[b] + 3}" width="${CW - 6}" height="${BY[b + 1] - BY[b] - 6}"/>`));
-  if (view.grid) {
-    let g = '<g class="ov-grid">';
-    for (let c = 1; c < NC; c++) g += `<line x1="${c * CW}" y1="0" x2="${c * CW}" y2="${H}"/>`;
-    for (let b = 1; b < NB; b++) g += `<line x1="0" y1="${BY[b]}" x2="${W}" y2="${BY[b]}"/>`;
-    out.push(g + '</g>');
-    S.blocks.forEach((b, i) => { const r = blockRect(b); out.push(`<circle cx="${r.x + 26}" cy="${r.y + 26}" r="17" fill="#1b1b1a" fill-opacity=".78"/><text x="${r.x + 26}" y="${r.y + 32.5}" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="700" font-size="18" fill="#fff">${i + 1}</text>`); });
-  }
-  if (view.trim) {
-    out.push(`<rect class="ov-trim" x="0" y="0" width="${W}" height="${H}"/>`);
-    PUNCH_HOLES.forEach(h => out.push(`<circle cx="${h.x}" cy="${h.y}" r="4.6" fill="#5e6262"/>`));
-  }
-  if (drag && drag.mode === 'draw') {
-    const d = drawRectFrom(drag), ok = fitsFree(d);
-    const r = {x: d.c0 * CW, y: BY[d.b0], w: (d.c1 - d.c0 + 1) * CW, h: BY[d.b1 + 1] - BY[d.b0]};
-    out.push(`<rect class="draw${ok ? '' : ' bad'}" x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}"/>`);
-  }
-  out.push('</g>');
-  if (dropHover) {
-    const r = dropHover.kind === 'photo' ? PHOTO() : (blockById(dropHover.id) ? blockRect(blockById(dropHover.id)) : null);
-    if (r) out.push(`<rect x="${r.x + 3}" y="${r.y + 3}" width="${r.w - 6}" height="${r.h - 6}" fill="#e2604b" fill-opacity=".18" stroke="#e2604b" stroke-width="3" vector-effect="non-scaling-stroke" pointer-events="none"/>`);
-  }
-  if (sel) {
-    const r = sel.kind === 'photo' ? PHOTO() : (blockById(sel.id) ? blockRect(blockById(sel.id)) : null);
-    const sb = sel.kind === 'block' && blockById(sel.id);
-    if (r && ((sb && sb.type === 'image' && IMGS.get(sb.img)) || (sel.kind === 'photo' && S.profile.photo && IMGS.get(S.profile.photo.img)))) out.push(`<g pointer-events="none">${sizeTag(r, bleedRect(r))}</g>`);
-    if (r) {
-      out.push(`<rect class="sel" x="${r.x + 1.5}" y="${r.y + 1.5}" width="${r.w - 3}" height="${r.h - 3}" pointer-events="none"/>`);
-      if (sel.kind === 'block') handlesOf(r).forEach(h => out.push(`<rect class="handle ${h.e === 't' || h.e === 'b' ? 'h' : 'v'}" x="${h.x - 9}" y="${h.y - 9}" width="18" height="18" rx="4"/>`));
+  // ---------- editor overlays (never exported, hidden in preview) ----------
+  if (!pv) {
+    out.push('<g pointer-events="none">');
+    if (view.zones) ZONES.forEach(z => z.cells.forEach(([c, b]) => out.push(R({x: c * CW, y: BY[b], w: CW, h: BY[b + 1] - BY[b]}, `url(#hz-${z.id})`))));
+    ev.holes.forEach(([c, b]) => out.push(`<rect class="hole" x="${c * CW + 3}" y="${BY[b] + 3}" width="${CW - 6}" height="${BY[b + 1] - BY[b] - 6}"/>`));
+    if (view.grid) {
+      let g = '<g class="ov-grid">';
+      for (let c = 1; c < NC; c++) g += `<line x1="${c * CW}" y1="0" x2="${c * CW}" y2="${H}"/>`;
+      for (let b = 1; b < NB; b++) g += `<line x1="0" y1="${BY[b]}" x2="${W}" y2="${BY[b]}"/>`;
+      out.push(g + '</g>');
+      S.blocks.forEach((b, i) => { const r = blockRect(b); out.push(`<circle cx="${r.x + 26}" cy="${r.y + 26}" r="17" fill="#1b1b1a" fill-opacity=".78"/><text x="${r.x + 26}" y="${r.y + 32.5}" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="700" font-size="18" fill="#fff">${i + 1}</text>`); });
+    }
+    if (view.trim) {
+      out.push(`<rect class="ov-trim" x="0" y="0" width="${W}" height="${H}"/>`);
+      PUNCH_HOLES.forEach(h => out.push(`<circle cx="${h.x}" cy="${h.y}" r="4.6" fill="#5e6262"/>`));
+    }
+    if (drag && drag.mode === 'draw') {
+      const d = drawRectFrom(drag), ok = fitsFree(d);
+      const r = {x: d.c0 * CW, y: BY[d.b0], w: (d.c1 - d.c0 + 1) * CW, h: BY[d.b1 + 1] - BY[d.b0]};
+      out.push(`<rect class="draw${ok ? '' : ' bad'}" x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}"/>`);
+    }
+    out.push('</g>');
+    if (dropHover) {
+      const r = dropHover.kind === 'photo' ? PHOTO() : (blockById(dropHover.id) ? blockRect(blockById(dropHover.id)) : null);
+      if (r) out.push(`<rect x="${r.x + 3}" y="${r.y + 3}" width="${r.w - 6}" height="${r.h - 6}" fill="#e2604b" fill-opacity=".18" stroke="#e2604b" stroke-width="3" vector-effect="non-scaling-stroke" pointer-events="none"/>`);
+    }
+    if (sel) {
+      const r = sel.kind === 'photo' ? PHOTO() : (blockById(sel.id) ? blockRect(blockById(sel.id)) : null);
+      const sb = sel.kind === 'block' && blockById(sel.id);
+      if (r && ((sb && sb.type === 'image' && IMGS.get(sb.img)) || (sel.kind === 'photo' && S.profile.photo && IMGS.get(S.profile.photo.img)))) out.push(`<g pointer-events="none">${sizeTag(r, bleedRect(r))}</g>`);
+      if (r) {
+        out.push(`<rect class="sel" x="${r.x + 1.5}" y="${r.y + 1.5}" width="${r.w - 3}" height="${r.h - 3}" pointer-events="none"/>`);
+        if (sel.kind === 'block') handlesOf(r).forEach(h => out.push(`<rect class="handle ${h.e === 't' || h.e === 'b' ? 'h' : 'v'}" x="${h.x - 9}" y="${h.y - 9}" width="18" height="18" rx="4"/>`));
+      }
     }
   }
   svg.innerHTML = out.join('');
@@ -422,9 +429,9 @@ function sizeTag(ir, r) {      // shown on a selected box that already has an im
   const [w, h] = pxAt(r, 300), t = `${w} × ${h} px · 300 ppi`, fs = 17, tw_ = t.length * fs * 0.56 + 18;
   return `<rect x="${ir.x + 12}" y="${ir.y + ir.h - 12 - fs * 1.9}" width="${tw_}" height="${fs * 1.9}" rx="${fs * 0.95}" fill="#1b1b1a" fill-opacity=".82"/><text x="${ir.x + 21}" y="${ir.y + ir.h - 12 - fs * 0.62}" font-family="system-ui,sans-serif" font-weight="600" font-size="${fs}" fill="#fff">${t}</text>`;
 }
-function stickerMarkup(key, ghost) {
+function stickerMarkup(key, hidePlaceholder) {
   const st = STICKERS[key], {cx, cy, d} = STICKER;
-  if (!st) return `<path d="${stickerPath(cx, cy, d)}" fill="#ffffff" fill-opacity=".55" stroke="#8a867f" stroke-width="2" stroke-dasharray="8 6"/><text class="ph-text" x="${cx}" y="${cy + 7}" text-anchor="middle">STICKER</text>`;
+  if (!st) return hidePlaceholder ? '' : `<path d="${stickerPath(cx, cy, d)}" fill="#ffffff" fill-opacity=".55" stroke="#8a867f" stroke-width="2" stroke-dasharray="8 6"/><text class="ph-text" x="${cx}" y="${cy + 7}" text-anchor="middle">STICKER</text>`;
   return `<path d="${stickerPath(cx, cy, d)}" fill="${st.hex}"/>` + st.lines.map(([t, by, ox]) => `<text x="${cx + ox * d}" y="${cy + by * d}" text-anchor="middle" font-size="${STICKER_FONT}" font-weight="700" fill="#000">${t}</text>`).join('');
 }
 const handlesOf = r => [{e: 't', x: r.x + r.w / 2, y: r.y}, {e: 'b', x: r.x + r.w / 2, y: r.y + r.h}, {e: 'l', x: r.x, y: r.y + r.h / 2}, {e: 'r', x: r.x + r.w, y: r.y + r.h / 2}];
@@ -756,7 +763,7 @@ function panTarget() {
 }
 
 svg.addEventListener('pointerdown', e => {
-  if (e.button !== 0) return;
+  if (e.button !== 0 || view.preview) return;
   const p = toPt(e);
   // resize handles
   if (sel && sel.kind === 'block') {
@@ -864,7 +871,8 @@ let zoom = 1, baseW = 0, baseH = 0;
 function fitBase() {
   const cs = getComputedStyle(stage), padX = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight), padY = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
   const aw = Math.max(50, stage.clientWidth - padX), ah = Math.max(80, stage.clientHeight - padY);
-  baseH = Math.min(ah, aw * PH / PW); baseW = baseH * PW / PH;
+  const bw = view.preview ? W : PW, bh = view.preview ? H : PH;
+  baseH = Math.min(ah, aw * bh / bw); baseW = baseH * bw / bh;
 }
 function applySize() { svg.style.width = (baseW * zoom) + 'px'; svg.style.height = (baseH * zoom) + 'px'; $('zFit').textContent = Math.round(zoom * 100) + '%'; }
 function setZoom(z, cx, cy) {                          // cx, cy = screen point to keep fixed (defaults to stage centre)
@@ -991,6 +999,23 @@ $('btnClear').onclick = () => { if (S.blocks.length && confirm('Remove all shape
 $('tGrid').onchange = e => { view.grid = e.target.checked; render(); };
 $('tZones').onchange = e => { view.zones = e.target.checked; render(); };
 $('tTrim').onchange = e => { view.trim = e.target.checked; render(); };
+function setPreview(on) {
+  view.preview = !!on;
+  const btn = $('btnPreview'), pills = $('viewPills'), foot = $('canvasFooter');
+  if (btn) { btn.classList.toggle('on', view.preview); btn.setAttribute('aria-pressed', view.preview); }
+  if (pills) pills.classList.toggle('dimmed', view.preview);
+  document.body.classList.toggle('preview-mode', view.preview);
+  if (foot) foot.innerHTML = view.preview
+    ? '<span><b>Print preview</b> (15 × 30 in trimmed, no overlays or bleed) · <kbd>Space</kbd>+drag to pan · <kbd>Ctrl</kbd>+scroll to zoom · Press <kbd>P</kbd> or <kbd>Esc</kbd> to return to editing</span>'
+    : '<span>Click empty box to upload · Drag cells to draw · <kbd>Space</kbd>+drag to pan · <kbd>Ctrl</kbd>+scroll to zoom · <kbd>P</kbd> preview · <kbd>Del</kbd> removes</span>';
+  fitBase(); applySize(); render();
+}
+if ($('btnPreview')) $('btnPreview').onclick = () => setPreview(!view.preview);
+document.addEventListener('keydown', e => {
+  if (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === 'p' || e.key === 'P') { e.preventDefault(); setPreview(!view.preview); }
+  else if (e.key === 'Escape' && view.preview) { e.preventDefault(); setPreview(false); }
+});
 $('btnAutofill').onclick = () => { autofill(false); commit(); };
 
 /* ============================== profile form ============================== */
