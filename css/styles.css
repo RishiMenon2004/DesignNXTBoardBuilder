@@ -148,7 +148,7 @@ body.preview-mode .fclear-btn{display:none}
 .ftoggle:last-child{border-right:0}
 .ftoggle input{position:absolute;opacity:0;pointer-events:none;width:0;height:0}
 .ftoggle:hover{background:var(--surface);color:var(--ink)}
-.ftoggle:has(input:checked){background:var(--ink);color:var(--paper)}
+.ftoggle:has(input:checked){background:var(--ink);color:var(--paper);position:relative;box-shadow:0 1px 0 var(--ink),0 5px 0 var(--highlight)}
 .ftoggle:has(input:checked):hover{background:#2a2a2a}
 .fmode{
   height:30px;padding:0 9px;border:0;border-right:1px solid var(--line);
@@ -157,7 +157,7 @@ body.preview-mode .fclear-btn{display:none}
 }
 .fmode:last-child{border-right:0}
 .fmode:hover{background:var(--surface);color:var(--ink)}
-.fmode.on{background:var(--ink);color:var(--paper)}
+.fmode.on{background:var(--ink);color:var(--paper);position:relative;box-shadow:0 1px 0 var(--ink),0 5px 0 var(--highlight)}
 .fmode.on:hover{background:#2a2a2a}
 
 .preview-btn{
