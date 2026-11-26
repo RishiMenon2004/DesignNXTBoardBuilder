@@ -426,7 +426,7 @@ function render() {
       } else {
         const r = sel.kind === 'photo' ? PHOTO() : (blockById(sel.id) ? blockRect(blockById(sel.id)) : null);
         const sb = sel.kind === 'block' && blockById(sel.id);
-        const isPanOrZoom = gizmoBusy || (drag && drag.mode === 'pan');
+        const isPanOrZoom = gizmoBusy || (drag && drag.mode === 'pan' && drag.moved);
         if (isPanOrZoom) {
           const gt = gizmoTarget();
           if (gt) {
@@ -1063,20 +1063,29 @@ function ensureGizmo() {
     if (e.button !== 0 || view.preview) return;
     const t = gizmoTarget(); if (!t) return;
     e.preventDefault(); e.stopPropagation();
-    gizmoBusy = true; mv.classList.add('grabbing');
-    gDrag = {last: toPt(e), id: e.pointerId};
+    mv.classList.add('grabbing');
+    gDrag = {startX: e.clientX, startY: e.clientY, last: toPt(e), active: false, id: e.pointerId};
     mv.setPointerCapture(e.pointerId);
   });
   mv.addEventListener('pointermove', e => {
     if (!gDrag) return;
     const t = gizmoTarget(); if (!t) return;
+    if (!gDrag.active) {
+      if (Math.hypot(e.clientX - gDrag.startX, e.clientY - gDrag.startY) < 6) return;
+      gDrag.active = true; gDrag.last = toPt(e); gizmoBusy = true;
+    }
     const p = toPt(e), pl = place(t.im, t.br, t.obj.zoom, t.obj.fx, t.obj.fy);
     const dx = p.x - gDrag.last.x, dy = p.y - gDrag.last.y; gDrag.last = p;
     if (t.br.w - pl.w < -0.01) t.obj.fx = clamp(t.obj.fx + dx / (t.br.w - pl.w), 0, 1);
     if (t.br.h - pl.h < -0.01) t.obj.fy = clamp(t.obj.fy + dy / (t.br.h - pl.h), 0, 1);
     render();
   });
-  const endG = () => { if (!gDrag) return; gDrag = null; gizmoBusy = false; mv.classList.remove('grabbing'); render(); record(); persistSoon(); };
+  const endG = () => {
+    if (!gDrag) return;
+    const wasActive = gDrag.active;
+    gDrag = null; gizmoBusy = false; mv.classList.remove('grabbing');
+    if (wasActive) { render(); record(); persistSoon(); }
+  };
   mv.addEventListener('pointerup', endG); mv.addEventListener('pointercancel', endG);
 
   zIn.addEventListener('pointerdown', e => { e.stopPropagation(); gizmoBusy = true; render(); });
@@ -1134,7 +1143,9 @@ svg.addEventListener('pointerdown', e => {
     return;
   }
   if (inR(p, PHOTO())) {
-    sel = {kind: 'photo'}; drag = {mode: 'pan', last: p}; svg.setPointerCapture(e.pointerId);
+    const changed = !(sel && sel.kind === 'photo');
+    sel = {kind: 'photo'};
+    if (!changed) { drag = {mode: 'pan', last: p, startX: e.clientX, startY: e.clientY, moved: false}; svg.setPointerCapture(e.pointerId); }
     openRightTab('design'); render(); renderInspector(); renderLibrary();
     return;
   }
@@ -1156,8 +1167,7 @@ svg.addEventListener('pointerdown', e => {
   if (b) {
     const changed = !(sel && sel.kind === 'block' && sel.id === b.id);
     sel = {kind: 'block', id: b.id};
-    drag = {mode: 'pan', last: p, moved: false, blockId: b.id, start: p};
-    svg.setPointerCapture(e.pointerId);
+    if (!changed) { drag = {mode: 'pan', last: p, startX: e.clientX, startY: e.clientY, moved: false, blockId: b.id, start: p}; svg.setPointerCapture(e.pointerId); }
     if (changed) { openRightTab('design'); render(); renderInspector(); renderLibrary(); }
     return;
   }
@@ -1185,8 +1195,12 @@ svg.addEventListener('pointermove', e => {
     if (c.c !== drag.z.c || c.b !== drag.z.b) { drag.z = c; drag.moved = true; render(); }
   } else if (drag.mode === 'pan') {
     const t = panTarget(); if (!t) return;
+    if (!drag.moved) {
+      if (Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) < 6) return;
+      drag.moved = true; drag.last = p;
+    }
     const pl = place(t.im, t.r, t.obj.zoom, t.obj.fx, t.obj.fy);
-    const dx = p.x - drag.last.x, dy = p.y - drag.last.y; drag.last = p; drag.moved = true;
+    const dx = p.x - drag.last.x, dy = p.y - drag.last.y; drag.last = p;
     if (t.r.w - pl.w < -0.01) t.obj.fx = clamp(t.obj.fx + dx / (t.r.w - pl.w), 0, 1);
     if (t.r.h - pl.h < -0.01) t.obj.fy = clamp(t.obj.fy + dy / (t.r.h - pl.h), 0, 1);
     render();
