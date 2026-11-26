@@ -510,10 +510,11 @@ svg.addEventListener('pointerdown', e => {
   }
   if (inR(p, PANEL_R)) {
     const target = panelFocusAt(p);
-    sel = {kind: 'panel', focus: target === 'qr' ? 'qr' : null};
+    sel = {kind: 'panel', focus: null};
     openRightTab('design'); render(); renderInspector(); renderLibrary();
     if (target === 'name' || target === 'bio') startInlineEdit(target, p);
     else if (target === 'looking') openLookingPop(e.clientX, e.clientY);
+    else if (target === 'qr') openPhonePop();
     return;
   }
   const b = blockAtPt(p);
@@ -683,6 +684,22 @@ function openLookingPop(cx, cy) {
   syncChoices();
   quickPopEl.querySelector('#qpClose').onclick = closeQuickImgPop;
   showQuickPopBeside({x: TY.look.x, y: TY.rule.y, w: PANEL_R.x + PANEL_R.w - TY.look.x, h: TY.look.y + TY.look.h - TY.rule.y});
+}
+// type the WhatsApp number right next to the QR instead of in the sidebar
+function openPhonePop() {
+  ensureQuickPop(); quickPopFor = 'phone';
+  quickPopEl.innerHTML = `<div class="quick-img-head"><b>WhatsApp number</b><button type="button" id="qpClose" aria-label="Close">×</button></div>` +
+    `<div class="quick-img-body"><div class="phone"><span>+</span><input id="qpCC" class="qp-cc" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" aria-label="Country code"><input id="qpPhone" type="tel" inputmode="numeric" pattern="[0-9]*" maxlength="16" placeholder="9876543210" aria-label="10-digit WhatsApp number"></div>` +
+    `<p class="hint" style="margin:0">10-digit mobile number. The QR updates as you type.</p></div>`;
+  const cc = quickPopEl.querySelector('#qpCC'), ph = quickPopEl.querySelector('#qpPhone');
+  cc.value = S.profile.cc; ph.value = S.profile.phone;
+  [cc, ph].forEach(inp => {
+    inp.addEventListener('input', () => applyPhoneInput(cc, ph));
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); closeQuickImgPop(); } });
+  });
+  quickPopEl.querySelector('#qpClose').onclick = closeQuickImgPop;
+  showQuickPopBeside({x: TY.qr.x, y: TY.qr.y, w: TY.qr.s, h: TY.qr.s});
+  setTimeout(() => { ph.focus(); ph.select(); }, 0);
 }
 function openQuickImgPop(blockId, cx, cy) {
   const b = blockById(blockId); if (!b || b.type !== 'image') return;

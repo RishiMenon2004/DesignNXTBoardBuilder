@@ -322,7 +322,8 @@ textarea{resize:vertical;min-height:110px;line-height:1.45}
 .meterbar i.full{background:var(--err)}.meterbar i.near{background:var(--warn)}
 .phone{display:flex;align-items:center;gap:5px}
 .phone span{color:var(--muted);font-weight:700}
-.phone #fCC,.phone #ipCC{width:52px;flex:none;text-align:center}
+.phone #fCC,.phone #ipCC,.phone .qp-cc{width:52px;flex:none;text-align:center}
+.quick-img-pop .phone input{min-width:0}
 
 .photoRow{display:flex;gap:10px;align-items:center}
 .photoActions{min-width:0}
