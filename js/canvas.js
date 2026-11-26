@@ -346,6 +346,50 @@ function applyPanWithSnap(t, st, p) {
   }
 }
 
+/* ============================== precision zoom slider (drag vertically away for fine control) ============================== */
+function attachPrecisionSlider(input, {onStart, onChange, onEnd}) {
+  if (!input) return;
+  let st = null;
+  const min = parseFloat(input.min) || 1, max = parseFloat(input.max) || 4, span = max - min;
+  input.addEventListener('pointerdown', e => {
+    if (e.button !== 0) return;
+    e.preventDefault(); e.stopPropagation();
+    input.focus();
+    const r = input.getBoundingClientRect(), trackW = Math.max(1, r.width);
+    let val = parseFloat(input.value) || min;
+    const thumbX = r.left + ((val - min) / span) * trackW;
+    const jumped = Math.abs(e.clientX - thumbX) > 12;
+    if (jumped) {
+      val = clamp(min + ((e.clientX - r.left) / trackW) * span, min, max);
+      input.value = val;
+    }
+    st = {lastX: e.clientX, cy: r.top + r.height / 2, trackW, val, id: e.pointerId};
+    input.setPointerCapture(e.pointerId);
+    if (onStart) onStart();
+    if (jumped && onChange) onChange(val);
+  });
+  input.addEventListener('pointermove', e => {
+    if (!st) return;
+    const dx = e.clientX - st.lastX; st.lastX = e.clientX;
+    if (!dx) return;
+    const dy = Math.abs(e.clientY - st.cy);
+    const gear = dy <= 24 ? 1 : Math.max(0.06, 1 / (1 + Math.pow((dy - 24) / 36, 1.5)));
+    st.val = clamp(st.val + (dx / st.trackW) * span * gear, min, max);
+    input.value = st.val;
+    if (onChange) onChange(st.val);
+  });
+  const finish = () => {
+    if (!st) return;
+    st = null;
+    if (onEnd) onEnd();
+  };
+  input.addEventListener('pointerup', finish);
+  input.addEventListener('pointercancel', finish);
+  // keep keyboard arrow scrubbing working
+  input.addEventListener('input', () => { if (!st && onChange) onChange(parseFloat(input.value)); });
+  input.addEventListener('change', () => { if (!st && onEnd) onEnd(); });
+}
+
 /* ============================== Affinity-style selected image gizmo ============================== */
 let gizmoBusy = false, gizmoPanning = false, gizmoZooming = false, gizmoHover = false, gizmoEl = null;
 function gizmoTarget() {
@@ -410,17 +454,17 @@ function ensureGizmo() {
   };
   mv.addEventListener('pointerup', endG); mv.addEventListener('pointercancel', endG);
 
-  zIn.addEventListener('pointerdown', e => { e.stopPropagation(); gizmoBusy = true; gizmoZooming = true; render(); });
-  zIn.addEventListener('input', () => {
-    const t = gizmoTarget(); if (!t) return;
-    setImgZoom(t.obj, t.im, t.br, +zIn.value);
-    rst.textContent = Math.round(t.obj.zoom * 100) + '%';
-    const iz = $('iZoom'); if (iz) iz.value = t.obj.zoom;
-    render(); updatePpiBadge();
+  attachPrecisionSlider(zIn, {
+    onStart: () => { gizmoBusy = true; gizmoZooming = true; render(); },
+    onChange: v => {
+      const t = gizmoTarget(); if (!t) return;
+      setImgZoom(t.obj, t.im, t.br, v);
+      rst.textContent = Math.round(t.obj.zoom * 100) + '%';
+      const iz = $('iZoom'); if (iz) iz.value = t.obj.zoom;
+      render(); updatePpiBadge();
+    },
+    onEnd: () => { gizmoBusy = false; gizmoZooming = false; render(); renderInspector(); record(); persistSoon(); },
   });
-  const endZ = () => { gizmoBusy = false; gizmoZooming = false; render(); renderInspector(); record(); persistSoon(); };
-  zIn.addEventListener('change', endZ);
-  zIn.addEventListener('pointerup', () => { if (gizmoBusy) { gizmoBusy = false; gizmoZooming = false; render(); } });
 
   rst.addEventListener('click', e => {
     e.stopPropagation();

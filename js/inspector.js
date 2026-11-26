@@ -163,15 +163,16 @@ function renderInspector() {
 function ppiBadge(ppi) { const v = Math.round(Math.min(ppi, 999)); return `<span class="badge ${ppi < PPI_WARN ? 'warn' : 'ok'}">${v}${ppi >= 999 ? '+' : ''} ppi</span>`; }
 function bindZoom(obj) {
   const z = $('iZoom'); if (!z || !obj) return;
-  z.onpointerdown = () => { gizmoBusy = true; gizmoZooming = true; render(); };
-  z.oninput = () => {
-    const t = gizmoTarget();
-    if (t) setImgZoom(t.obj, t.im, t.br, +z.value);
-    else obj.zoom = +z.value;
-    render(); updatePpiBadge();
-  };
-  z.onchange = () => { gizmoBusy = false; gizmoZooming = false; render(); renderInspector(); record(); persistSoon(); };
-  z.onpointerup = () => { if (gizmoBusy) { gizmoBusy = false; gizmoZooming = false; render(); } };
+  attachPrecisionSlider(z, {
+    onStart: () => { gizmoBusy = true; gizmoZooming = true; render(); },
+    onChange: v => {
+      const t = gizmoTarget();
+      if (t) setImgZoom(t.obj, t.im, t.br, v);
+      else obj.zoom = v;
+      render(); updatePpiBadge();
+    },
+    onEnd: () => { gizmoBusy = false; gizmoZooming = false; render(); renderInspector(); record(); persistSoon(); },
+  });
   const rs = $('iReset'); if (rs) rs.onclick = () => { obj.zoom = 1; obj.fx = .5; obj.fy = .5; commit(); };
   const rt = $('iRot'); if (rt) rt.onclick = () => { obj.rot = normRot((obj.rot || 0) + 90); commit(); };
 }
