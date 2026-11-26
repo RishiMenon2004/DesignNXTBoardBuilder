@@ -662,9 +662,8 @@ function onBoardDoublePress(e) {
   if (b && b.type === 'image') {
     sel = {kind: 'block', id: b.id};
     closeQuickImgPop(); render(); renderInspector(); renderLibrary();
-    // an empty block always goes straight to the file picker; a filled one offers the library to swap from
-    if (!IMGS.get(b.img)) pickForBlock(b.id);
-    else openQuickImgPop(b.id, e.clientX, e.clientY);
+    // double-click always goes straight to the file picker (a single click opens the pop-up instead)
+    pickForBlock(b.id);
     return true;
   }
   return false;
