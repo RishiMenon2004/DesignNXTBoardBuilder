@@ -443,6 +443,7 @@ function updateGridHover(cell) {
 svg.addEventListener('pointerleave', () => { if (hoverCell) updateGridHover(null); if (hoverBox) updateBoxHover(null); });
 svg.addEventListener('pointerdown', e => {
   if (e.button !== 0 || view.preview) return;
+  if (isDoublePress(e) && onBoardDoublePress(e)) { drag = null; return; }
   updateGridHover(null); updateBoxHover(null);
   closeInlineEdit();
   const p = toPt(e);
@@ -476,8 +477,9 @@ svg.addEventListener('pointerdown', e => {
     const changed = !(sel && sel.kind === 'block' && sel.id === b.id);
     sel = {kind: 'block', id: b.id}; gizmoHover = true;
     // dragging a block moves it around the grid (crop the image with the gizmo's centre handle instead)
-    drag = {mode: 'move', id: b.id, startX: e.clientX, startY: e.clientY, moved: false, from: gridCellAt(p), orig: {c0: b.c0, c1: b.c1, b0: b.b0, b1: b.b1}};
-    svg.setPointerCapture(e.pointerId);
+    // no pointer capture until the drag really starts: capturing on press stops Chrome firing click/dblclick,
+    // which is how people open the image picker on a block
+    drag = {mode: 'move', id: b.id, pid: e.pointerId, wasSelected: !changed, startX: e.clientX, startY: e.clientY, moved: false, from: gridCellAt(p), orig: {c0: b.c0, c1: b.c1, b0: b.b0, b1: b.b1}};
     if (changed) { openRightTab('design'); render(); renderInspector(); renderLibrary(); }
     return;
   }
@@ -529,9 +531,11 @@ svg.addEventListener('pointermove', e => {
     render();
   } else if (drag.mode === 'move') {
     const b = blockById(drag.id); if (!b) return;
+    if (!(e.buttons & 1)) { endDrag(); return; }          // released outside the board before the drag began
     if (!drag.moved) {
       if (Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) < 6) return;
       drag.moved = true; svg.style.cursor = 'grabbing'; updateBoxHover(null);
+      try { svg.setPointerCapture(drag.pid); } catch (err) {}
     }
     const c = gridCellAt(p), o = drag.orig;
     const dc = clamp(c.c - drag.from.c, -o.c0, NC - 1 - o.c1), db = clamp(c.b - drag.from.b, -o.b0, NB - 1 - o.b1);
@@ -569,6 +573,10 @@ function endDrag() {
   } else if (d.mode === 'move') {
     svg.style.cursor = '';
     const b = blockById(d.id);
+    if (!d.moved && b && d.wasSelected && b.type === 'image' && d.upX != null) {
+      // second click on a selected block: open the image pop-up (a quick double-click replaces it with the file picker)
+      render(); openQuickImgPop(b.id, d.upX, d.upY); return;
+    }
     if (!d.moved || !b || (b.c0 === d.orig.c0 && b.b0 === d.orig.b0)) { render(); return; }
     sortBlocks(); commit();
     if (coversPunch(b) && !coversPunch({...b, ...d.orig})) toast('Note: a punch hole will go through this block’s top corner. That’s allowed, just keep important content away from the dot.', 4000);
@@ -631,20 +639,32 @@ document.addEventListener('pointerdown', e => {
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && quickPopEl && !quickPopEl.hidden) { e.preventDefault(); closeQuickImgPop(); }
 });
-svg.addEventListener('dblclick', e => {
-  if (view.preview) return;
+// The board re-renders on press/release, which removes the element under the cursor, so the browser's own
+// click/dblclick events are unreliable here. Double presses are detected by hand in the pointerdown handler.
+let lastPress = null;
+function isDoublePress(e) {
+  const now = performance.now(), prev = lastPress;
+  lastPress = {t: now, x: e.clientX, y: e.clientY};
+  if (!prev || now - prev.t > 450 || Math.hypot(e.clientX - prev.x, e.clientY - prev.y) > 8) return false;
+  lastPress = null;   // a third press starts a new pair
+  return true;
+}
+function onBoardDoublePress(e) {
   const p = toPt(e);
-  if (inSticker(p)) return;
-  if (inR(p, PHOTO())) { $('photoInput').click(); return; }
+  if (inSticker(p)) return false;
+  if (inR(p, PHOTO())) { $('photoInput').click(); return true; }
   const b = blockAtPt(p);
   if (b && b.type === 'image') {
     sel = {kind: 'block', id: b.id};
-    render(); renderInspector(); renderLibrary();
-    if (S.library.some(id => IMGS.has(id))) openQuickImgPop(b.id, e.clientX, e.clientY);
-    else pickForBlock(b.id);
+    closeQuickImgPop(); render(); renderInspector(); renderLibrary();
+    // an empty block always goes straight to the file picker; a filled one offers the library to swap from
+    if (!IMGS.get(b.img)) pickForBlock(b.id);
+    else openQuickImgPop(b.id, e.clientX, e.clientY);
+    return true;
   }
-});
-svg.addEventListener('pointerup', e => { if (drag) drag.lastUp = toPt(e); endDrag(); });
+  return false;
+}
+svg.addEventListener('pointerup', e => { if (drag) { drag.lastUp = toPt(e); drag.upX = e.clientX; drag.upY = e.clientY; } endDrag(); });
 svg.addEventListener('pointercancel', endDrag);
 function removeProfilePhoto() {
   if (!S.profile.photo) return;

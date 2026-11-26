@@ -68,7 +68,8 @@ function render() {
     } else {
       const ir = blockRect(b);
       out.push(R(r, '#f7f6f3'), R({x: ir.x + 10, y: ir.y + 10, w: ir.w - 20, h: ir.h - 20}, 'none', 'stroke="#c9c4ba" stroke-width="2" stroke-dasharray="10 6"'));
-      out.push(sizeLabel(ir, r, '+ ADD IMAGE'));
+      const isSel = sel && sel.kind === 'block' && sel.id === b.id;
+      out.push(sizeLabel(ir, r, isSel ? 'CLICK TO ADD IMAGE' : 'DOUBLE-CLICK TO UPLOAD'));
     }
   });
 
@@ -195,7 +196,8 @@ function thumbCanvas(im, size) {   // URL-free thumbnail
 function sizeLabel(ir, r, title) {
   const [w, h] = pxAt(r, 300), [mw, mh] = pxAt(r, 150), cx = ir.x + ir.w / 2, cy = ir.y + ir.h / 2;
   const fs = clamp((ir.w - 30) / 8.6, 13, 24);
-  return `<text class="ph-text" x="${cx}" y="${cy - fs * 0.9}" text-anchor="middle" style="font-size:${Math.min(20, fs)}px">${title}</text>` +
+  const tfs = Math.min(20, fs, (ir.w - 28) / (title.length * 0.8));   // shrink long prompts to fit narrow blocks
+  return `<text class="ph-text" x="${cx}" y="${cy - fs * 0.9}" text-anchor="middle" style="font-size:${tfs}px">${title}</text>` +
     `<text x="${cx}" y="${cy + fs * 0.55}" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="700" font-size="${fs}" fill="#55534f">${w} × ${h} px</text>` +
     `<text x="${cx}" y="${cy + fs * 1.75}" text-anchor="middle" font-family="system-ui,sans-serif" font-size="${fs * 0.68}" fill="#8a867f">min ${mw} × ${mh}</text>`;
 }

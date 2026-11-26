@@ -130,7 +130,10 @@ TY.valX = TY.lookX + tw(fkBold, 'LOOKING FOR ', TY.lookSize);   // value follows
 try {
   document.fonts.add(new FontFace('EIL Sans', FONT_BOOK.slice().buffer, {weight: '400'}));
   document.fonts.add(new FontFace('EIL Sans', FONT_BOLD.slice().buffer, {weight: '700'}));
-  document.fonts.load('15px "EIL Sans"').then(() => document.fonts.load('bold 15px "EIL Sans"')).then(() => render());
+  // render() lives in render.js; on a slow connection the fonts can be ready before that file has even loaded
+  const fontsReady = document.fonts.load('15px "EIL Sans"').then(() => document.fonts.load('bold 15px "EIL Sans"'));
+  const domReady = document.readyState === 'loading' ? new Promise(r => document.addEventListener('DOMContentLoaded', r, {once: true})) : Promise.resolve();
+  Promise.all([fontsReady, domReady]).then(() => { if (typeof render === 'function') render(); }).catch(e => console.warn(e));
 } catch (e) { console.warn(e); }
 
 /* ============================== state ============================== */
