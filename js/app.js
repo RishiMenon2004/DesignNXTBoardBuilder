@@ -1073,8 +1073,9 @@ let zoom = 1, baseW = 0, baseH = 0;
 function fitBase() {
   const cs = getComputedStyle(stage), padX = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight), padY = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
   const aw = Math.max(50, stage.clientWidth - padX), ah = Math.max(80, stage.clientHeight - padY);
+  const ptScale = Math.min(ah / PH, aw / PW);
   const bw = view.preview ? W : PW, bh = view.preview ? H : PH;
-  baseH = Math.min(ah, aw * bh / bw); baseW = baseH * bw / bh;
+  baseW = bw * ptScale; baseH = bh * ptScale;
 }
 function applySize() { svg.style.width = (baseW * zoom) + 'px'; svg.style.height = (baseH * zoom) + 'px'; $('zFit').textContent = Math.round(zoom * 100) + '%'; positionInlineEdit(); }
 function setZoom(z, cx, cy) {                          // cx, cy = screen point to keep fixed (defaults to stage centre)
