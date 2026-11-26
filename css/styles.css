@@ -19,7 +19,7 @@
   --err-soft:#FBE6E4;
   --r:0px;
   --topbar-h:48px;
-  --rail-w:56px;
+  --rail-w:68px;
   --left-w:288px;
   --right-w:284px;
 }
@@ -204,7 +204,7 @@ button.xs{padding:4px 8px;font-size:10.5px;text-transform:uppercase;letter-spaci
 }
 .rail-btn{
   width:100%;
-  padding:11px 2px 9px;
+  padding:11px 6px 10px;
   border:0;
   border-bottom:1px solid var(--line);
   background:transparent;
@@ -213,14 +213,15 @@ button.xs{padding:4px 8px;font-size:10.5px;text-transform:uppercase;letter-spaci
   flex-direction:column;
   align-items:center;
   justify-content:center;
-  gap:4px;
+  gap:5px;
   position:relative;
-  font-size:9.5px;
+  font-size:9px;
   font-weight:700;
   text-transform:uppercase;
-  letter-spacing:.05em;
+  letter-spacing:.04em;
+  line-height:1;
 }
-.rail-btn svg{width:17px;height:17px;flex:none}
+.rail-btn svg{width:18px;height:18px;flex:none}
 .rail-btn:hover{background:var(--surface2);color:var(--ink);border-color:var(--line)}
 .rail-btn.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 .rail-btn.on::before{
