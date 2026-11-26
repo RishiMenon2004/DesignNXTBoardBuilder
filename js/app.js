@@ -35,13 +35,13 @@ function renderObStep(n) {
   document.querySelectorAll('[data-obstep]').forEach(b => b.classList.toggle('on', +b.dataset.obstep === obStep));
   document.querySelectorAll('[data-obpane]').forEach(p => { p.hidden = +p.dataset.obpane !== obStep; });
   const back = $('obBack'), next = $('obNext');
-  if (obStep === 0) { back.textContent = 'Skip to editor'; next.textContent = 'Start setup →'; }
+  if (obStep === 0) { back.textContent = 'Skip to editor'; next.innerHTML = `Start setup ${icon('arrowR')}`; }
   else if (obStep === 1) {
-    back.textContent = '← Back'; next.textContent = 'Colours & layout →';
+    back.innerHTML = `${icon('arrowL')} Back`; next.innerHTML = `Colours &amp; layout ${icon('arrowR')}`;
     if ($('obName')) { $('obName').value = S.profile.name; setTimeout(() => $('obName').focus(), 20); }
     buildStickerPicker($('obSticker')); syncChoices();
   } else {
-    back.textContent = '← Back'; next.textContent = 'Start building →';
+    back.innerHTML = `${icon('arrowL')} Back`; next.innerHTML = `Start building ${icon('arrowR')}`;
     syncObSwatches(); buildObLayouts();
   }
 }

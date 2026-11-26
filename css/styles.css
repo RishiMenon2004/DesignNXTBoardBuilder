@@ -344,7 +344,8 @@ details.guide ul{margin:6px 0 0;padding-left:16px}
 .insp-quick{display:flex;flex-direction:column;gap:6px}
 .insp-quick button{display:flex;align-items:center;justify-content:space-between;width:100%;padding:8px 10px;background:var(--paper);border:1px solid var(--line);font-size:12px;font-weight:700;color:var(--ink);text-align:left}
 .insp-quick button:hover{border-color:var(--ink);background:var(--paper2)}
-.insp-quick button span:last-child{color:var(--muted);font-weight:400}
+.insp-quick button .ico{color:var(--muted);transition:transform .12s,color .12s}
+.insp-quick button:hover .ico{color:var(--ink);transform:translateX(2px)}
 .qrBig{
   width:156px;height:156px;flex:none;background:var(--paper);
   border:1px solid var(--ink);padding:6px;
@@ -591,7 +592,9 @@ details.guide ul{margin:6px 0 0;padding-left:16px}
   line-height:1.2;
   white-space:nowrap;
   box-shadow:0 3px 10px #00000033;
+  display:inline-flex;align-items:center;gap:4px;
 }
+.photo-tall-btn .ico{width:12px;height:12px;stroke-width:2}
 .photo-tall-btn:hover{background:var(--accent);border-color:#fff}
 .photo-tall-btn[hidden]{display:none}
 .img-gizmo.idle .gizmo-move{opacity:0;pointer-events:none}
@@ -1028,3 +1031,9 @@ button.danger-solid:hover{background:#a52619;border-color:#a52619}
   .right-dock{width:100%;height:auto;border-left:0;border-top:1px solid var(--ink)}
 }
 @media (max-width:900px){.mobileNote{display:block}}
+
+/* line icons from icon() in config.js */
+.ico{width:16px;height:16px;flex:none;display:inline-block;vertical-align:-3px}
+#btnUndo .ico,#btnRedo .ico{width:17px;height:17px}
+#obNext .ico,#obBack .ico{width:15px;height:15px;margin:0 -2px}
+#obNext,#obBack{display:inline-flex;align-items:center;gap:6px}

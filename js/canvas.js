@@ -338,7 +338,7 @@ function updatePhotoTallBtn() {
   const pr = PHOTO(), tall = !!S.profile.photoTall;
   photoTallEl.style.left = ((pr.x + pr.w / 2 + BL) * scale) + 'px';
   photoTallEl.style.top = ((pr.y + BL) * scale + (tall ? 14 : 0)) + 'px';
-  photoTallEl.textContent = tall ? '↓ Shrink' : '↑ Extend';
+  photoTallEl.innerHTML = tall ? `${icon('arrowDown')}Shrink` : `${icon('arrowUp')}Extend`;
   photoTallEl.dataset.tip = tall ? 'Shrink photo back to square (5 × 5 in)' : 'Extend photo into top row (5 × 7.5 in)';
   photoTallEl.hidden = false;
 }

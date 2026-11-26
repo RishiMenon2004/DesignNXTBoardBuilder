@@ -118,6 +118,17 @@ function syncPageTheme() {
   root.setProperty('--surface', mixHex('#F4F3EF', panelHex, 0.08));
   if (typeof refreshLayoutThumbs === 'function') refreshLayoutThumbs();
 }
+/* ============================== line icons (20px grid, matches the sidebar icons) ============================== */
+const ICON_PATHS = {
+  chevR: 'M8 5l5 5-5 5',
+  arrowR: 'M4 10h12M11 5l5 5-5 5',
+  arrowL: 'M16 10H4M9 5l-5 5 5 5',
+  arrowUp: 'M10 16V4M5 9l5-5 5 5',
+  arrowDown: 'M10 4v12M5 11l5 5 5-5',
+  undo: 'M7.5 5L4 8.5 7.5 12M4 8.5h8.5a3.75 3.75 0 0 1 0 7.5H10',
+  redo: 'M12.5 5L16 8.5 12.5 12M16 8.5H7.5a3.75 3.75 0 0 0 0 7.5H10',
+};
+const icon = name => `<svg class="ico" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICON_PATHS[name]}"/></svg>`;
 let toastT;
 function toast(msg, ms = 2800) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms); }
 const tick = () => new Promise(r => setTimeout(r, 16));
