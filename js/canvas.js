@@ -43,6 +43,17 @@ function getBioCE(el) {
   });
   return out.join('\n');
 }
+// print drops blank paragraphs, so the editor hides them too, except the one holding the caret
+function markBlankParas(el) {
+  const s = window.getSelection(), at = s && s.rangeCount ? s.getRangeAt(0).startContainer : null;
+  [...el.children].forEach(p => {
+    p.classList.toggle('blank', !p.textContent.trim());
+    p.classList.toggle('cur', !!at && (p === at || p.contains(at)));
+  });
+}
+document.addEventListener('selectionchange', () => {
+  if (inlineEd && inlineEd.kind === 'bio' && inlineEd.el.isConnected) { markBlankParas(inlineEd.el); positionInlineEdit(); render(); }
+});
 function setBioCE(el, text) {
   el.innerHTML = '';
   const paras = String(text || '').replace(/\r\n/g, '\n').split('\n');
@@ -53,6 +64,7 @@ function setBioCE(el, text) {
     el.appendChild(p);
   });
   el.classList.toggle('is-empty', !text);
+  markBlankParas(el);
 }
 function setCaretCE(el, offset) {
   const selObj = window.getSelection(); if (!selObj) return;
@@ -179,6 +191,7 @@ function startInlineEdit(kind, pt) {
       el.classList.toggle('is-empty', !txt);
       if (!el.querySelector('p')) setBioCE(el, txt);
       applyFieldInput('fBio', bioProxy);
+      markBlankParas(el);
       positionInlineEdit(); renderPanelText();
     } else {
       applyFieldInput('fName', el);

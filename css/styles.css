@@ -463,7 +463,11 @@ details.guide ul{margin:6px 0 0;padding-left:16px}
   --para-gap:0px;
 }
 .inline-ed.bio p,.inline-ed.bio div{margin:0;min-height:1em}
-.inline-ed.bio > * + *{margin-top:var(--para-gap)}
+/* must outrank the margin:0 reset above, or the gap silently disappears */
+.inline-ed.bio > :is(p,div) + :is(p,div){margin-top:var(--para-gap)}
+.inline-ed.bio > p.blank:not(.cur){display:none}
+/* a hidden blank line must not leave a double gap or a gap at the very top */
+.inline-ed.bio > p.blank:not(.cur):first-child + p{margin-top:0}
 .inline-ed.bio.is-empty::before{
   content:attr(data-placeholder);
   color:rgba(17,17,17,.55);
