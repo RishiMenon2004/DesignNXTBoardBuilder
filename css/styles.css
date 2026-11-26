@@ -108,15 +108,19 @@ kbd{
 .view-pills.dimmed{opacity:.35;pointer-events:none}
 
 .preview-btn{
-  height:28px;padding:0 10px;
+  height:30px;padding:0 11px;
   background:var(--paper);border:1px solid var(--ink);
   color:var(--ink);font-size:11px;font-weight:700;
   text-transform:uppercase;letter-spacing:.06em;
   display:inline-flex;align-items:center;gap:6px;
 }
+.canvas-preview-btn{
+  position:absolute;top:14px;right:14px;z-index:12;
+  box-shadow:2px 2px 0 var(--ink);
+}
 .preview-btn svg{width:14px;height:14px;flex:none}
 .preview-btn:hover{background:var(--highlight)}
-.preview-btn.on{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.preview-btn.on{background:var(--ink);border-color:var(--ink);color:var(--paper);box-shadow:2px 2px 0 var(--highlight)}
 .preview-btn.on:hover{background:#2b2b2b}
 body.preview-mode #board{cursor:default}
 
@@ -353,6 +357,7 @@ details.guide ul{margin:6px 0 0;padding-left:16px}
   flex:1;
   min-width:0;
   min-height:0;
+  position:relative;
   display:flex;
   flex-direction:column;
   background:
