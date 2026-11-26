@@ -1294,8 +1294,11 @@ function layoutThumb(L) {
   const stHex = STICKERS[S.profile.sticker] ? stRGB(STICKERS[S.profile.sticker]) : stRGB(STICKERS.VC);
   let o = `<svg viewBox="-6 -6 1092 2172" aria-hidden="true"><rect x="0" y="0" width="1080" height="2160" fill="${bgHex}"/>`;
   L.blocks.forEach((b, k) => { const x = b[0] * CW, y = BY[b[2]], w = (b[1] - b[0] + 1) * CW, h = BY[b[3] + 1] - BY[b[2]]; o += `<rect x="${x + 8}" y="${y + 8}" width="${w - 16}" height="${h - 16}" fill="${b[4] === 'c' ? panelHex : sh[k % 5]}"/>`; });
-  const py = L.tall ? 0 : 180;
-  o += `<rect x="8" y="${py + 8}" width="344" height="${532 - py}" fill="#5F5E5A"/><rect x="8" y="548" width="344" height="704" fill="${panelHex}"/><rect x="28" y="562" width="326" height="36" fill="#fff"/><rect x="28" y="598" width="326" height="38" fill="#1B1B1A"/><circle cx="380" cy="510" r="80" fill="${stHex}"/></svg>`;
+  const py = L.tall ? 0 : 180, ph = 532 - py, pcy = py + 8 + ph * 0.38;
+  o += `<rect x="8" y="${py + 8}" width="344" height="${ph}" fill="#DCDAD3"/>` +
+    `<circle cx="180" cy="${pcy}" r="60" fill="#8C8982"/>` +
+    `<path d="M78 ${py + 8 + ph} C78 ${pcy + 78} 282 ${pcy + 78} 282 ${py + 8 + ph} Z" fill="#8C8982"/>` +
+    `<rect x="8" y="548" width="344" height="704" fill="${panelHex}"/><rect x="28" y="562" width="326" height="36" fill="#fff"/><rect x="28" y="598" width="326" height="38" fill="#1B1B1A"/><circle cx="380" cy="510" r="80" fill="${stHex}"/></svg>`;
   return o;
 }
 function refreshLayoutThumbs() {
