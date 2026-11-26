@@ -384,12 +384,19 @@ function render() {
       if (r) out.push(`<rect x="${r.x + 3}" y="${r.y + 3}" width="${r.w - 6}" height="${r.h - 6}" fill="#e2604b" fill-opacity=".18" stroke="#e2604b" stroke-width="3" vector-effect="non-scaling-stroke" pointer-events="none"/>`);
     }
     if (sel) {
-      const r = sel.kind === 'photo' ? PHOTO() : (blockById(sel.id) ? blockRect(blockById(sel.id)) : null);
-      const sb = sel.kind === 'block' && blockById(sel.id);
-      if (r && ((sb && sb.type === 'image' && IMGS.get(sb.img)) || (sel.kind === 'photo' && S.profile.photo && IMGS.get(S.profile.photo.img)))) out.push(`<g pointer-events="none">${sizeTag(r, bleedRect(r))}</g>`);
-      if (r) {
+      if (sel.kind === 'sticker') {
+        out.push(`<path class="sel" d="${stickerPath(STICKER.cx, STICKER.cy, STICKER.d + 8)}" pointer-events="none"/>`);
+      } else if (sel.kind === 'panel') {
+        const r = PANEL_R;
         out.push(`<rect class="sel" x="${r.x + 1.5}" y="${r.y + 1.5}" width="${r.w - 3}" height="${r.h - 3}" pointer-events="none"/>`);
-        if (sel.kind === 'block') handlesOf(r).forEach(h => out.push(`<rect class="handle ${h.e === 't' || h.e === 'b' ? 'h' : 'v'}" x="${h.x - 9}" y="${h.y - 9}" width="18" height="18" rx="4"/>`));
+      } else {
+        const r = sel.kind === 'photo' ? PHOTO() : (blockById(sel.id) ? blockRect(blockById(sel.id)) : null);
+        const sb = sel.kind === 'block' && blockById(sel.id);
+        if (r && ((sb && sb.type === 'image' && IMGS.get(sb.img)) || (sel.kind === 'photo' && S.profile.photo && IMGS.get(S.profile.photo.img)))) out.push(`<g pointer-events="none">${sizeTag(r, bleedRect(r))}</g>`);
+        if (r) {
+          out.push(`<rect class="sel" x="${r.x + 1.5}" y="${r.y + 1.5}" width="${r.w - 3}" height="${r.h - 3}" pointer-events="none"/>`);
+          if (sel.kind === 'block') handlesOf(r).forEach(h => out.push(`<rect class="handle ${h.e === 't' || h.e === 'b' ? 'h' : 'v'}" x="${h.x - 9}" y="${h.y - 9}" width="18" height="18" rx="4"/>`));
+        }
       }
     }
   }
@@ -461,7 +468,56 @@ function renderRules(ev) {
 function renderInspector() {
   const el = $('inspector');
   if (!sel) {
-    el.innerHTML = `<h2>Block</h2><p class="hint" style="margin:0">Drag across empty cells on the board to draw a shape block, or pick one from <b>Layouts</b>. Click any block to edit it.</p>`;
+    el.innerHTML = `<h2>Inspector</h2><p class="hint" style="margin:0">Click any <b>block</b>, <b>profile photo</b>, <b>profile text panel</b>, or <b>sticker</b> on the board to edit it here. Drag across empty cells to draw a new block.</p>`;
+    return;
+  }
+  if (sel.kind === 'sticker') {
+    el.innerHTML = `<h2>Programme sticker</h2><div class="dim">2.2 × 2.2 in · fixed photo corner</div>
+      <div class="field"><label>Choose programme <span class="req">required</span></label>
+        <div class="stickers" id="iSticker" role="radiogroup" aria-label="Programme sticker"></div>
+        <div class="meta ${!STICKERS[S.profile.sticker] ? 'bad' : ''}" id="imSticker">${STICKERS[S.profile.sticker] ? `Selected: ${STICKERS[S.profile.sticker].label}` : 'Pick a programme sticker before exporting.'}</div></div>
+      <p class="hint">Position and badge colours are locked to the college template.</p>`;
+    buildStickerPicker($('iSticker'));
+    syncChoices();
+    return;
+  }
+  if (sel.kind === 'panel') {
+    const p = S.profile;
+    el.innerHTML = `<h2>Profile block</h2><div class="dim">5 × 10 in · fixed text column</div>
+      <div class="field"><label for="ipName">Full name</label>
+        <input id="ipName" type="text" placeholder="e.g. Aanya Mehta">
+        <div class="meta" id="imName"></div></div>
+      <div class="field"><label>Looking for</label>
+        <div class="seg2" id="ipLooking" role="radiogroup" aria-label="Looking for"><button type="button" role="radio" data-look="PLACEMENT">Placement</button><button type="button" role="radio" data-look="INTERNSHIP">4 – 6 mo internship</button></div></div>
+      <div class="field"><label for="ipBio">About you</label>
+        <textarea id="ipBio" rows="7" placeholder="Short descriptive text about your expertise, interests, projects, internship experience…"></textarea>
+        <div class="meter"><div class="meterbar"><i id="ipBioBar"></i></div><span id="imBio"></span></div></div>
+      <div class="field"><label for="ipWeb">Portfolio website</label>
+        <input id="ipWeb" type="text" placeholder="yourname.com">
+        <div class="meta" id="imWeb"></div></div>
+      <div class="field"><label for="ipPhone">WhatsApp QR number</label>
+        <div class="phone"><span>+</span><input id="ipCC" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" aria-label="Country code"><input id="ipPhone" type="tel" inputmode="numeric" pattern="[0-9]*" maxlength="16" placeholder="9876543210" aria-label="10-digit WhatsApp number"></div>
+        <div class="meta" id="imPhone"></div></div>
+      <div class="field"><label>Text panel colour</label><div class="swatches" id="ipSw"></div></div>`;
+    $('ipName').value = p.name; $('ipBio').value = p.bio; $('ipWeb').value = p.web;
+    $('ipCC').value = p.cc; $('ipPhone').value = p.phone;
+    $('ipName').addEventListener('input', () => applyFieldInput('fName', $('ipName')));
+    $('ipBio').addEventListener('input', () => applyFieldInput('fBio', $('ipBio')));
+    $('ipWeb').addEventListener('input', () => applyFieldInput('fWeb', $('ipWeb')));
+    [$('ipCC'), $('ipPhone')].forEach(inp => inp.addEventListener('input', () => applyPhoneInput($('ipCC'), $('ipPhone'))));
+    $('ipLooking').querySelectorAll('[data-look]').forEach(c => c.onclick = () => { S.profile.looking = c.dataset.look; syncChoices(); commit(); });
+    makeSwatches($('ipSw'), () => S.profile.panel, i => { S.profile.panel = i; makeSwatches($('swPanel'), () => S.profile.panel, j => { S.profile.panel = j; commit(); }); commit(); });
+    syncChoices(); updateMeters();
+    const focusMap = {name: 'ipName', bio: 'ipBio', qr: 'ipPhone'};
+    if (sel.focus && focusMap[sel.focus]) {
+      const target = $(focusMap[sel.focus]);
+      if (target) setTimeout(() => { target.focus(); if (target.select && sel.focus === 'name') target.select(); }, 0);
+      sel.focus = null;
+    } else if (sel.focus === 'looking') {
+      const activeLook = $('ipLooking').querySelector('[data-look].on') || $('ipLooking').querySelector('[data-look]');
+      if (activeLook) setTimeout(() => activeLook.focus(), 0);
+      sel.focus = null;
+    }
     return;
   }
   if (sel.kind === 'photo') {
@@ -762,6 +818,14 @@ function panTarget() {
   const im = IMGS.get(b.img); return im ? {obj: b, im, r: bleedRect(blockRect(b))} : null;
 }
 
+function inSticker(p) { return Math.hypot(p.x - STICKER.cx, p.y - STICKER.cy) <= STICKER.d / 2; }
+function panelFocusAt(p) {
+  if (inR(p, TY.bar)) return 'name';
+  if (inR(p, TY.look)) return 'looking';
+  if (p.y >= TY.qr.y - 10) return 'qr';
+  return 'bio';
+}
+
 svg.addEventListener('pointerdown', e => {
   if (e.button !== 0 || view.preview) return;
   const p = toPt(e);
@@ -770,6 +834,23 @@ svg.addEventListener('pointerdown', e => {
     const b = blockById(sel.id);
     if (b) { const h = handlesOf(blockRect(b)).find(h => Math.abs(h.x - p.x) < 20 && Math.abs(h.y - p.y) < 20); if (h) { drag = {mode: 'resize', id: b.id, e: h.e}; svg.setPointerCapture(e.pointerId); return; } }
   }
+  // programme sticker sits on top of photo / name bar / neighbouring block
+  if (inSticker(p)) {
+    sel = {kind: 'sticker'};
+    openRightTab('design'); render(); renderInspector(); renderLibrary();
+    return;
+  }
+  if (inR(p, PHOTO())) {
+    sel = {kind: 'photo'}; drag = {mode: 'pan', last: p}; svg.setPointerCapture(e.pointerId);
+    openRightTab('design'); render(); renderInspector(); renderLibrary();
+    if (!S.profile.photo) $('photoInput').click();
+    return;
+  }
+  if (inR(p, PANEL_R)) {
+    sel = {kind: 'panel', focus: panelFocusAt(p)};
+    openRightTab('design'); render(); renderInspector(); renderLibrary();
+    return;
+  }
   const b = blockAtPt(p);
   if (b) {
     const changed = !(sel && sel.kind === 'block' && sel.id === b.id);
@@ -777,12 +858,6 @@ svg.addEventListener('pointerdown', e => {
     drag = {mode: 'pan', last: p, moved: false, blockId: b.id, start: p};
     svg.setPointerCapture(e.pointerId);
     if (changed) { openRightTab('design'); render(); renderInspector(); renderLibrary(); }
-    return;
-  }
-  if (inR(p, PHOTO())) {
-    sel = {kind: 'photo'}; drag = {mode: 'pan', last: p}; svg.setPointerCapture(e.pointerId);
-    openRightTab('design'); render(); renderInspector(); renderLibrary();
-    if (!S.profile.photo) $('photoInput').click();
     return;
   }
   const c = cellAt(p);
@@ -794,7 +869,13 @@ svg.addEventListener('pointerdown', e => {
   if (sel) { sel = null; render(); renderInspector(); renderLibrary(); }
 });
 svg.addEventListener('pointermove', e => {
-  if (!drag) return;
+  if (!drag) {
+    if (view.preview) { svg.style.cursor = 'default'; return; }
+    const p = toPt(e);
+    if (inSticker(p) || inR(p, PHOTO()) || inR(p, PANEL_R) || blockAtPt(p)) svg.style.cursor = 'pointer';
+    else { const c = cellAt(p); svg.style.cursor = (c && !inProfile(c.c, c.b)) ? 'crosshair' : 'default'; }
+    return;
+  }
   const p = toPt(e);
   if (drag.mode === 'draw') {
     const c = {c: clamp(Math.floor(p.x / CW), 0, NC - 1), b: bandAt(clamp(p.y, 0, H - 1))};
@@ -1036,70 +1117,93 @@ const fields = {
   fWeb:     {key: 'web',     fits: v => layoutBody(S.profile.bio, v).fits, msg: 'No room left for the website line. Shorten your text above.'},
 };
 const lastGood = {};
-Object.entries(fields).forEach(([id, f]) => {
+function applyFieldInput(id, srcEl) {
+  const f = fields[id], el = srcEl || $(id);
+  if (f.fits(el.value)) { lastGood[id] = el.value; S.profile[f.key] = el.value; }
+  else {
+    // keep as much of the inserted text as fits (cut at a word boundary), drop the rest
+    const old = lastGood[id] || '', v = el.value;
+    let i = 0; while (i < old.length && i < v.length && old[i] === v[i]) i++;
+    let j = 0; while (j < old.length - i && j < v.length - i && old[old.length - 1 - j] === v[v.length - 1 - j]) j++;
+    const before = v.slice(0, i), ins = v.slice(i, v.length - j), after = v.slice(v.length - j);
+    let lo = 0, hi = ins.length;
+    while (lo < hi) { const m = (lo + hi + 1) >> 1; if (f.fits(before + ins.slice(0, m) + after)) lo = m; else hi = m - 1; }
+    let k = lo;
+    if (ins.length > 1 && k < ins.length) { const sp = ins.lastIndexOf(' ', k); if (sp > 0) k = sp; }
+    const nv = before + ins.slice(0, k) + after;
+    const ok = f.fits(nv);
+    el.value = ok ? nv : old;
+    const pos = ok ? i + k : i;
+    try { el.setSelectionRange(pos, pos); } catch (e) {}
+    if (ok) { lastGood[id] = nv; S.profile[f.key] = nv; }
+    toast(k > 0 && ins.length > 1 ? f.msg + ' The rest was not added.' : f.msg);
+  }
+  // sync mirror inputs between left sidebar and right inspector
+  const leftEl = $(id); if (leftEl && leftEl !== el) leftEl.value = S.profile[f.key];
+  const mirrorMap = {fName: 'ipName', fBio: 'ipBio', fWeb: 'ipWeb'};
+  const rightEl = $(mirrorMap[id]); if (rightEl && rightEl !== el) rightEl.value = S.profile[f.key];
+  updateMeters(); render(); persistSoon();
+  if (id === 'fBio' || id === 'fWeb') { clearTimeout(spellT); spellT = setTimeout(() => renderSpell(false), 900); }
+}
+Object.entries(fields).forEach(([id]) => {
   const el = $(id); lastGood[id] = el.value;
-  el.addEventListener('input', () => {
-    if (f.fits(el.value)) { lastGood[id] = el.value; S.profile[f.key] = el.value; }
-    else {
-      // keep as much of the inserted text as fits (cut at a word boundary), drop the rest
-      const old = lastGood[id], v = el.value;
-      let i = 0; while (i < old.length && i < v.length && old[i] === v[i]) i++;
-      let j = 0; while (j < old.length - i && j < v.length - i && old[old.length - 1 - j] === v[v.length - 1 - j]) j++;
-      const before = v.slice(0, i), ins = v.slice(i, v.length - j), after = v.slice(v.length - j);
-      let lo = 0, hi = ins.length;
-      while (lo < hi) { const m = (lo + hi + 1) >> 1; if (f.fits(before + ins.slice(0, m) + after)) lo = m; else hi = m - 1; }
-      let k = lo;
-      if (ins.length > 1 && k < ins.length) { const sp = ins.lastIndexOf(' ', k); if (sp > 0) k = sp; }
-      const nv = before + ins.slice(0, k) + after;
-      const ok = f.fits(nv);
-      el.value = ok ? nv : old;
-      const pos = ok ? i + k : i;
-      try { el.setSelectionRange(pos, pos); } catch (e) {}
-      if (ok) { lastGood[id] = nv; S.profile[f.key] = nv; }
-      toast(k > 0 && ins.length > 1 ? f.msg + ' The rest was not added.' : f.msg);
-    }
-    updateMeters(); render(); persistSoon();
-    if (id === 'fBio' || id === 'fWeb') { clearTimeout(spellT); spellT = setTimeout(() => renderSpell(false), 900); }
-  });
+  el.addEventListener('input', () => applyFieldInput(id, el));
 });
 document.querySelectorAll('[data-look]').forEach(c => c.onclick = () => { S.profile.looking = c.dataset.look; syncChoices(); commit(); });
 function syncChoices() {
   document.querySelectorAll('[data-look]').forEach(c => { const on = c.dataset.look === S.profile.looking; c.classList.toggle('on', on); c.setAttribute('aria-checked', on); });
   document.querySelectorAll('[data-sticker]').forEach(c => { const on = c.dataset.sticker === S.profile.sticker; c.classList.toggle('on', on); c.setAttribute('aria-checked', on); });
   $('mSticker').classList.toggle('bad', !STICKERS[S.profile.sticker]);
+  const imSt = $('imSticker');
+  if (imSt) {
+    imSt.classList.toggle('bad', !STICKERS[S.profile.sticker]);
+    imSt.textContent = STICKERS[S.profile.sticker] ? `Selected: ${STICKERS[S.profile.sticker].label}` : 'Pick a programme sticker before exporting.';
+  }
   $('fTall').checked = !!S.profile.photoTall;
 }
-(function buildStickerPicker() {
-  const host = $('segSticker');
+function buildStickerPicker(host) {
+  if (!host) return;
+  host.innerHTML = '';
   Object.entries(STICKERS).forEach(([k, st]) => {
     const b = document.createElement('button'); b.type = 'button'; b.dataset.sticker = k; b.setAttribute('role', 'radio'); b.title = st.label;
     b.innerHTML = `<svg viewBox="-82 -82 164 164" aria-hidden="true"><path d="${stickerPath(0, 0, 160)}" fill="${st.hex}"/>${st.lines.map(([t, by, ox]) => `<text x="${ox * 160}" y="${by * 160}" text-anchor="middle" font-size="23" font-weight="700" fill="#000" style="font-family:'EIL Sans',sans-serif">${t}</text>`).join('')}</svg><span>${k}</span>`;
     b.onclick = () => { S.profile.sticker = k; syncChoices(); commit(); };
     host.appendChild(b);
   });
-})();
-['fCC', 'fPhone'].forEach(id => $(id).addEventListener('input', () => {
-  const ccEl = $('fCC'), phEl = $('fPhone');
+}
+buildStickerPicker($('segSticker'));
+function applyPhoneInput(ccEl, phEl) {
   const cc = ccEl.value.replace(/\D/g, '').slice(0, 3); if (ccEl.value !== cc) ccEl.value = cc;
   const ph = cleanPhone(phEl.value, cc);
   if (phEl.value !== ph) { const typedExtra = phEl.value.replace(/\D/g, '').length > 10; phEl.value = ph; if (typedExtra) toast('WhatsApp numbers are 10 digits. Extra digits were removed.'); }
-  S.profile.cc = cc; S.profile.phone = ph; updateMeters(); render(); renderQRBig(); persistSoon();
-}));
+  S.profile.cc = cc; S.profile.phone = ph;
+  if ($('fCC') !== ccEl) $('fCC').value = cc;
+  if ($('fPhone') !== phEl) $('fPhone').value = ph;
+  if ($('ipCC') && $('ipCC') !== ccEl) $('ipCC').value = cc;
+  if ($('ipPhone') && $('ipPhone') !== phEl) $('ipPhone').value = ph;
+  updateMeters(); render(); renderQRBig(); persistSoon();
+}
+['fCC', 'fPhone'].forEach(id => $(id).addEventListener('input', () => applyPhoneInput($('fCC'), $('fPhone'))));
 function updateMeters() {
   const p = S.profile;
   const nw = tw(fkBold, nameText(), TY.nameSize);
-  $('mName').textContent = nameText() ? `Prints as: ${nameText()} · ${Math.round(nw / TY.nameMaxW * 100)}% of line` : 'Printed in capitals, EIL Sans Bold 20 pt.';
+  const nameMsg = nameText() ? `Prints as: ${nameText()} · ${Math.round(nw / TY.nameMaxW * 100)}% of line` : 'Printed in capitals, EIL Sans Bold 20 pt.';
+  $('mName').textContent = nameMsg; if ($('imName')) $('imName').textContent = nameMsg;
   const L = layoutBody(p.bio, p.web);
   const used = L.lines.length ? (L.lastY - TY.bodyY + TY.lead) / (TY.bodyMaxBase - TY.bodyY + TY.lead) : 0;
   const left = Math.floor((TY.bodyMaxBase - L.lastY) / TY.lead + 1e-6);
-  const bar = $('bioBar'); bar.style.width = Math.min(100, used * 100) + '%';
-  bar.className = left <= 0 ? 'full' : left <= 3 ? 'near' : '';
-  $('mBio').textContent = `${L.lines.length} lines · ${left <= 0 ? 'full' : `room for ~${left} more`}`;
-  $('mWeb').textContent = cleanWeb(p.web) ? `Prints as: ${cleanWeb(p.web)}` : '';
-  const ph = $('mPhone');
-  if (!p.phone.trim()) { ph.textContent = '10-digit mobile number, digits only.'; ph.classList.remove('bad'); }
-  else if (phoneValid()) { ph.textContent = `QR opens WhatsApp chat with +${phoneDigits().cc} ${phoneDigits().n}`; ph.classList.remove('bad'); }
-  else { ph.textContent = phoneProblem(); ph.classList.add('bad'); }
+  const barCls = left <= 0 ? 'full' : left <= 3 ? 'near' : '';
+  const bioMsg = `${L.lines.length} lines · ${left <= 0 ? 'full' : `room for ~${left} more`}`;
+  [$('bioBar'), $('ipBioBar')].forEach(bar => { if (bar) { bar.style.width = Math.min(100, used * 100) + '%'; bar.className = barCls; } });
+  $('mBio').textContent = bioMsg; if ($('imBio')) $('imBio').textContent = bioMsg;
+  const webMsg = cleanWeb(p.web) ? `Prints as: ${cleanWeb(p.web)}` : '';
+  $('mWeb').textContent = webMsg; if ($('imWeb')) $('imWeb').textContent = webMsg;
+  [$('mPhone'), $('imPhone')].forEach(ph => {
+    if (!ph) return;
+    if (!p.phone.trim()) { ph.textContent = '10-digit mobile number, digits only.'; ph.classList.remove('bad'); }
+    else if (phoneValid()) { ph.textContent = `QR opens WhatsApp chat with +${phoneDigits().cc} ${phoneDigits().n}`; ph.classList.remove('bad'); }
+    else { ph.textContent = phoneProblem(); ph.classList.add('bad'); }
+  });
   const pt = $('photoThumb'), im = p.photo && IMGS.get(p.photo.img);
   pt.querySelectorAll('canvas').forEach(c => c.remove()); if (im) pt.appendChild(thumbCanvas(im, 160)); pt.classList.toggle('has', !!im);
 }
