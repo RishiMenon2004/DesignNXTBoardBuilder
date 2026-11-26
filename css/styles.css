@@ -548,6 +548,25 @@ details.guide ul{margin:6px 0 0;padding-left:16px}
 .quick-img-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .quick-img-actions{display:flex;gap:6px;padding:8px 10px;border-top:1px solid var(--line);background:var(--surface)}
 .quick-img-actions button{flex:1}
+.photo-tall-btn{
+  position:absolute;
+  z-index:16;
+  pointer-events:auto;
+  transform:translate(-50%,-50%);
+  background:var(--ink);
+  color:var(--paper);
+  border:1px solid rgba(255,255,255,.7);
+  padding:4px 9px;
+  font-size:10.5px;
+  font-weight:700;
+  letter-spacing:.03em;
+  text-transform:uppercase;
+  line-height:1.2;
+  white-space:nowrap;
+  box-shadow:0 3px 10px #00000033;
+}
+.photo-tall-btn:hover{background:var(--accent);border-color:#fff}
+.photo-tall-btn[hidden]{display:none}
 .img-gizmo.idle .gizmo-move{opacity:0;pointer-events:none}
 .gizmo-move{
   pointer-events:auto;

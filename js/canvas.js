@@ -175,8 +175,38 @@ function ensureGizmo() {
   gizmoEl = g;
   return g;
 }
-function hideImgGizmo() { gizmoBusy = false; gizmoHover = false; if (gizmoEl) gizmoEl.hidden = true; }
+let photoTallEl = null;
+function updatePhotoTallBtn() {
+  if (!photoTallEl) {
+    const layer = $('inlineLayer'); if (!layer) return;
+    photoTallEl = document.createElement('button');
+    photoTallEl.type = 'button';
+    photoTallEl.className = 'photo-tall-btn';
+    photoTallEl.hidden = true;
+    photoTallEl.addEventListener('pointerdown', e => e.stopPropagation());
+    photoTallEl.addEventListener('click', e => {
+      e.stopPropagation();
+      setPhotoTall(!S.profile.photoTall);
+    });
+    layer.appendChild(photoTallEl);
+  }
+  const panning = gizmoPanning || !!(drag && drag.mode === 'pan' && drag.moved);
+  if (!sel || sel.kind !== 'photo' || view.preview || panning || gizmoZooming || (drag && drag.mode !== 'pan') || inlineEd) {
+    photoTallEl.hidden = true;
+    return;
+  }
+  const scale = svg.clientWidth / PW;
+  if (!scale) { photoTallEl.hidden = true; return; }
+  const pr = PHOTO(), tall = !!S.profile.photoTall;
+  photoTallEl.style.left = ((pr.x + pr.w / 2 + BL) * scale) + 'px';
+  photoTallEl.style.top = ((pr.y + BL) * scale + (tall ? 14 : 0)) + 'px';
+  photoTallEl.textContent = tall ? '↓ Shrink' : '↑ Extend';
+  photoTallEl.dataset.tip = tall ? 'Shrink photo back to square (5 × 5 in)' : 'Extend photo into top row (5 × 7.5 in)';
+  photoTallEl.hidden = false;
+}
+function hideImgGizmo() { gizmoBusy = false; gizmoHover = false; if (gizmoEl) gizmoEl.hidden = true; if (photoTallEl) photoTallEl.hidden = true; }
 function updateImgGizmo() {
+  updatePhotoTallBtn();
   const g = ensureGizmo(); if (!g) return;
   if (view.preview || (drag && drag.mode !== 'pan') || inlineEd) { g.hidden = true; return; }
   const t = gizmoTarget();
