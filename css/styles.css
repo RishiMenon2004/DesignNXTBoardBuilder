@@ -1042,3 +1042,14 @@ button.danger-solid:hover{background:#a52619;border-color:#a52619}
 #btnUndo .ico,#btnRedo .ico{width:17px;height:17px}
 #obNext .ico,#obBack .ico{width:15px;height:15px;margin:0 -2px}
 #obNext,#obBack{display:inline-flex;align-items:center;gap:6px}
+
+/* bold in the bio: on-board format bar + inspector button */
+.inline-ed.bio b,.inline-ed.bio strong{font-weight:700}
+.fmt-bar{position:absolute;z-index:17;pointer-events:auto;display:flex;gap:2px;padding:3px;background:var(--paper);border:1px solid var(--ink);box-shadow:2px 2px 0 var(--ink)}
+.fmt-btn{width:26px;height:24px;padding:0;display:inline-flex;align-items:center;justify-content:center;background:transparent;border:1px solid transparent;color:var(--ink);font-size:13px;line-height:1;cursor:pointer}
+.fmt-btn b{font-weight:800}
+.fmt-btn:hover{background:var(--surface);border-color:var(--line)}
+.fmt-btn.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.label-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.label-row label{margin:0}
+.small-fmt{width:24px;height:22px;border-color:var(--line);background:var(--paper)}

@@ -17,7 +17,7 @@ function panelTextMarkup() {
   const phBio = 'Short descriptive text about your expertise, interests, projects in general and internship experience.\nClick here to type directly on the board.';
   if (!(inlineEd && inlineEd.kind === 'bio')) {
     const bioL = layoutBody(hasBio ? p.bio : phBio, '');
-    bioL.lines.forEach(l => tOut.push(`<text x="${TY.bodyX}" y="${l.y}" font-size="${TY.bodySize}" fill="${INK_RGB}"${hasBio ? '' : ' fill-opacity=".55"'}>${esc(l.t)}</text>`));
+    bioL.lines.forEach(l => tOut.push(`<text x="${TY.bodyX}" y="${l.y}" font-size="${TY.bodySize}" fill="${INK_RGB}"${hasBio ? '' : ' fill-opacity=".55"'} xml:space="preserve">${runsMarkup(l)}</text>`));
     const showWeb = webTxt || (!hasBio ? 'yourwebsite.com' : '');
     if (showWeb) {
       let wy = bioL.lastY + TY.paraGap;
@@ -35,6 +35,8 @@ function panelTextMarkup() {
   }
   return tOut.join('');
 }
+// a laid-out bio line as SVG text content, bold runs as 700-weight tspans
+const runsMarkup = l => (l.runs || [{t: l.t, b: false}]).map(r => r.b ? `<tspan font-weight="700">${esc(r.t)}</tspan>` : esc(r.t)).join('');
 function renderPanelText() {
   const layer = svg.querySelector('#panelTextLayer');
   if (layer) layer.innerHTML = panelTextMarkup();

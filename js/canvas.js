@@ -25,6 +25,7 @@ function closeInlineEdit() {
   if (!inlineEd) return;
   const cur = inlineEd; inlineEd = null;
   if (cur.el && cur.el.parentNode) cur.el.remove();
+  if (cur.bar && cur.bar.parentNode) cur.bar.remove();
   render();
 }
 function getBioCE(el) {
@@ -35,15 +36,26 @@ function getBioCE(el) {
   const out = [];
   kids.forEach(n => {
     if (n.nodeType === 3) { if (n.nodeValue) out.push(n.nodeValue); }
-    else if (n.nodeType === 1) {
-      let t = (n.innerText || '').replace(/\r\n/g, '\n');
-      if (t === '\n') t = '';
-      else t = t.replace(/\n$/, '');
-      out.push(t);
-    }
+    else if (n.nodeType === 1) out.push(serializeParaCE(n));
   });
   return out.join('\n');
 }
+// bold is whatever renders at 600+ weight (<b>, <strong> or a styled span), written back as **markers**
+const isBoldEl = el => !!el && parseInt(getComputedStyle(el).fontWeight, 10) >= 600;
+function serializeParaCE(p) {
+  const segs = [];
+  const walk = n => {
+    if (n.nodeType === 3) { if (n.nodeValue) segs.push({t: n.nodeValue.replace(/\u00a0/g, ' '), b: isBoldEl(n.parentElement)}); }
+    else if (n.nodeName !== 'BR') n.childNodes.forEach(walk);
+  };
+  walk(p);
+  return mergeRuns(segs).map(r => {
+    if (!r.b || !r.t.trim()) return r.t;
+    const m = r.t.match(/^(\s*)([\s\S]*?)(\s*)$/);   // keep spaces outside the markers
+    return m[1] + '**' + m[2] + '**' + m[3];
+  }).join('');
+}
+const textNodesIn = n => { const w = document.createTreeWalker(n, NodeFilter.SHOW_TEXT), out = []; while (w.nextNode()) out.push(w.currentNode); return out; };
 // print drops blank paragraphs, so the editor hides them too, except the one holding the caret
 function markBlankParas(el) {
   const s = window.getSelection(), at = s && s.rangeCount ? s.getRangeAt(0).startContainer : null;
@@ -53,18 +65,35 @@ function markBlankParas(el) {
   });
 }
 document.addEventListener('selectionchange', () => {
-  if (inlineEd && inlineEd.kind === 'bio' && inlineEd.el.isConnected) { markBlankParas(inlineEd.el); positionInlineEdit(); render(); }
+  if (inlineEd && inlineEd.kind === 'bio' && inlineEd.el.isConnected) { markBlankParas(inlineEd.el); syncFmtBar(); positionInlineEdit(); render(); }
 });
+function syncFmtBar() {
+  const btn = inlineEd && inlineEd.bar && inlineEd.bar.querySelector('button'); if (!btn) return;
+  let on = false; try { on = document.queryCommandState('bold'); } catch (e) {}
+  btn.classList.toggle('on', on); btn.setAttribute('aria-pressed', on);
+}
+function toggleBoldCE() {
+  if (!inlineEd || inlineEd.kind !== 'bio') return;
+  inlineEd.el.focus();
+  document.execCommand('styleWithCSS', false, false);
+  document.execCommand('bold');
+  inlineEd.el.dispatchEvent(new Event('input'));
+  syncFmtBar();
+}
 function setBioCE(el, text) {
   el.innerHTML = '';
   const paras = String(text || '').replace(/\r\n/g, '\n').split('\n');
+  let bold = false;
   paras.forEach(line => {
-    const p = document.createElement('p');
-    if (line) p.textContent = line;
-    else p.appendChild(document.createElement('br'));
+    const p = document.createElement('p'), r = bioRuns(line, bold); bold = r.bold;
+    if (!r.runs.length) p.appendChild(document.createElement('br'));
+    r.runs.forEach(x => {
+      const tn = document.createTextNode(x.t);
+      if (x.b) { const b = document.createElement('b'); b.appendChild(tn); p.appendChild(b); } else p.appendChild(tn);
+    });
     el.appendChild(p);
   });
-  el.classList.toggle('is-empty', !text);
+  el.classList.toggle('is-empty', !stripMarks(text));
   markBlankParas(el);
 }
 function setCaretCE(el, offset) {
@@ -74,12 +103,12 @@ function setCaretCE(el, offset) {
   if (!paras.length) { range.selectNodeContents(el); range.collapse(false); selObj.removeAllRanges(); selObj.addRange(range); return; }
   let rem = Math.max(0, offset);
   for (let i = 0; i < paras.length; i++) {
-    const p = paras[i];
-    const txt = p.firstChild && p.firstChild.nodeType === 3 ? p.firstChild : null;
-    const len = txt ? txt.nodeValue.length : 0;
+    const p = paras[i], nodes = textNodesIn(p);
+    const len = nodes.reduce((a, n) => a + n.nodeValue.length, 0);
     if (rem <= len || i === paras.length - 1) {
-      if (txt) range.setStart(txt, Math.min(rem, len));
-      else range.setStart(p, 0);
+      let left = Math.min(rem, len), placed = false;
+      for (const n of nodes) { if (left <= n.nodeValue.length) { range.setStart(n, left); placed = true; break; } left -= n.nodeValue.length; }
+      if (!placed) range.setStart(p, 0);
       range.collapse(true);
       selObj.removeAllRanges(); selObj.addRange(range);
       return;
@@ -115,6 +144,10 @@ function positionInlineEdit() {
     el.style.fontSize = (TY.bodySize * scale) + 'px';
     el.style.lineHeight = linePx + 'px';
     el.style.setProperty('--para-gap', (TY.paraGap * scale) + 'px');
+    if (inlineEd.bar) {   // just right of the profile column, level with the first line of text
+      inlineEd.bar.style.left = ((PANEL_R.x + PANEL_R.w + BL) * scale + 8) + 'px';
+      inlineEd.bar.style.top = ((topY + BL) * scale) + 'px';
+    }
     el.style.maxHeight = maxH + 'px';
     el.style.height = 'auto';
     const sh = Math.min(maxH, Math.max(linePx, el.scrollHeight));
@@ -184,12 +217,12 @@ function startInlineEdit(kind, pt) {
   const bioProxy = isBio ? {
     get value() { return getBioCE(el); },
     set value(v) { setBioCE(el, v); },
-    setSelectionRange(s) { setCaretCE(el, s); },
+    setSelectionRange(s) { setCaretCE(el, stripMarks(getBioCE(el).slice(0, s)).length); },
   } : null;
   el.addEventListener('input', () => {
     if (isBio) {
       const txt = getBioCE(el);
-      el.classList.toggle('is-empty', !txt);
+      el.classList.toggle('is-empty', !stripMarks(txt));
       if (!el.querySelector('p')) setBioCE(el, txt);
       applyFieldInput('fBio', bioProxy);
       markBlankParas(el);
@@ -207,9 +240,25 @@ function startInlineEdit(kind, pt) {
   }
   el.addEventListener('keydown', e => {
     if (e.key === 'Escape' || (!isBio && e.key === 'Enter')) { e.preventDefault(); el.blur(); }
+    if (isBio && (e.ctrlKey || e.metaKey) && !e.altKey) {
+      const k = e.key.toLowerCase();
+      if (k === 'b') { e.preventDefault(); toggleBoldCE(); }
+      else if (k === 'i' || k === 'u') e.preventDefault();   // the print font has no italic/underline
+    }
   });
+  if (isBio) {
+    // small floating format bar above the editor; pressing it must not steal focus or the selection
+    const bar = document.createElement('div');
+    bar.className = 'fmt-bar';
+    bar.innerHTML = '<button type="button" class="fmt-btn" title="Bold (Ctrl+B)" aria-label="Bold" aria-pressed="false"><b>B</b></button>';
+    ['pointerdown', 'mousedown'].forEach(t => bar.addEventListener(t, e => { e.preventDefault(); e.stopPropagation(); }));
+    bar.querySelector('button').addEventListener('click', () => toggleBoldCE());
+    layer.appendChild(bar);
+    inlineEd.bar = bar;
+    positionInlineEdit();
+  }
   el.addEventListener('blur', () => closeInlineEdit());
-  const caret = caretOffsetAt(kind, isBio ? S.profile.bio : S.profile.name, pt);
+  const caret = caretOffsetAt(kind, isBio ? stripMarks(S.profile.bio) : S.profile.name, pt);
   setTimeout(() => {
     el.focus();
     try {

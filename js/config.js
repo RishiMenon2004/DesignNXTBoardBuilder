@@ -232,14 +232,59 @@ function wrap(text, font, size, maxW) {
   if (cur) lines.push(cur);
   return lines;
 }
+/* ---------- bold in the bio: stored as **markers** in the text, never printed ---------- */
+const stripMarks = s => String(s || '').split('**').join('');
+// split one paragraph into {t, b} runs; `bold` is the state carried in from the previous paragraph
+function bioRuns(s, bold = false) {
+  const runs = [];
+  s.split('**').forEach((t, i) => { if (i) bold = !bold; if (t) runs.push({t, b: bold}); });
+  return {runs, bold};
+}
+function mergeRuns(segs) {
+  const out = [];
+  segs.forEach(x => { const l = out[out.length - 1]; if (l && l.b === x.b) l.t += x.t; else out.push({t: x.t, b: x.b}); });
+  return out;
+}
+// same rules as wrap(), but bold words are measured with the bold font. Plain text gives identical lines.
+function wrapRuns(runs, size, maxW) {
+  const words = []; let cur = null;
+  runs.forEach(r => r.t.split(/(\s+)/).forEach(part => {
+    if (!part) return;
+    if (/^\s+$/.test(part)) { cur = null; return; }
+    if (!cur) { cur = []; words.push(cur); }
+    const l = cur[cur.length - 1];
+    if (l && l.b === r.b) l.t += part; else cur.push({t: part, b: r.b});
+  }));
+  const width = segs => mergeRuns(segs).reduce((a, x) => a + tw(x.b ? fkBold : fkBook, x.t, size), 0);
+  const join = (line, w) => line.length ? [...line, {t: ' ', b: line[line.length - 1].b && w[0].b}, ...w] : w.map(x => ({...x}));
+  const lines = []; let line = [];
+  for (const w of words) {
+    const t = join(line, w);
+    if (width(t) <= maxW) { line = t; continue; }
+    if (line.length) lines.push(line);
+    if (width(w) <= maxW) { line = w.map(x => ({...x})); continue; }
+    let part = [];                                 // over-long word (e.g. URL): break by character
+    for (const sg of w) for (const ch of sg.t) {
+      const t2 = mergeRuns([...part, {t: ch, b: sg.b}]);
+      if (part.length && width(t2) > maxW) { lines.push(part); part = [{t: ch, b: sg.b}]; } else part = t2;
+    }
+    line = part;
+  }
+  if (line.length) lines.push(line);
+  return lines.map(l => { const r = mergeRuns(l); return {runs: r, t: r.map(x => x.t).join('')}; });
+}
 const cleanWeb = s => s.trim().replace(/^https?:\/\//i, '').replace(/\/$/, '');
 function layoutBody(bio, web) {
-  const paras = bio.split(/\n/).map(s => s.trim()).filter(Boolean);
-  if (cleanWeb(web)) paras.push(cleanWeb(web));
+  const paras = []; let bold = false;
+  bio.split(/\n/).forEach(raw => {
+    const r = bioRuns(raw.trim(), bold); bold = r.bold;
+    if (stripMarks(raw).trim()) paras.push(r.runs);
+  });
+  if (cleanWeb(web)) paras.push([{t: cleanWeb(web), b: false}]);
   const out = []; let y = TY.bodyY - TY.lead - TY.paraGap;
-  paras.forEach((p, i) => {
+  paras.forEach(runs => {
     y += TY.paraGap;
-    wrap(p, fkBook, TY.bodySize, TY.bodyW).forEach(t => { y += TY.lead; out.push({t, y}); });
+    wrapRuns(runs, TY.bodySize, TY.bodyW).forEach(l => { y += TY.lead; out.push({t: l.t, runs: l.runs, y}); });
   });
   const lastY = out.length ? out[out.length - 1].y : TY.bodyY - TY.lead;
   return {lines: out, lastY, fits: lastY <= TY.bodyMaxBase + .01};

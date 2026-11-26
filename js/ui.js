@@ -279,6 +279,21 @@ function syncChoices() {
   }
   if ($('iTall')) $('iTall').checked = !!S.profile.photoTall;
 }
+// bold in a plain textarea: wrap the selection in **markers**, or unwrap it if it is already bold
+function toggleBoldTextarea(t) {
+  if (!t) return;
+  const v = t.value, a = t.selectionStart, b = t.selectionEnd, sel = v.slice(a, b);
+  if (v.slice(a - 2, a) === '**' && v.slice(b, b + 2) === '**') { t.value = v.slice(0, a - 2) + sel + v.slice(b + 2); t.setSelectionRange(a - 2, b - 2); }
+  else if (sel.length >= 4 && sel.startsWith('**') && sel.endsWith('**')) { const inner = sel.slice(2, -2); t.value = v.slice(0, a) + inner + v.slice(b); t.setSelectionRange(a, a + inner.length); }
+  else { t.value = v.slice(0, a) + '**' + sel + '**' + v.slice(b); t.setSelectionRange(a + 2, b + 2); }
+  t.focus();
+  t.dispatchEvent(new Event('input', {bubbles: true}));
+}
+document.addEventListener('keydown', e => {
+  if (!e.target || e.target.id !== 'ipBio' || !(e.ctrlKey || e.metaKey) || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (k === 'b') { e.preventDefault(); toggleBoldTextarea(e.target); }
+});
 function buildStickerPicker(host) {
   if (!host) return;
   host.innerHTML = '';

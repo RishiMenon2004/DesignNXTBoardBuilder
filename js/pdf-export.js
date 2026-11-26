@@ -194,7 +194,11 @@ async function exportPDF() {
     text(nameText(), TY.nameX, TY.nameY, TY.nameSize, fBold, INK);
     text('LOOKING FOR', TY.lookX, TY.lookY, TY.lookSize, fBold, WHITE);
     text(lookText(), TY.valX, TY.lookY, TY.lookSize, fBold, WHITE);
-    layoutBody(p.bio, p.web).lines.forEach(l => text(l.t, TY.bodyX, l.y, TY.bodySize, fBook, INK));
+    // bold runs use the bold face; x advances by the same fontkit widths the layout was measured with
+    layoutBody(p.bio, p.web).lines.forEach(l => {
+      let x = TY.bodyX;
+      l.runs.forEach(r => { if (r.t.trim()) text(r.t, x, l.y, TY.bodySize, r.b ? fBold : fBook, INK); x += tw(r.b ? fkBold : fkBook, r.t, TY.bodySize); });
+    });
     box({x: TY.qr.x, y: TY.qr.y, w: TY.qr.s, h: TY.qr.s}, WHITE);
     const {n, runs} = qrRuns(getQR()), m = (TY.qr.s - 2 * TY.qr.pad) / n;
     runs.forEach(([c, r, len]) => box({x: TY.qr.x + TY.qr.pad + c * m, y: TY.qr.y + TY.qr.pad + r * m, w: len * m, h: m}, [0, 0, 0, 1]));
