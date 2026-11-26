@@ -646,6 +646,16 @@ function ensureQuickPop() {
   }
   return quickPopEl;
 }
+// open a pop-up beside a board-space rect (right of it if there's room, otherwise left), top-aligned with it
+function showQuickPopBeside(r) {
+  const sr = svg.getBoundingClientRect(), k = sr.width / PW;
+  const L = sr.left + (r.x + BL) * k, T = sr.top + (r.y + BL) * k, Rt = L + r.w * k;
+  quickPopEl.hidden = false;
+  const pw = quickPopEl.offsetWidth || 272, ph = quickPopEl.offsetHeight || 220, gap = 10;
+  const left = Rt + gap + pw <= window.innerWidth - 12 ? Rt + gap : Math.max(12, L - gap - pw);
+  quickPopEl.style.left = left + 'px';
+  quickPopEl.style.top = clamp(T, 56, window.innerHeight - ph - 12) + 'px';
+}
 function showQuickPopAt(cx, cy) {
   quickPopEl.hidden = false;
   const pw = quickPopEl.offsetWidth || 272, ph = quickPopEl.offsetHeight || 220;
@@ -662,7 +672,8 @@ function openStickerPop(cx, cy) {
   host.querySelectorAll('button').forEach(btn => { const pick = btn.onclick; btn.onclick = () => { pick(); closeQuickImgPop(); }; });
   syncChoices();
   quickPopEl.querySelector('#qpClose').onclick = closeQuickImgPop;
-  showQuickPopAt(cx, cy);
+  const d = STICKER.d;
+  showQuickPopBeside({x: STICKER.cx - d / 2, y: STICKER.cy - d / 2, w: d, h: d});
 }
 function openLookingPop(cx, cy) {
   ensureQuickPop(); quickPopFor = 'looking';
@@ -671,7 +682,7 @@ function openLookingPop(cx, cy) {
   quickPopEl.querySelectorAll('[data-look]').forEach(c => c.onclick = () => { S.profile.looking = c.dataset.look; syncChoices(); commit(); closeQuickImgPop(); });
   syncChoices();
   quickPopEl.querySelector('#qpClose').onclick = closeQuickImgPop;
-  showQuickPopAt(cx, cy);
+  showQuickPopBeside({x: TY.look.x, y: TY.rule.y, w: PANEL_R.x + PANEL_R.w - TY.look.x, h: TY.look.y + TY.look.h - TY.rule.y});
 }
 function openQuickImgPop(blockId, cx, cy) {
   const b = blockById(blockId); if (!b || b.type !== 'image') return;

@@ -111,7 +111,7 @@ function render() {
       for (let c = 1; c < NC; c++) g += `<line x1="${c * CW}" y1="0" x2="${c * CW}" y2="${H}"/>`;
       for (let b = 1; b < NB; b++) g += `<line x1="0" y1="${BY[b]}" x2="${W}" y2="${BY[b]}"/>`;
       out.push(g + '</g>');
-      S.blocks.forEach((b, i) => { const r = blockRect(b); out.push(`<rect x="${r.x + 10}" y="${r.y + 10}" width="32" height="32" fill="#111111" fill-opacity=".86"/><text x="${r.x + 26}" y="${r.y + 32.5}" text-anchor="middle" font-family="'EIL Sans',system-ui,sans-serif" font-weight="700" font-size="18" fill="#fff">${i + 1}</text>`); });
+      S.blocks.forEach((b, i) => { const r = blockRect(b), q = badgePos(r); out.push(`<rect x="${q.x}" y="${q.y}" width="32" height="32" fill="#111111" fill-opacity=".86"/><text x="${q.x + 16}" y="${q.y + 22.5}" text-anchor="middle" font-family="'EIL Sans',system-ui,sans-serif" font-weight="700" font-size="18" fill="#fff">${i + 1}</text>`); });
     }
     if (view.trim) {
       out.push(`<rect class="ov-trim" x="0" y="0" width="${W}" height="${H}"/>`);
@@ -203,6 +203,16 @@ function sizeLabel(ir, r, title) {
 function sizeTag(ir, r) {      // shown on a selected box that already has an image (top-right so bottom stays clear for zoom bar)
   const [w, h] = pxAt(r, 300), t = `${w} × ${h} px · 300 ppi`, fs = 16, tw_ = t.length * fs * 0.56 + 18;
   return `<rect x="${ir.x + ir.w - 12 - tw_}" y="${ir.y + 12}" width="${tw_}" height="${fs * 1.9}" fill="#111111" fill-opacity=".88"/><text x="${ir.x + ir.w - 12 - tw_ + 9}" y="${ir.y + 12 + fs * 1.28}" font-family="'EIL Sans',system-ui,sans-serif" font-weight="700" font-size="${fs}" fill="#fff">${t}</text>`;
+}
+// block number badge sits top-left, but steps out from under the programme sticker when they would overlap
+function badgePos(r) {
+  const S_ = 32, R_ = STICKER.d / 2 + 6, {cx, cy} = STICKER;
+  const hits = (x, y) => Math.hypot(clamp(cx, x, x + S_) - cx, clamp(cy, y, y + S_) - cy) < R_;
+  const fits = (x, y) => x >= r.x + 4 && y >= r.y + 4 && x + S_ <= r.x + r.w - 4 && y + S_ <= r.y + r.h - 4;
+  const def = {x: r.x + 10, y: r.y + 10};
+  if (!hits(def.x, def.y)) return def;
+  const tries = [{x: cx + R_, y: def.y}, {x: def.x, y: cy + R_}, {x: cx + R_, y: cy + R_}];
+  return tries.find(t => fits(t.x, t.y) && !hits(t.x, t.y)) || def;
 }
 function stickerMarkup(key, hidePlaceholder) {
   const st = STICKERS[key], {cx, cy, d} = STICKER;
