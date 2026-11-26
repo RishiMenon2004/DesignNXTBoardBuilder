@@ -520,16 +520,17 @@ function renderRules(ev) {
   if (ci && ciList && ciTitle) {
     ci.hidden = !hasStarted;
     if (!hasStarted) return;
-    const flagged = ev.list.filter(r => r.level === 'err' || r.level === 'warn');
-    if (!flagged.length) {
+    const errs = ev.list.filter(r => r.level === 'err'), warns = ev.list.filter(r => r.level === 'warn');
+    if (!errs.length && !warns.length) {
       ciTitle.textContent = '✓ Ready to export';
       ciList.innerHTML = '<li class="ok"><span class="ic">✓</span><div>All template rules &amp; checks passed.</div></li>';
     } else {
       const parts = [];
-      if (ev.errors) parts.push(`${ev.errors} error${ev.errors > 1 ? 's' : ''}`);
-      if (ev.warns) parts.push(`${ev.warns} note${ev.warns > 1 ? 's' : ''}`);
+      if (errs.length) parts.push(`${errs.length} error${errs.length > 1 ? 's' : ''}`);
+      if (warns.length) parts.push(`${warns.length} note${warns.length > 1 ? 's' : ''}`);
       ciTitle.textContent = parts.join(' · ');
-      ciList.innerHTML = flagged.map(r => `<li class="${r.level}"><span class="ic">${ic[r.level]}</span><div>${esc(r.title)}<small>${esc(r.detail)}</small></div></li>`).join('');
+      const row = r => `<li class="${r.level}"><span class="ic">${ic[r.level]}</span><div>${esc(r.title)}<small>${esc(r.detail)}</small></div></li>`;
+      ciList.innerHTML = errs.map(row).join('') + (errs.length && warns.length ? '<li class="sep"></li>' : '') + warns.map(row).join('');
     }
   }
 }
