@@ -114,10 +114,10 @@ function syncPageTheme() {
   const root = document.documentElement.style;
   root.setProperty('--highlight', panelHex);
   if (dark) {
-    root.setProperty('--accent', mixHex('#ffffff', bgHex, 0.65));
-    root.setProperty('--accent-soft', mixHex('#181817', bgHex, 0.22));
-    root.setProperty('--canvas', mixHex('#121211', bgHex, 0.06));
-    root.setProperty('--surface', mixHex('#20201E', panelHex, 0.05));
+    root.setProperty('--accent', mixHex('#ffffff', bgHex, 0.58));
+    root.setProperty('--accent-soft', mixHex('#1B1B1D', bgHex, 0.18));
+    root.setProperty('--canvas', mixHex('#111113', bgHex, 0.04));
+    root.setProperty('--surface', mixHex('#222226', panelHex, 0.03));
   } else {
     root.setProperty('--accent', darkenHex(bgHex, 0.56));
     root.setProperty('--accent-soft', mixHex('#ffffff', bgHex, 0.28));
