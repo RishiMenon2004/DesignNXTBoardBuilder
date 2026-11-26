@@ -151,7 +151,7 @@ body.preview-mode .fclear-btn{display:none}
 .preview-btn:hover{background:var(--highlight)}
 .preview-btn.on{background:var(--ink);border-color:var(--ink);color:var(--paper);box-shadow:2px 2px 0 var(--highlight)}
 .preview-btn.on:hover{background:#2b2b2b}
-body.preview-mode #board{cursor:default}
+body.preview-mode #board{cursor:default;background:transparent;box-shadow:none}
 
 /* ---------- Buttons ---------- */
 button{

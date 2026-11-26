@@ -329,8 +329,13 @@ let lastEval = null;
 function render() {
   const p = S.profile, out = [], pv = !!view.preview;
   const ev = lastEval = evaluate();
-  svg.setAttribute('viewBox', pv ? `0 0 ${W} ${H}` : `${-BL} ${-BL} ${PW} ${PH}`);
-  out.push('<defs>' + ZONES.map(z => hatch('hz-' + z.id, z.color)).join('') + hatch('hatchErr', '#c8412f', .7) + '</defs>');
+  svg.setAttribute('viewBox', `${-BL} ${-BL} ${PW} ${PH}`);
+  out.push('<defs>' +
+    '<clipPath id="trimClip"><rect x="0" y="0" width="' + W + '" height="' + H + '"/></clipPath>' +
+    '<filter id="pvShadow" x="-8%" y="-4%" width="116%" height="108%"><feDropShadow dx="0" dy="14" stdDeviation="18" flood-color="#000000" flood-opacity="0.22"/></filter>' +
+    ZONES.map(z => hatch('hz-' + z.id, z.color)).join('') + hatch('hatchErr', '#c8412f', .7) + '</defs>');
+  if (pv) out.push(`<rect x="0" y="0" width="${W}" height="${H}" fill="#fff" filter="url(#pvShadow)"/>`);
+  if (pv) out.push('<g clip-path="url(#trimClip)">');
   out.push(R({x: -BL, y: -BL, w: PW, h: PH}, swRGB(S.bg)));
 
   // blocks
@@ -383,6 +388,7 @@ function render() {
   }
   out.push(`<text x="${TY.scanX}" y="${TY.scanY}" font-size="${TY.scanSize}" fill="${INK_RGB}">Scan for an interview</text>`);
   out.push(stickerMarkup(p.sticker, pv));
+  if (pv) out.push('</g>');
 
   // ---------- editor overlays (never exported, hidden in preview) ----------
   if (!pv) {
@@ -1079,9 +1085,7 @@ let zoom = 1, baseW = 0, baseH = 0;
 function fitBase() {
   const cs = getComputedStyle(stage), padX = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight), padY = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
   const aw = Math.max(50, stage.clientWidth - padX), ah = Math.max(80, stage.clientHeight - padY);
-  const ptScale = Math.min(ah / PH, aw / PW);
-  const bw = view.preview ? W : PW, bh = view.preview ? H : PH;
-  baseW = bw * ptScale; baseH = bh * ptScale;
+  baseH = Math.min(ah, aw * PH / PW); baseW = baseH * PW / PH;
 }
 function applySize() { svg.style.width = (baseW * zoom) + 'px'; svg.style.height = (baseH * zoom) + 'px'; $('zFit').textContent = Math.round(zoom * 100) + '%'; positionInlineEdit(); }
 function setZoom(z, cx, cy) {                          // cx, cy = screen point to keep fixed (defaults to stage centre)
