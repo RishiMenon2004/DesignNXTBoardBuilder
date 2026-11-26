@@ -1345,7 +1345,33 @@ function clampPan() {
   panX = clamp(panX, -maxX, maxX);
   panY = clamp(panY, -maxY, maxY);
 }
-function applyPan() { clampPan(); boardWrap.style.transform = `translate(${panX}px, ${panY}px)`; }
+function applyPan() { clampPan(); boardWrap.style.transform = `translate3d(${panX}px, ${panY}px, 0)`; }
+let panVelX = 0, panVelY = 0, panRaf = 0, panLastRaf = 0;
+function stopPanInertia() {
+  if (panRaf) { cancelAnimationFrame(panRaf); panRaf = 0; }
+  panVelX = 0; panVelY = 0;
+}
+function startPanInertia(vx, vy) {
+  stopPanInertia();
+  if (Math.hypot(vx, vy) < 0.08) return;
+  panVelX = vx; panVelY = vy;
+  panLastRaf = performance.now();
+  const step = now => {
+    const dt = Math.min(48, Math.max(1, now - panLastRaf));
+    panLastRaf = now;
+    const prevX = panX, prevY = panY;
+    panX += panVelX * dt;
+    panY += panVelY * dt;
+    applyPan();
+    if (panX === prevX) panVelX = 0;
+    if (panY === prevY) panVelY = 0;
+    const decay = Math.pow(0.91, dt / 16.67);
+    panVelX *= decay; panVelY *= decay;
+    if (Math.hypot(panVelX, panVelY) > 0.02) panRaf = requestAnimationFrame(step);
+    else { panRaf = 0; panVelX = 0; panVelY = 0; }
+  };
+  panRaf = requestAnimationFrame(step);
+}
 function applySize() {
   svg.style.width = (baseW * zoom) + 'px';
   svg.style.height = (baseH * zoom) + 'px';
@@ -1354,6 +1380,7 @@ function applySize() {
   positionInlineEdit(); updateImgGizmo();
 }
 function setZoom(z, cx, cy) {                          // cx, cy = screen point to keep fixed (defaults to stage centre)
+  stopPanInertia();
   z = clamp(z, ZMIN, ZMAX); if (Math.abs(z - zoom) < 1e-4) return;
   const sr = stage.getBoundingClientRect();
   if (cx == null) { cx = sr.left + sr.width / 2; cy = sr.top + sr.height / 2; }
@@ -1366,11 +1393,12 @@ function setZoom(z, cx, cy) {                          // cx, cy = screen point 
   applySize();
   if (IMG_MODE === 'canvas') paintCanvases();
 }
-function resetView() { zoom = 1; panX = 0; panY = 0; applySize(); if (IMG_MODE === 'canvas') paintCanvases(); }
+function resetView() { stopPanInertia(); zoom = 1; panX = 0; panY = 0; applySize(); if (IMG_MODE === 'canvas') paintCanvases(); }
 const zoomBy = (f, cx, cy) => setZoom(zoom * f, cx, cy);
 $('zIn').onclick = () => zoomBy(1.25); $('zOut').onclick = () => zoomBy(1 / 1.25); $('zFit').onclick = resetView;
 stage.addEventListener('wheel', e => {
   e.preventDefault();
+  stopPanInertia();
   if (e.ctrlKey || e.metaKey) {
     zoomBy(Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.0025)), e.clientX, e.clientY);
   } else {
@@ -1410,13 +1438,32 @@ stage.addEventListener('pointerdown', e => {
   }
 });
 stage.addEventListener('pointerdown', e => {
+  stopPanInertia();
   if (!(spaceDown || e.button === 1)) return;
   e.preventDefault(); e.stopPropagation();
-  panDrag = {x: e.clientX, y: e.clientY, px: panX, py: panY, id: e.pointerId};
+  const now = performance.now();
+  panDrag = {x: e.clientX, y: e.clientY, px: panX, py: panY, lx: e.clientX, ly: e.clientY, lt: now, vx: 0, vy: 0, id: e.pointerId};
   stage.setPointerCapture(e.pointerId); stage.classList.add('panning');
 }, true);
-stage.addEventListener('pointermove', e => { if (!panDrag) return; panX = panDrag.px + (e.clientX - panDrag.x); panY = panDrag.py + (e.clientY - panDrag.y); applyPan(); });
-const endPan = () => { if (panDrag) { panDrag = null; stage.classList.remove('panning'); } };
+stage.addEventListener('pointermove', e => {
+  if (!panDrag) return;
+  const now = performance.now(), dt = now - panDrag.lt;
+  if (dt > 0) {
+    const ivx = (e.clientX - panDrag.lx) / dt, ivy = (e.clientY - panDrag.ly) / dt;
+    panDrag.vx = panDrag.vx * 0.6 + ivx * 0.4;
+    panDrag.vy = panDrag.vy * 0.6 + ivy * 0.4;
+    panDrag.lx = e.clientX; panDrag.ly = e.clientY; panDrag.lt = now;
+  }
+  panX = panDrag.px + (e.clientX - panDrag.x);
+  panY = panDrag.py + (e.clientY - panDrag.y);
+  applyPan();
+});
+const endPan = () => {
+  if (!panDrag) return;
+  const {vx, vy, lt} = panDrag;
+  panDrag = null; stage.classList.remove('panning');
+  if (performance.now() - lt < 60) startPanInertia(vx, vy);
+};
 stage.addEventListener('pointerup', endPan); stage.addEventListener('pointercancel', endPan);
 new ResizeObserver(() => { fitBase(); applySize(); }).observe(stage);
 fitBase(); applySize();
