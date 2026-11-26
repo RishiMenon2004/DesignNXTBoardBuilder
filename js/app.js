@@ -502,6 +502,7 @@ function renderRules(ev) {
 }
 
 /* ============================== inspector ============================== */
+let imgPickerOpenFor = null;
 function renderInspector() {
   const el = $('inspector');
   if (!sel) {
@@ -584,13 +585,14 @@ function renderInspector() {
     makeSwatches($('iSw'), () => b.color, i => { b.color = i; commit(); });
   } else {
     const proj = S.library.map(id => IMGS.get(id)).filter(Boolean);
+    const isOpen = imgPickerOpenFor === b.id;
     body.innerHTML = `<div class="sel-img-wrap">
-        <button type="button" class="sel-img-btn" id="iImgPickBtn" aria-expanded="false">
+        <button type="button" class="sel-img-btn${isOpen ? ' open' : ''}" id="iImgPickBtn" aria-expanded="${isOpen}">
           <span class="sel-img-th" id="iImgTh">${im ? '' : '+'}</span>
           <span class="sel-img-meta"><b>${im ? esc(im.name) : 'No image selected'}</b><span>${im ? `${im.w} × ${im.h} px` : (proj.length ? `Choose from ${proj.length} uploaded` : 'Upload an image')}</span></span>
-          <span class="sel-img-chev">Change ▾</span>
+          <span class="sel-img-chev">${isOpen ? 'Done ▴' : 'Change ▾'}</span>
         </button>
-        <div class="sel-img-picker" id="iImgPicker" hidden>
+        <div class="sel-img-picker" id="iImgPicker"${isOpen ? '' : ' hidden'}>
           ${proj.length ? '<div class="sel-img-grid" id="iImgGrid"></div>' : '<p class="hint">No uploaded images yet.</p>'}
           <button type="button" class="small primary btn-up" id="iUploadNew">+ Upload new image</button>
         </div>
@@ -610,16 +612,18 @@ function renderInspector() {
         t.appendChild(thumbCanvas(item, 100));
         t.title = `${item.name} · ${item.w}×${item.h}px`;
         if (used.length) t.dataset.used = used.join(',');
-        t.onclick = () => { b.type = 'image'; b.img = item.id; b.zoom = 1; b.fx = .5; b.fy = .5; commit(); };
+        t.onclick = () => { imgPickerOpenFor = b.id; b.type = 'image'; b.img = item.id; b.zoom = 1; b.fx = .5; b.fy = .5; commit(); };
         grid.appendChild(t);
       });
     }
     const pickBtn = $('iImgPickBtn'), picker = $('iImgPicker');
     pickBtn.onclick = () => {
       const open = picker.hidden;
+      imgPickerOpenFor = open ? b.id : null;
       picker.hidden = !open;
       pickBtn.classList.toggle('open', open);
       pickBtn.setAttribute('aria-expanded', open);
+      pickBtn.querySelector('.sel-img-chev').textContent = open ? 'Done ▴' : 'Change ▾';
     };
     $('iUploadNew').onclick = () => pickForBlock(b.id);
     if (im) {
