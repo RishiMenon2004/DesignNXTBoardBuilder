@@ -436,7 +436,8 @@ function render() {
       } else {
         const r = sel.kind === 'photo' ? PHOTO() : (blockById(sel.id) ? blockRect(blockById(sel.id)) : null);
         const sb = sel.kind === 'block' && blockById(sel.id);
-        const isPanOrZoom = gizmoBusy || (drag && drag.mode === 'pan' && drag.moved);
+        const isPanning = gizmoPanning || !!(drag && drag.mode === 'pan' && drag.moved);
+        const isPanOrZoom = gizmoBusy || isPanning;
         if (isPanOrZoom) {
           const gt = gizmoTarget();
           if (gt) {
@@ -445,8 +446,8 @@ function render() {
               `<image href="${imUrl(gt.im)}" x="${pl.x}" y="${pl.y}" width="${pl.w}" height="${pl.h}" preserveAspectRatio="none" opacity="0.32"/>` +
               `<rect x="${pl.x}" y="${pl.y}" width="${pl.w}" height="${pl.h}" fill="none" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="6 4" vector-effect="non-scaling-stroke"/>` +
               imgMarkup(gt.im, gt.br, pl, 'ghost-fg') +
-              (Math.abs(gt.obj.fx - 0.5) < 0.02 && gt.br.w - pl.w < -1 ? `<line x1="${gt.r.x + gt.r.w / 2}" y1="${Math.min(gt.r.y, pl.y)}" x2="${gt.r.x + gt.r.w / 2}" y2="${Math.max(gt.r.y + gt.r.h, pl.y + pl.h)}" stroke="#247A4B" stroke-width="1.5" vector-effect="non-scaling-stroke"/>` : '') +
-              (Math.abs(gt.obj.fy - 0.5) < 0.02 && gt.br.h - pl.h < -1 ? `<line x1="${Math.min(gt.r.x, pl.x)}" y1="${gt.r.y + gt.r.h / 2}" x2="${Math.max(gt.r.x + gt.r.w, pl.x + pl.w)}" y2="${gt.r.y + gt.r.h / 2}" stroke="#247A4B" stroke-width="1.5" vector-effect="non-scaling-stroke"/>` : '') +
+              (isPanning && Math.abs(gt.obj.fx - 0.5) < 1e-4 && gt.br.w - pl.w < -1 ? `<line x1="${gt.r.x + gt.r.w / 2}" y1="${Math.min(gt.r.y, pl.y)}" x2="${gt.r.x + gt.r.w / 2}" y2="${Math.max(gt.r.y + gt.r.h, pl.y + pl.h)}" stroke="#247A4B" stroke-width="1.5" vector-effect="non-scaling-stroke"/>` : '') +
+              (isPanning && Math.abs(gt.obj.fy - 0.5) < 1e-4 && gt.br.h - pl.h < -1 ? `<line x1="${Math.min(gt.r.x, pl.x)}" y1="${gt.r.y + gt.r.h / 2}" x2="${Math.max(gt.r.x + gt.r.w, pl.x + pl.w)}" y2="${gt.r.y + gt.r.h / 2}" stroke="#247A4B" stroke-width="1.5" vector-effect="non-scaling-stroke"/>` : '') +
               `</g>`);
           }
         }
@@ -1042,6 +1043,21 @@ function startInlineEdit(kind) {
   setTimeout(() => { el.focus(); const len = el.value.length; try { el.setSelectionRange(len, len); } catch (e) {} }, 0);
 }
 
+const SNAP_PT = 10;
+function applyPanWithSnap(t, st, p) {
+  const pl = place(t.im, t.br || t.r, t.obj.zoom, st.rawFx, st.rawFy);
+  const r = t.br || t.r;
+  const dx = p.x - st.last.x, dy = p.y - st.last.y; st.last = p;
+  if (r.w - pl.w < -0.01) {
+    st.rawFx = clamp(st.rawFx + dx / (r.w - pl.w), 0, 1);
+    t.obj.fx = Math.abs((st.rawFx - 0.5) * (pl.w - r.w)) < SNAP_PT ? 0.5 : st.rawFx;
+  }
+  if (r.h - pl.h < -0.01) {
+    st.rawFy = clamp(st.rawFy + dy / (r.h - pl.h), 0, 1);
+    t.obj.fy = Math.abs((st.rawFy - 0.5) * (pl.h - r.h)) < SNAP_PT ? 0.5 : st.rawFy;
+  }
+}
+
 /* ============================== Affinity-style selected image gizmo ============================== */
 let gizmoBusy = false, gizmoPanning = false, gizmoZooming = false, gizmoHover = false, gizmoEl = null;
 function gizmoTarget() {
@@ -1076,7 +1092,7 @@ function ensureGizmo() {
     const t = gizmoTarget(); if (!t) return;
     e.preventDefault(); e.stopPropagation();
     mv.classList.add('grabbing');
-    gDrag = {startX: e.clientX, startY: e.clientY, last: toPt(e), active: false, id: e.pointerId};
+    gDrag = {startX: e.clientX, startY: e.clientY, last: toPt(e), rawFx: t.obj.fx, rawFy: t.obj.fy, active: false, id: e.pointerId};
     mv.setPointerCapture(e.pointerId);
   });
   mv.addEventListener('pointermove', e => {
@@ -1086,10 +1102,7 @@ function ensureGizmo() {
       if (Math.hypot(e.clientX - gDrag.startX, e.clientY - gDrag.startY) < 6) return;
       gDrag.active = true; gDrag.last = toPt(e); gizmoBusy = true; gizmoPanning = true;
     }
-    const p = toPt(e), pl = place(t.im, t.br, t.obj.zoom, t.obj.fx, t.obj.fy);
-    const dx = p.x - gDrag.last.x, dy = p.y - gDrag.last.y; gDrag.last = p;
-    if (t.br.w - pl.w < -0.01) t.obj.fx = clamp(t.obj.fx + dx / (t.br.w - pl.w), 0, 1);
-    if (t.br.h - pl.h < -0.01) t.obj.fy = clamp(t.obj.fy + dy / (t.br.h - pl.h), 0, 1);
+    applyPanWithSnap(t, gDrag, toPt(e));
     render();
   });
   const endG = () => {
@@ -1218,12 +1231,9 @@ svg.addEventListener('pointermove', e => {
     const t = panTarget(); if (!t) return;
     if (!drag.moved) {
       if (Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) < 6) return;
-      drag.moved = true; drag.last = p;
+      drag.moved = true; drag.last = p; drag.rawFx = t.obj.fx; drag.rawFy = t.obj.fy;
     }
-    const pl = place(t.im, t.r, t.obj.zoom, t.obj.fx, t.obj.fy);
-    const dx = p.x - drag.last.x, dy = p.y - drag.last.y; drag.last = p;
-    if (t.r.w - pl.w < -0.01) t.obj.fx = clamp(t.obj.fx + dx / (t.r.w - pl.w), 0, 1);
-    if (t.r.h - pl.h < -0.01) t.obj.fy = clamp(t.obj.fy + dy / (t.r.h - pl.h), 0, 1);
+    applyPanWithSnap(t, drag, p);
     render();
   } else if (drag.mode === 'resize') {
     const b = blockById(drag.id); if (!b) return;
