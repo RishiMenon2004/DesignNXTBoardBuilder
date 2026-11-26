@@ -646,7 +646,7 @@ document.addEventListener('keydown', e => {
 // The board re-renders on press/release, which removes the element under the cursor, so the browser's own
 // click/dblclick events are unreliable here. Double presses are detected by hand in the pointerdown handler.
 let lastPress = null, popTimer = 0;
-const DOUBLE_MS = 350;   // a second press within this window counts as a double-click
+const DOUBLE_MS = 250;   // a second press within this window counts as a double-click
 function isDoublePress(e) {
   const now = performance.now(), prev = lastPress;
   lastPress = {t: now, x: e.clientX, y: e.clientY};
