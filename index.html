@@ -34,25 +34,6 @@
     </div>
   </div>
 
-  <div class="top-center" aria-label="Canvas controls">
-    <div class="toolgroup">
-      <button class="iconbtn" id="btnUndo" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button>
-      <button class="iconbtn" id="btnRedo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo">↷</button>
-    </div>
-    <span class="vdiv" aria-hidden="true"></span>
-    <div class="toolgroup" role="group" aria-label="Board zoom">
-      <button class="iconbtn" id="zOut" title="Zoom out (Ctrl −)" aria-label="Zoom out">−</button>
-      <button class="iconbtn zval" id="zFit" title="Fit whole board (Ctrl 0)">100%</button>
-      <button class="iconbtn" id="zIn" title="Zoom in (Ctrl +)" aria-label="Zoom in">+</button>
-    </div>
-    <span class="vdiv" aria-hidden="true"></span>
-    <div class="view-pills" id="viewPills" role="group" aria-label="Canvas overlays">
-      <label class="vpill"><input type="checkbox" id="tGrid" checked><span>Grid</span></label>
-      <label class="vpill"><input type="checkbox" id="tZones"><span>Zones</span></label>
-      <label class="vpill"><input type="checkbox" id="tTrim" checked><span>Trim &amp; punch</span></label>
-    </div>
-  </div>
-
   <div class="top-right">
     <button class="ghost small" id="btnVersions" title="Saved versions of your board in this browser">Versions</button>
     <button class="ghost small" id="btnOpen" title="Open a saved project file">Open</button>
@@ -209,14 +190,35 @@
 
   <!-- CENTRE: distraction-free canvas -->
   <main class="canvas-area">
+    <div class="canvas-bar-left" aria-label="History and zoom">
+      <div class="float-group">
+        <button type="button" class="fbtn" id="btnUndo" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button>
+        <button type="button" class="fbtn" id="btnRedo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo">↷</button>
+      </div>
+      <div class="float-group" role="group" aria-label="Board zoom">
+        <button type="button" class="fbtn" id="zOut" title="Zoom out (Ctrl −)" aria-label="Zoom out">−</button>
+        <button type="button" class="fbtn zval" id="zFit" title="Fit whole board (Ctrl 0)">100%</button>
+        <button type="button" class="fbtn" id="zIn" title="Zoom in (Ctrl +)" aria-label="Zoom in">+</button>
+      </div>
+    </div>
+
     <div class="preview-banner" id="previewBanner" hidden>
       <span><b>Print preview</b> · 15 × 30 in trimmed</span>
       <button type="button" class="xs" id="btnExitPreview">Exit (Esc)</button>
     </div>
-    <button type="button" class="preview-btn canvas-preview-btn" id="btnPreview" aria-pressed="false" title="Clean print preview without overlays or bleed (P)">
-      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.2 10s3-5.2 7.8-5.2S17.8 10 17.8 10s-3 5.2-7.8 5.2S2.2 10 2.2 10z"/><circle cx="10" cy="10" r="2.4"/></svg>
-      <span>Preview</span>
-    </button>
+
+    <div class="canvas-bar-right" aria-label="Overlays and preview">
+      <div class="float-group view-pills" id="viewPills" role="group" aria-label="Canvas overlays">
+        <label class="ftoggle" title="Toggle grid &amp; block numbers"><input type="checkbox" id="tGrid" checked><span>Grid</span></label>
+        <label class="ftoggle" title="Toggle marked template zones"><input type="checkbox" id="tZones"><span>Zones</span></label>
+        <label class="ftoggle" title="Toggle trim line &amp; punch holes"><input type="checkbox" id="tTrim" checked><span>Trim</span></label>
+      </div>
+      <button type="button" class="preview-btn" id="btnPreview" aria-pressed="false" title="Clean print preview without overlays or bleed (P)">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.2 10s3-5.2 7.8-5.2S17.8 10 17.8 10s-3 5.2-7.8 5.2S2.2 10 2.2 10z"/><circle cx="10" cy="10" r="2.4"/></svg>
+        <span>Preview</span>
+      </button>
+    </div>
+
     <div class="stage" id="stage">
       <div class="boardWrap" id="boardWrap"><svg id="board" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"></svg></div>
     </div>
