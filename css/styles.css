@@ -657,7 +657,8 @@ details.guide ul{margin:6px 0 0;padding-left:16px}
   -webkit-user-select:none;
 }
 .preview-banner{
-  position:absolute;top:14px;left:50%;transform:translateX(-50%);z-index:12;
+  /* --view-off is the board's shift onto the window centre (set in fitBase), so this lines up with the board and toast */
+  position:absolute;top:14px;left:calc(50% + var(--view-off, 0px));transform:translateX(-50%);z-index:12;
   display:flex;align-items:center;gap:10px;
   padding:5px 8px 5px 12px;
   background:var(--ink);color:var(--paper);border:1px solid var(--ink);

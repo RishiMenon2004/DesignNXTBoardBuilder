@@ -653,6 +653,7 @@ function fitBase() {
   // line up with the middle of the browser window, but never so far that the fitted board slides under a sidebar
   const sr = stage.getBoundingClientRect(), room = Math.max(0, (aw - baseW) / 2);
   viewOffX = clamp(window.innerWidth / 2 - (sr.left + sr.width / 2), -room, room);
+  document.documentElement.style.setProperty('--view-off', viewOffX + 'px');
 }
 function clampPan() {
   const bw = baseW * zoom, bh = baseH * zoom, sw = stage.clientWidth, sh = stage.clientHeight;
