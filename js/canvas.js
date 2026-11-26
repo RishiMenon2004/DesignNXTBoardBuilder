@@ -375,6 +375,11 @@ function ensureGizmo() {
   layer.appendChild(g);
   const mv = g.querySelector('#gMove'), zIn = g.querySelector('#gZoom'), rst = g.querySelector('#gReset');
   let gDrag = null;
+  mv.addEventListener('contextmenu', e => {
+    if (view.preview || !sel || sel.kind !== 'block') return;
+    const b = blockById(sel.id);
+    if (b && b.type === 'image') { e.preventDefault(); openQuickImgPop(b.id, e.clientX, e.clientY); }
+  });
   mv.addEventListener('pointerdown', e => {
     if (e.button !== 0 || view.preview) return;
     const t = gizmoTarget(); if (!t) return;
@@ -882,6 +887,20 @@ function onBoardDoublePress(e) {
 }
 svg.addEventListener('pointerup', e => { if (drag) { drag.lastUp = toPt(e); drag.upX = e.clientX; drag.upY = e.clientY; } endDrag(); });
 svg.addEventListener('pointercancel', endDrag);
+svg.addEventListener('contextmenu', e => {
+  if (view.preview) return;
+  const p = toPt(e);
+  if (inSticker(p)) return;
+  const b = blockAtPt(p);
+  if (b && b.type === 'image') {
+    e.preventDefault();
+    clearTimeout(popTimer);
+    closeInlineEdit();
+    sel = {kind: 'block', id: b.id};
+    openRightTab('design'); render(); renderInspector(); renderLibrary();
+    openQuickImgPop(b.id, e.clientX, e.clientY);
+  }
+});
 function removeProfilePhoto() {
   if (!S.profile.photo) return;
   S.profile.photo = null; commit();
