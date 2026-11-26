@@ -732,7 +732,6 @@ function endDrag() {
       const b = newBlock(r.c0, r.c1, r.b0, r.b1);
       S.blocks.push(b); sortBlocks(); sel = {kind: 'block', id: b.id};
       if (coversPunch(b)) toast('Note: a punch hole will go through this block’s top corner. That’s allowed, just keep important content away from the dot.', 4000);
-      autofill(true);
       if (S.blocks.length > MAX_BLOCKS) toast(`That's ${S.blocks.length} blocks. The template allows ${MAX_BLOCKS} at most.`);
       commit();
     } else { toast('Blocks can’t overlap the profile or other blocks.'); render(); }
