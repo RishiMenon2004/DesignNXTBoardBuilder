@@ -348,15 +348,20 @@ details.guide ul{margin:6px 0 0;padding-left:16px}
 .seg2 button{flex:1;border:0;background:transparent;padding:6px 4px;font-size:11px;text-transform:uppercase;letter-spacing:.04em}
 .seg2 button:hover{background:var(--surface2)}
 .seg2 button.on{background:var(--ink);color:var(--paper)}
-.stickers{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.stickers{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
 .stickers button{
-  background:var(--paper);border:1px solid var(--line2);
-  padding:6px 3px 5px;display:flex;flex-direction:column;align-items:center;gap:3px;
-  font-size:10px;font-weight:700;letter-spacing:.05em;
+  background:transparent;border:0;box-shadow:none;
+  padding:4px 2px;display:flex;flex-direction:column;align-items:center;gap:4px;
+  font-size:10px;font-weight:700;letter-spacing:.05em;color:var(--muted);
+  transition:transform .12s,color .12s,opacity .12s;
 }
-.stickers button svg{width:100%;max-width:50px;aspect-ratio:1;display:block}
-.stickers button:hover{border-color:var(--ink);background:var(--surface)}
-.stickers button.on{border-color:var(--ink);background:var(--surface);box-shadow:inset 0 0 0 1px var(--ink)}
+.stickers button svg{width:100%;max-width:56px;aspect-ratio:1;display:block;overflow:visible;opacity:.75;transition:opacity .12s,transform .12s}
+.stickers button:hover{background:transparent;border:0;color:var(--ink)}
+.stickers button:hover svg{opacity:1;transform:scale(1.06)}
+.stickers button.on{background:transparent;border:0;box-shadow:none;color:var(--ink)}
+.stickers button.on svg{opacity:1;transform:scale(1.06)}
+.stickers button.on svg path{stroke:var(--ink);stroke-width:6}
+.stickers button.on span{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:2px}
 #mSticker.bad,#imSticker.bad{color:var(--err)}
 
 /* ---------- Layouts gallery inside left tab ---------- */
