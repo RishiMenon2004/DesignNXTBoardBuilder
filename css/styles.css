@@ -750,12 +750,18 @@ body.preview-mode .help-anchor{display:none}
   padding:7px 8px 7px 11px;
   background:var(--surface);border-bottom:1px solid var(--line);
 }
-.help-group{padding:10px 11px}
-.help-list{margin:0;display:flex;flex-direction:column;gap:6px}
-.help-list>div{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px}
+.help-group{padding:9px 11px}
+.help-list{margin:0;display:flex;flex-direction:column;gap:4.5px}
+.help-list>div{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px}
+.help-list>div.help-sec{
+  display:block;
+  font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;
+  color:var(--muted);
+  padding-top:6px;margin-top:3px;border-top:1px solid var(--line);
+}
+.help-list>div.help-sec:first-child{padding-top:0;margin-top:0;border-top:0}
 .help-list dt{color:var(--ink2);font-weight:500}
-.help-list dd{margin:0;color:var(--ink);font-weight:700;text-align:right;font-size:11.5px;display:flex;align-items:center;gap:3px}
-.help-sep{border-top:1px solid var(--line);margin:2px 0}
+.help-list dd{margin:0;color:var(--ink);font-weight:700;text-align:right;font-size:11px;display:flex;align-items:center;gap:3px}
 
 /* ---------- Board SVG styles ---------- */
 #board text{font-family:'EIL Sans',sans-serif;font-kerning:none;font-feature-settings:"kern" 0;font-variant-ligatures:none;text-rendering:geometricPrecision}
