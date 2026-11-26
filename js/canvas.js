@@ -573,8 +573,8 @@ function endDrag() {
   } else if (d.mode === 'move') {
     svg.style.cursor = '';
     const b = blockById(d.id);
-    if (!d.moved && b && d.wasSelected && b.type === 'image' && d.upX != null) {
-      // second click on a selected block: open the image pop-up (a quick double-click replaces it with the file picker)
+    if (!d.moved && b && b.type === 'image' && (d.wasSelected || !IMGS.get(b.img)) && d.upX != null) {
+      // clicking an empty block, or a selected one, opens the image pop-up (a quick double-click swaps it for the file picker)
       render(); openQuickImgPop(b.id, d.upX, d.upY); return;
     }
     if (!d.moved || !b || (b.c0 === d.orig.c0 && b.b0 === d.orig.b0)) { render(); return; }

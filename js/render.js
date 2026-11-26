@@ -68,8 +68,7 @@ function render() {
     } else {
       const ir = blockRect(b);
       out.push(R(r, '#f7f6f3'), R({x: ir.x + 10, y: ir.y + 10, w: ir.w - 20, h: ir.h - 20}, 'none', 'stroke="#c9c4ba" stroke-width="2" stroke-dasharray="10 6"'));
-      const isSel = sel && sel.kind === 'block' && sel.id === b.id;
-      out.push(sizeLabel(ir, r, isSel ? 'CLICK TO ADD IMAGE' : 'DOUBLE-CLICK TO UPLOAD'));
+      out.push(sizeLabel(ir, r, 'CLICK TO ADD IMAGE'));
     }
   });
 
