@@ -2,6 +2,7 @@
 /* ============================== board interaction ============================== */
 function toPt(e) { const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; const m = svg.getScreenCTM().inverse(); const r = pt.matrixTransform(m); return {x: r.x, y: r.y}; }
 const blockAtPt = p => S.blocks.find(b => inR(p, blockRect(b)));
+const gridCellAt = p => ({c: clamp(Math.floor(p.x / CW), 0, NC - 1), b: bandAt(clamp(p.y, 0, H - 1))});
 function drawRectFrom(d) { return {c0: Math.min(d.a.c, d.z.c), c1: Math.max(d.a.c, d.z.c), b0: Math.min(d.a.b, d.z.b), b1: Math.max(d.a.b, d.z.b)}; }
 function panTarget() {
   if (!sel) return null;
@@ -474,7 +475,9 @@ svg.addEventListener('pointerdown', e => {
   if (b) {
     const changed = !(sel && sel.kind === 'block' && sel.id === b.id);
     sel = {kind: 'block', id: b.id}; gizmoHover = true;
-    if (!changed) { drag = {mode: 'pan', last: p, startX: e.clientX, startY: e.clientY, moved: false, blockId: b.id, start: p}; svg.setPointerCapture(e.pointerId); }
+    // dragging a block moves it around the grid (crop the image with the gizmo's centre handle instead)
+    drag = {mode: 'move', id: b.id, startX: e.clientX, startY: e.clientY, moved: false, from: gridCellAt(p), orig: {c0: b.c0, c1: b.c1, b0: b.b0, b1: b.b1}};
+    svg.setPointerCapture(e.pointerId);
     if (changed) { openRightTab('design'); render(); renderInspector(); renderLibrary(); }
     return;
   }
@@ -499,7 +502,7 @@ svg.addEventListener('pointermove', e => {
     else {
       const hb = blockAtPt(p);
       if (hb) {
-        svg.style.cursor = 'pointer'; updateGridHover(null);
+        svg.style.cursor = 'move'; updateGridHover(null);
         if (!hoverBox || hoverBox.kind !== 'block' || hoverBox.id !== hb.id) updateBoxHover({kind: 'block', id: hb.id});
       } else {
         updateBoxHover(null);
@@ -524,6 +527,18 @@ svg.addEventListener('pointermove', e => {
     }
     applyPanWithSnap(t, drag, p);
     render();
+  } else if (drag.mode === 'move') {
+    const b = blockById(drag.id); if (!b) return;
+    if (!drag.moved) {
+      if (Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) < 6) return;
+      drag.moved = true; svg.style.cursor = 'grabbing'; updateBoxHover(null);
+    }
+    const c = gridCellAt(p), o = drag.orig;
+    const dc = clamp(c.c - drag.from.c, -o.c0, NC - 1 - o.c1), db = clamp(c.b - drag.from.b, -o.b0, NB - 1 - o.b1);
+    const n = {c0: o.c0 + dc, c1: o.c1 + dc, b0: o.b0 + db, b1: o.b1 + db};
+    if (n.c0 === b.c0 && n.b0 === b.b0) return;
+    // band heights differ, so a block keeps its band count, not its height, when it changes rows
+    if (fitsFree(n, b.id)) { Object.assign(b, n); render(); renderInspector(); }
   } else if (drag.mode === 'resize') {
     const b = blockById(drag.id); if (!b) return;
     const n = {c0: b.c0, c1: b.c1, b0: b.b0, b1: b.b1};
@@ -551,6 +566,12 @@ function endDrag() {
       if (S.blocks.length > MAX_BLOCKS) toast(`That's ${S.blocks.length} blocks. The template allows ${MAX_BLOCKS} at most.`);
       commit();
     } else { toast('Blocks can’t overlap the profile or other blocks.'); render(); }
+  } else if (d.mode === 'move') {
+    svg.style.cursor = '';
+    const b = blockById(d.id);
+    if (!d.moved || !b || (b.c0 === d.orig.c0 && b.b0 === d.orig.b0)) { render(); return; }
+    sortBlocks(); commit();
+    if (coversPunch(b) && !coversPunch({...b, ...d.orig})) toast('Note: a punch hole will go through this block’s top corner. That’s allowed, just keep important content away from the dot.', 4000);
   } else {
     sortBlocks(); commit();
   }
