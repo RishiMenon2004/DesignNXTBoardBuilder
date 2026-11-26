@@ -191,26 +191,48 @@ async function setPhotoFile(f) {
     sel = {kind: 'photo'}; commit();
   } catch (err) { toast(err.message); }
 }
-let dropHover = null;
+let dropHover = null, stageFileDrag = false;
 const isImgFile = f => /^image\//.test(f.type) || /\.(heic|heif|tiff?|svg|avif|webp|bmp)$/i.test(f.name);
 const hasFiles = e => e.dataTransfer && [...e.dataTransfer.types].includes('Files');
+function setStageDropUI(active, target) {
+  const stEl = $('stage'), ov = $('stageDropOverlay');
+  stageFileDrag = !!active;
+  if (stEl) stEl.classList.toggle('file-drag', stageFileDrag && !target);
+  if (!ov) return;
+  if (!stageFileDrag) { ov.hidden = true; return; }
+  if (target && target.kind === 'photo') ov.textContent = 'Drop to set as Profile Photo';
+  else if (target && target.kind === 'block') {
+    const idx = S.blocks.findIndex(k => k.id === target.id) + 1;
+    ov.textContent = idx ? `Drop to place in Block ${idx}` : 'Drop to place in block';
+  } else {
+    ov.textContent = 'Drop to add to Project Images';
+  }
+  ov.hidden = false;
+}
 window.addEventListener('dragover', e => { if (hasFiles(e)) e.preventDefault(); });
-window.addEventListener('drop', e => { if (hasFiles(e)) e.preventDefault(); });
+window.addEventListener('drop', e => { if (hasFiles(e)) { e.preventDefault(); setStageDropUI(false, null); } });
 $('stage').addEventListener('dragover', e => {
   if (!hasFiles(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy';
   const p = toPt(e), b = blockAtPt(p);
   const t = b && b.type === 'image' ? {kind: 'block', id: b.id} : inR(p, PHOTO()) ? {kind: 'photo'} : null;
+  setStageDropUI(true, t);
   if (JSON.stringify(t) !== JSON.stringify(dropHover)) { dropHover = t; render(); }
 });
-$('stage').addEventListener('dragleave', e => { if (!$('stage').contains(e.relatedTarget) && dropHover) { dropHover = null; render(); } });
+$('stage').addEventListener('dragleave', e => {
+  if (!$('stage').contains(e.relatedTarget)) {
+    setStageDropUI(false, null);
+    if (dropHover) { dropHover = null; render(); }
+  }
+});
 $('stage').addEventListener('drop', async e => {
   if (!hasFiles(e)) return; e.preventDefault();
   const files = [...e.dataTransfer.files].filter(isImgFile), target = dropHover; dropHover = null;
+  setStageDropUI(false, null);
   if (!files.length) { render(); return toast('Drop an image file (JPG, PNG, HEIC, WEBP, SVG, TIFF…).'); }
   if (target && target.kind === 'photo') { await setPhotoFile(files[0]); files.shift(); }
   else if (target && target.kind === 'block') { await placeFileInBlock(files[0], target.id); files.shift(); }
   for (const f of files) { try { const o = await loadImage(f, f.name, 'project'); S.library.push(o.id); } catch (err) { toast(err.message); } }
-  if (files.length) { autofill(true); toast(`${files.length} more image${files.length > 1 ? 's' : ''} added to Project images.`); }
+  if (files.length) { autofill(true); toast(`${files.length}${target ? ' more' : ''} image${files.length > 1 ? 's' : ''} added to Project Images.`); }
   commit();
 });
 
