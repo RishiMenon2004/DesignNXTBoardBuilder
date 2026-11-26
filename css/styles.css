@@ -408,8 +408,10 @@ details.guide ul{margin:6px 0 0;padding-left:16px}
   flex:1;
   min-height:0;
   display:flex;
+  align-items:center;
+  justify-content:center;
   padding:56px 20px 20px;
-  overflow:auto;
+  overflow:hidden;
   position:relative;
   overscroll-behavior:contain;
 }

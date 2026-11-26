@@ -1265,32 +1265,55 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && sel) { sel = null; render(); renderInspector(); renderLibrary(); }
 });
 
-/* ============================== board zoom (canvas, not page) ============================== */
-const stage = $('stage');
-const ZMIN = 1, ZMAX = 8;
-let zoom = 1, baseW = 0, baseH = 0;
+/* ============================== board zoom & free pan (Figma-style) ============================== */
+const stage = $('stage'), boardWrap = $('boardWrap');
+const ZMIN = 0.5, ZMAX = 8, MIN_VIS = 80;
+let zoom = 1, baseW = 0, baseH = 0, panX = 0, panY = 0;
 function fitBase() {
   const cs = getComputedStyle(stage), padX = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight), padY = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
   const aw = Math.max(50, stage.clientWidth - padX), ah = Math.max(80, stage.clientHeight - padY);
   baseH = Math.min(ah, aw * PH / PW); baseW = baseH * PW / PH;
 }
-function applySize() { svg.style.width = (baseW * zoom) + 'px'; svg.style.height = (baseH * zoom) + 'px'; $('zFit').textContent = Math.round(zoom * 100) + '%'; positionInlineEdit(); updateImgGizmo(); }
+function clampPan() {
+  const bw = baseW * zoom, bh = baseH * zoom, sw = stage.clientWidth, sh = stage.clientHeight;
+  const maxX = Math.max(0, (sw + bw) / 2 - MIN_VIS);
+  const maxY = Math.max(0, (sh + bh) / 2 - MIN_VIS);
+  panX = clamp(panX, -maxX, maxX);
+  panY = clamp(panY, -maxY, maxY);
+}
+function applyPan() { clampPan(); boardWrap.style.transform = `translate(${panX}px, ${panY}px)`; }
+function applySize() {
+  svg.style.width = (baseW * zoom) + 'px';
+  svg.style.height = (baseH * zoom) + 'px';
+  $('zFit').textContent = Math.round(zoom * 100) + '%';
+  applyPan();
+  positionInlineEdit(); updateImgGizmo();
+}
 function setZoom(z, cx, cy) {                          // cx, cy = screen point to keep fixed (defaults to stage centre)
   z = clamp(z, ZMIN, ZMAX); if (Math.abs(z - zoom) < 1e-4) return;
   const sr = stage.getBoundingClientRect();
   if (cx == null) { cx = sr.left + sr.width / 2; cy = sr.top + sr.height / 2; }
   const r0 = svg.getBoundingClientRect(), fx = (cx - r0.left) / r0.width, fy = (cy - r0.top) / r0.height;
-  zoom = z; applySize();
+  zoom = z;
+  svg.style.width = (baseW * zoom) + 'px'; svg.style.height = (baseH * zoom) + 'px';
   const r1 = svg.getBoundingClientRect();
-  stage.scrollLeft += r1.left + fx * r1.width - cx; stage.scrollTop += r1.top + fy * r1.height - cy;
+  panX += cx - (r1.left + fx * r1.width);
+  panY += cy - (r1.top + fy * r1.height);
+  applySize();
   if (IMG_MODE === 'canvas') paintCanvases();
 }
+function resetView() { zoom = 1; panX = 0; panY = 0; applySize(); if (IMG_MODE === 'canvas') paintCanvases(); }
 const zoomBy = (f, cx, cy) => setZoom(zoom * f, cx, cy);
-$('zIn').onclick = () => zoomBy(1.25); $('zOut').onclick = () => zoomBy(1 / 1.25); $('zFit').onclick = () => setZoom(1);
+$('zIn').onclick = () => zoomBy(1.25); $('zOut').onclick = () => zoomBy(1 / 1.25); $('zFit').onclick = resetView;
 stage.addEventListener('wheel', e => {
-  if (!(e.ctrlKey || e.metaKey)) return;               // plain scroll = move around / crop-zoom on a selected image
   e.preventDefault();
-  zoomBy(Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.0025)), e.clientX, e.clientY);
+  if (e.ctrlKey || e.metaKey) {
+    zoomBy(Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.0025)), e.clientX, e.clientY);
+  } else {
+    const mult = e.deltaMode === 1 ? 24 : 1;
+    panX -= e.deltaX * mult; panY -= e.deltaY * mult;
+    applyPan();
+  }
 }, {passive: false});
 let gScale = 1;                                         // Safari trackpad pinch
 stage.addEventListener('gesturestart', e => { e.preventDefault(); gScale = 1; });
@@ -1301,10 +1324,10 @@ document.addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey) {
     if (e.key === '=' || e.key === '+') { e.preventDefault(); zoomBy(1.25); }
     else if (e.key === '-' || e.key === '_') { e.preventDefault(); zoomBy(1 / 1.25); }
-    else if (e.key === '0') { e.preventDefault(); setZoom(1); }
+    else if (e.key === '0') { e.preventDefault(); resetView(); }
   }
 });
-// Space + drag (or middle-mouse drag) pans the board
+// Space + drag (or middle-mouse drag) pans the board at any zoom
 let spaceDown = false, panDrag = null;
 let overStage = false;
 stage.addEventListener('pointerenter', () => { overStage = true; }); stage.addEventListener('pointerleave', () => { overStage = false; });
@@ -1319,10 +1342,10 @@ document.addEventListener('keyup', e => { if (e.code === 'Space' && spaceDown) {
 stage.addEventListener('pointerdown', e => {
   if (!(spaceDown || e.button === 1)) return;
   e.preventDefault(); e.stopPropagation();
-  panDrag = {x: e.clientX, y: e.clientY, sl: stage.scrollLeft, st: stage.scrollTop, id: e.pointerId};
+  panDrag = {x: e.clientX, y: e.clientY, px: panX, py: panY, id: e.pointerId};
   stage.setPointerCapture(e.pointerId); stage.classList.add('panning');
 }, true);
-stage.addEventListener('pointermove', e => { if (!panDrag) return; stage.scrollLeft = panDrag.sl - (e.clientX - panDrag.x); stage.scrollTop = panDrag.st - (e.clientY - panDrag.y); });
+stage.addEventListener('pointermove', e => { if (!panDrag) return; panX = panDrag.px + (e.clientX - panDrag.x); panY = panDrag.py + (e.clientY - panDrag.y); applyPan(); });
 const endPan = () => { if (panDrag) { panDrag = null; stage.classList.remove('panning'); } };
 stage.addEventListener('pointerup', endPan); stage.addEventListener('pointercancel', endPan);
 new ResizeObserver(() => { fitBase(); applySize(); }).observe(stage);
