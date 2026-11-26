@@ -98,6 +98,26 @@ function srgbCtx(cv, opts) {
   catch (e) { return cv.getContext('2d'); }
 }
 function b64u8(b) { const s = atob(b); const u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
+function hexToRgb(h) { const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(h || ''); return m ? [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)] : [17, 17, 17]; }
+function darkenHex(h, k = 0.52) { const [r, g, b] = hexToRgb(h); return '#' + [r, g, b].map(v => Math.round(v * k).toString(16).padStart(2, '0')).join(''); }
+function mixHex(h1, h2, t) {
+  const a = hexToRgb(h1), b = hexToRgb(h2);
+  return '#' + [0, 1, 2].map(i => Math.round(a[i] * (1 - t) + b[i] * t).toString(16).padStart(2, '0')).join('');
+}
+let lastThemeKey = '';
+function syncPageTheme() {
+  const panelHex = swRGB(S.profile.panel), bgHex = swRGB(S.bg), stKey = S.profile.sticker || '';
+  const key = panelHex + '|' + bgHex + '|' + stKey;
+  if (key === lastThemeKey) return;
+  lastThemeKey = key;
+  const root = document.documentElement.style;
+  root.setProperty('--highlight', panelHex);
+  root.setProperty('--accent', darkenHex(bgHex, 0.56));
+  root.setProperty('--accent-soft', mixHex('#ffffff', bgHex, 0.28));
+  root.setProperty('--canvas', mixHex('#ECEAE5', bgHex, 0.14));
+  root.setProperty('--surface', mixHex('#F4F3EF', panelHex, 0.08));
+  if (typeof refreshLayoutThumbs === 'function') refreshLayoutThumbs();
+}
 let toastT;
 function toast(msg, ms = 2800) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms); }
 const tick = () => new Promise(r => setTimeout(r, 16));
@@ -409,6 +429,7 @@ function render() {
   if (IMG_MODE === 'canvas') paintCanvases();
   if ($('btnClear')) $('btnClear').disabled = !S.blocks.length;
   if ($('btnClearLayout')) $('btnClearLayout').disabled = !S.blocks.length;
+  syncPageTheme();
   renderRules(ev);
 }
 // On-board image: <image> with a data:/blob: URL, or: where a preview blocks image URLs: a canvas in a foreignObject
@@ -1112,11 +1133,19 @@ fitBase(); applySize();
 /* ============================== presets & toolbar ============================== */
 function layoutThumb(L) {
   const sh = ['#9C9A92', '#B4B2A9', '#888780', '#C2C0B6', '#A3A198'];
-  let o = `<svg viewBox="-6 -6 1092 2172" aria-hidden="true"><rect x="0" y="0" width="1080" height="2160" fill="#EFEDE6"/>`;
-  L.blocks.forEach((b, k) => { const x = b[0] * CW, y = BY[b[2]], w = (b[1] - b[0] + 1) * CW, h = BY[b[3] + 1] - BY[b[2]]; o += `<rect x="${x + 8}" y="${y + 8}" width="${w - 16}" height="${h - 16}" fill="${b[4] === 'c' ? '#FCDD88' : sh[k % 5]}"/>`; });
+  const panelHex = swRGB(S.profile.panel), bgHex = swRGB(S.bg);
+  const stHex = STICKERS[S.profile.sticker] ? stRGB(STICKERS[S.profile.sticker]) : stRGB(STICKERS.VC);
+  let o = `<svg viewBox="-6 -6 1092 2172" aria-hidden="true"><rect x="0" y="0" width="1080" height="2160" fill="${bgHex}"/>`;
+  L.blocks.forEach((b, k) => { const x = b[0] * CW, y = BY[b[2]], w = (b[1] - b[0] + 1) * CW, h = BY[b[3] + 1] - BY[b[2]]; o += `<rect x="${x + 8}" y="${y + 8}" width="${w - 16}" height="${h - 16}" fill="${b[4] === 'c' ? panelHex : sh[k % 5]}"/>`; });
   const py = L.tall ? 0 : 180;
-  o += `<rect x="8" y="${py + 8}" width="344" height="${532 - py}" fill="#5F5E5A"/><rect x="8" y="548" width="344" height="704" fill="#FCDD88"/><rect x="28" y="562" width="326" height="36" fill="#fff"/><rect x="28" y="598" width="326" height="38" fill="#1B1B1A"/><circle cx="380" cy="510" r="80" fill="#A6D8C0"/></svg>`;
+  o += `<rect x="8" y="${py + 8}" width="344" height="${532 - py}" fill="#5F5E5A"/><rect x="8" y="548" width="344" height="704" fill="${panelHex}"/><rect x="28" y="562" width="326" height="36" fill="#fff"/><rect x="28" y="598" width="326" height="38" fill="#1B1B1A"/><circle cx="380" cy="510" r="80" fill="${stHex}"/></svg>`;
   return o;
+}
+function refreshLayoutThumbs() {
+  const g = $('galgrid');
+  if (g) g.querySelectorAll('.lay').forEach((btn, i) => { if (PRESETS[i]) btn.innerHTML = layoutThumb(PRESETS[i]) + `<span>${PRESETS[i].name}</span>`; });
+  const ob = $('obLayouts');
+  if (ob) ob.querySelectorAll('.lay').forEach((btn, i) => { if (PRESETS[i]) btn.innerHTML = layoutThumb(PRESETS[i]) + `<span>${PRESETS[i].name}</span>`; });
 }
 (function buildGallery() {
   const g = $('galgrid');
