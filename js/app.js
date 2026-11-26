@@ -381,12 +381,16 @@ function render() {
   out.push(R(bleedRect(PANEL_R), swRGB(p.panel)));
   out.push(R(TY.bar, '#fff'), R(TY.rule, BLK_RGB), R(TY.look, BLK_RGB));
   const nm = nameText();
-  out.push(`<text x="${TY.nameX}" y="${TY.nameY}" font-size="${TY.nameSize}" font-weight="700" fill="${nm ? INK_RGB : '#b5b0a8'}">${esc(nm || 'YOUR NAME')}</text>`);
+  if (!(inlineEd && inlineEd.kind === 'name')) {
+    out.push(`<text x="${TY.nameX}" y="${TY.nameY}" font-size="${TY.nameSize}" font-weight="700" fill="${nm ? INK_RGB : '#b5b0a8'}">${esc(nm || 'YOUR NAME')}</text>`);
+  }
   out.push(`<text x="${TY.lookX}" y="${TY.lookY}" font-size="${TY.lookSize}" font-weight="700" fill="#fff">LOOKING FOR</text>`);
   out.push(`<text x="${TY.valX}" y="${TY.lookY}" font-size="${TY.lookSize}" font-weight="700" fill="#fff">${esc(lookText())}</text>`);
   const hasBody = !!(p.bio.trim() || cleanWeb(p.web));
   const body = hasBody ? layoutBody(p.bio, p.web) : layoutBody('Short descriptive text about your expertise, interests, projects in general and internship experience.\nClick here to type directly on the board.', 'yourwebsite.com');
-  body.lines.forEach(l => out.push(`<text x="${TY.bodyX}" y="${l.y}" font-size="${TY.bodySize}" fill="${INK_RGB}"${hasBody ? '' : ' fill-opacity=".55"'}>${esc(l.t)}</text>`));
+  if (!(inlineEd && inlineEd.kind === 'bio')) {
+    body.lines.forEach(l => out.push(`<text x="${TY.bodyX}" y="${l.y}" font-size="${TY.bodySize}" fill="${INK_RGB}"${hasBody ? '' : ' fill-opacity=".55"'}>${esc(l.t)}</text>`));
+  }
 
   // QR
   out.push(R({x: TY.qr.x, y: TY.qr.y, w: TY.qr.s, h: TY.qr.s}, '#fff'));
@@ -1021,14 +1025,13 @@ function positionInlineEdit() {
   } else if (kind === 'bio') {
     const topY = TY.bodyY - TY.bodySize * 0.95;
     const h = TY.bodyMaxBase - topY + TY.lead * 0.5;
-    el.style.left = ((TY.bodyX - 4 + BL) * scale) + 'px';
+    el.style.left = ((TY.bodyX + BL) * scale) + 'px';
     el.style.top = ((topY + BL) * scale) + 'px';
-    el.style.width = ((TY.bodyW + 8) * scale) + 'px';
+    el.style.width = (TY.bodyW * scale) + 'px';
     el.style.height = (h * scale) + 'px';
-    el.style.padding = `${(2 * scale)}px ${(4 * scale)}px`;
+    el.style.padding = '0';
     el.style.fontSize = (TY.bodySize * scale) + 'px';
     el.style.lineHeight = (TY.lead * scale) + 'px';
-    el.style.background = swRGB(S.profile.panel);
   }
 }
 function startInlineEdit(kind) {
@@ -1042,6 +1045,7 @@ function startInlineEdit(kind) {
   layer.appendChild(el);
   inlineEd = {kind, el};
   positionInlineEdit();
+  render();
   el.addEventListener('input', () => applyFieldInput(kind === 'name' ? 'fName' : 'fBio', el));
   el.addEventListener('keydown', e => {
     if (e.key === 'Escape' || (kind === 'name' && e.key === 'Enter')) { e.preventDefault(); el.blur(); }

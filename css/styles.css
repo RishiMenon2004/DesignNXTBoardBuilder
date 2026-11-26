@@ -421,12 +421,13 @@ details.guide ul{margin:6px 0 0;padding-left:16px}
 .inlineLayer{position:absolute;inset:0;pointer-events:none;z-index:4}
 .inline-ed{
   position:absolute;pointer-events:auto;
-  margin:0;border:2px solid var(--accent);outline:none;
+  margin:0;border:0!important;outline:none!important;box-shadow:none!important;
+  background:transparent!important;
   font-family:'EIL Sans',sans-serif;font-kerning:none;font-feature-settings:"kern" 0;
   color:#262422;resize:none;overflow:hidden;
-  box-shadow:0 0 0 2px #ffffffaa;
+  caret-color:#111111;
 }
-.inline-ed.name{font-weight:700;text-transform:uppercase;background:#fff;padding:0}
+.inline-ed.name{font-weight:700;text-transform:uppercase;padding:0}
 .inline-ed.bio{font-weight:400;padding:0;white-space:pre-wrap}
 .inline-ed::placeholder{color:rgba(17,17,17,.55);opacity:1}
 
