@@ -498,6 +498,13 @@ details.guide ul{margin:6px 0 0;padding-left:16px}
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.55);
   z-index:11;
 }
+.box-hover-ring.is-sticker{
+  border:0;
+  box-shadow:none;
+}
+.box-hover-ring .bhr-svg{
+  position:absolute;inset:0;width:100%;height:100%;overflow:visible;display:block;
+}
 .box-hover-ring[hidden]{display:none}
 .box-hover-ring span{
   position:absolute;
@@ -511,6 +518,11 @@ details.guide ul{margin:6px 0 0;padding-left:16px}
   line-height:1;
   padding:3px 6px;
   white-space:nowrap;
+}
+.box-hover-ring.is-sticker span{
+  left:50%;
+  top:-18px;
+  transform:translateX(-50%);
 }
 .quick-img-pop{
   position:fixed;

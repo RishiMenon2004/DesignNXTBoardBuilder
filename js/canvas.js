@@ -1,0 +1,612 @@
+'use strict';
+/* ============================== board interaction ============================== */
+function toPt(e) { const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; const m = svg.getScreenCTM().inverse(); const r = pt.matrixTransform(m); return {x: r.x, y: r.y}; }
+const blockAtPt = p => S.blocks.find(b => inR(p, blockRect(b)));
+function drawRectFrom(d) { return {c0: Math.min(d.a.c, d.z.c), c1: Math.max(d.a.c, d.z.c), b0: Math.min(d.a.b, d.z.b), b1: Math.max(d.a.b, d.z.b)}; }
+function panTarget() {
+  if (!sel) return null;
+  if (sel.kind === 'photo') { const im = S.profile.photo && IMGS.get(S.profile.photo.img); return im ? {obj: S.profile.photo, im, r: bleedRect(PHOTO())} : null; }
+  const b = blockById(sel.id); if (!b || b.type !== 'image') return null;
+  const im = IMGS.get(b.img); return im ? {obj: b, im, r: bleedRect(blockRect(b))} : null;
+}
+
+function inSticker(p) { return Math.hypot(p.x - STICKER.cx, p.y - STICKER.cy) <= STICKER.d / 2; }
+function panelFocusAt(p) {
+  if (inR(p, TY.bar)) return 'name';
+  if (inR(p, TY.look)) return 'looking';
+  if (p.y >= TY.qr.y - 10) return 'qr';
+  return 'bio';
+}
+
+/* ============================== inline canvas text editing ============================== */
+let inlineEd = null;   // {kind: 'name' | 'bio', el}
+function closeInlineEdit() {
+  if (!inlineEd) return;
+  const cur = inlineEd; inlineEd = null;
+  if (cur.el && cur.el.parentNode) cur.el.remove();
+  render();
+}
+function positionInlineEdit() {
+  if (!inlineEd) return;
+  const scale = svg.clientWidth / PW;
+  const {kind, el} = inlineEd;
+  if (kind === 'name') {
+    const asc = fkBold.ascent / fkBold.unitsPerEm, desc = -fkBold.descent / fkBold.unitsPerEm;
+    const h = TY.nameSize * (asc + desc);
+    const topY = TY.nameY - TY.nameSize * asc;
+    el.style.left = ((TY.nameX + BL) * scale) + 'px';
+    el.style.top = ((topY + BL) * scale) + 'px';
+    el.style.width = ((TY.bar.x + TY.bar.w - TY.nameX) * scale) + 'px';
+    el.style.height = (h * scale) + 'px';
+    el.style.padding = '0';
+    el.style.fontSize = (TY.nameSize * scale) + 'px';
+    el.style.lineHeight = (h * scale) + 'px';
+  } else if (kind === 'bio') {
+    const asc = fkBook.ascent / fkBook.unitsPerEm, desc = -fkBook.descent / fkBook.unitsPerEm;
+    const halfLead = (TY.lead - TY.bodySize * (asc + desc)) / 2;
+    const topY = TY.bodyY - TY.bodySize * asc - halfLead;
+    const linePx = TY.lead * scale;
+    const maxH = (TY.bodyMaxBase - topY + TY.lead * 0.6) * scale;
+    el.style.left = ((TY.bodyX + BL) * scale) + 'px';
+    el.style.top = ((topY + BL) * scale) + 'px';
+    el.style.width = (TY.bodyW * scale) + 'px';
+    el.style.padding = '0';
+    el.style.fontSize = (TY.bodySize * scale) + 'px';
+    el.style.lineHeight = linePx + 'px';
+    el.style.height = linePx + 'px';
+    const sh = Math.min(maxH, Math.max(linePx, el.scrollHeight));
+    el.style.height = sh + 'px';
+    const nLines = Math.max(1, Math.round(sh / linePx));
+    inlineEd.lastBioY = TY.bodyY + (nLines - 1) * TY.lead;
+  }
+}
+function startInlineEdit(kind) {
+  closeInlineEdit();
+  const layer = $('inlineLayer'); if (!layer) return;
+  const el = document.createElement(kind === 'name' ? 'input' : 'textarea');
+  if (kind === 'name') el.type = 'text';
+  else el.rows = 1;
+  el.className = 'inline-ed ' + kind;
+  el.value = kind === 'name' ? S.profile.name : S.profile.bio;
+  el.placeholder = kind === 'name' ? 'YOUR NAME' : 'Type about yourself…';
+  layer.appendChild(el);
+  inlineEd = {kind, el};
+  positionInlineEdit();
+  render();
+  el.addEventListener('input', () => {
+    applyFieldInput(kind === 'name' ? 'fName' : 'fBio', el);
+    if (kind === 'bio') { positionInlineEdit(); renderPanelText(); }
+  });
+  el.addEventListener('keydown', e => {
+    if (e.key === 'Escape' || (kind === 'name' && e.key === 'Enter')) { e.preventDefault(); el.blur(); }
+  });
+  el.addEventListener('blur', () => closeInlineEdit());
+  setTimeout(() => { el.focus(); const len = el.value.length; try { el.setSelectionRange(len, len); } catch (e) {} }, 0);
+}
+
+const SNAP_PT = 10;
+function applyPanWithSnap(t, st, p) {
+  const pl = place(t.im, t.br || t.r, t.obj.zoom, st.rawFx, st.rawFy);
+  const r = t.br || t.r;
+  const dx = p.x - st.last.x, dy = p.y - st.last.y; st.last = p;
+  if (r.w - pl.w < -0.01) {
+    st.rawFx = clamp(st.rawFx + dx / (r.w - pl.w), 0, 1);
+    t.obj.fx = Math.abs((st.rawFx - 0.5) * (pl.w - r.w)) < SNAP_PT ? 0.5 : st.rawFx;
+  }
+  if (r.h - pl.h < -0.01) {
+    st.rawFy = clamp(st.rawFy + dy / (r.h - pl.h), 0, 1);
+    t.obj.fy = Math.abs((st.rawFy - 0.5) * (pl.h - r.h)) < SNAP_PT ? 0.5 : st.rawFy;
+  }
+}
+
+/* ============================== Affinity-style selected image gizmo ============================== */
+let gizmoBusy = false, gizmoPanning = false, gizmoZooming = false, gizmoHover = false, gizmoEl = null;
+function gizmoTarget() {
+  if (!sel) return null;
+  if (sel.kind === 'photo') {
+    const im = S.profile.photo && IMGS.get(S.profile.photo.img);
+    return im ? {obj: S.profile.photo, im, r: PHOTO(), br: bleedRect(PHOTO())} : null;
+  }
+  if (sel.kind !== 'block') return null;
+  const b = blockById(sel.id); if (!b || b.type !== 'image') return null;
+  const im = IMGS.get(b.img); return im ? {obj: b, im, r: blockRect(b), br: bleedRect(blockRect(b))} : null;
+}
+function ensureGizmo() {
+  if (gizmoEl) return gizmoEl;
+  const layer = $('inlineLayer'); if (!layer) return null;
+  const g = document.createElement('div');
+  g.className = 'img-gizmo'; g.hidden = true;
+  g.innerHTML = `<button type="button" class="gizmo-move" id="gMove" title="Drag to reposition image inside frame">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter">
+        <path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>
+      </svg>
+    </button>
+    <div class="gizmo-zoombar" id="gZoomBar">
+      <input type="range" id="gZoom" min="1" max="4" step="0.01" value="1" aria-label="Zoom image">
+      <button type="button" class="gizmo-zval" id="gReset" title="Click to reset zoom &amp; crop">100%</button>
+    </div>`;
+  layer.appendChild(g);
+  const mv = g.querySelector('#gMove'), zIn = g.querySelector('#gZoom'), rst = g.querySelector('#gReset');
+  let gDrag = null;
+  mv.addEventListener('pointerdown', e => {
+    if (e.button !== 0 || view.preview) return;
+    const t = gizmoTarget(); if (!t) return;
+    e.preventDefault(); e.stopPropagation();
+    mv.classList.add('grabbing');
+    gDrag = {startX: e.clientX, startY: e.clientY, last: toPt(e), rawFx: t.obj.fx, rawFy: t.obj.fy, active: false, id: e.pointerId};
+    mv.setPointerCapture(e.pointerId);
+  });
+  mv.addEventListener('pointermove', e => {
+    if (!gDrag) return;
+    const t = gizmoTarget(); if (!t) return;
+    if (!gDrag.active) {
+      if (Math.hypot(e.clientX - gDrag.startX, e.clientY - gDrag.startY) < 6) return;
+      gDrag.active = true; gDrag.last = toPt(e); gizmoBusy = true; gizmoPanning = true;
+    }
+    applyPanWithSnap(t, gDrag, toPt(e));
+    render();
+  });
+  const endG = () => {
+    if (!gDrag) return;
+    const wasActive = gDrag.active;
+    gDrag = null; gizmoBusy = false; gizmoPanning = false; mv.classList.remove('grabbing');
+    if (wasActive) { render(); record(); persistSoon(); }
+  };
+  mv.addEventListener('pointerup', endG); mv.addEventListener('pointercancel', endG);
+
+  zIn.addEventListener('pointerdown', e => { e.stopPropagation(); gizmoBusy = true; gizmoZooming = true; render(); });
+  zIn.addEventListener('input', () => {
+    const t = gizmoTarget(); if (!t) return;
+    setImgZoom(t.obj, t.im, t.br, +zIn.value);
+    rst.textContent = Math.round(t.obj.zoom * 100) + '%';
+    const iz = $('iZoom'); if (iz) iz.value = t.obj.zoom;
+    render(); updatePpiBadge();
+  });
+  const endZ = () => { gizmoBusy = false; gizmoZooming = false; render(); renderInspector(); record(); persistSoon(); };
+  zIn.addEventListener('change', endZ);
+  zIn.addEventListener('pointerup', () => { if (gizmoBusy) { gizmoBusy = false; gizmoZooming = false; render(); } });
+
+  rst.addEventListener('click', e => {
+    e.stopPropagation();
+    const t = gizmoTarget(); if (!t) return;
+    t.obj.zoom = 1; t.obj.fx = .5; t.obj.fy = .5;
+    commit();
+  });
+  gizmoEl = g;
+  return g;
+}
+function hideImgGizmo() { gizmoBusy = false; gizmoHover = false; if (gizmoEl) gizmoEl.hidden = true; }
+function updateImgGizmo() {
+  const g = ensureGizmo(); if (!g) return;
+  if (view.preview || (drag && drag.mode !== 'pan') || inlineEd) { g.hidden = true; return; }
+  const t = gizmoTarget();
+  if (!t) { g.hidden = true; return; }
+  const scale = svg.clientWidth / PW;
+  g.style.left = ((t.r.x + BL) * scale) + 'px';
+  g.style.top = ((t.r.y + BL) * scale) + 'px';
+  g.style.width = (t.r.w * scale) + 'px';
+  g.style.height = (t.r.h * scale) + 'px';
+  const zIn = g.querySelector('#gZoom'), rst = g.querySelector('#gReset');
+  if (zIn && !gizmoBusy) zIn.value = t.obj.zoom;
+  if (rst) rst.textContent = Math.round(t.obj.zoom * 100) + '%';
+  g.querySelector('#gZoomBar').hidden = false;
+  const panning = gizmoPanning || !!(drag && drag.mode === 'pan' && drag.moved);
+  g.classList.toggle('panning', panning);
+  g.classList.toggle('idle', !gizmoHover || gizmoZooming);
+  g.hidden = false;
+}
+$('boardWrap').addEventListener('pointerleave', () => {
+  if (!gizmoBusy && gizmoHover) { gizmoHover = false; updateImgGizmo(); }
+});
+
+let hoverCell = null, hoverHintEl = null, hoverBox = null, hoverRingEl = null;
+function updateBoxHover(target) {
+  hoverBox = target || null;
+  if (!hoverRingEl) {
+    const layer = $('inlineLayer'); if (!layer) return;
+    hoverRingEl = document.createElement('div');
+    hoverRingEl.className = 'box-hover-ring';
+    hoverRingEl.hidden = true;
+    hoverRingEl.innerHTML = '<span></span>';
+    layer.appendChild(hoverRingEl);
+  }
+  if (!hoverBox || view.preview || drag || gizmoBusy || panDrag || spaceDown || inlineEd) {
+    hoverRingEl.hidden = true;
+    return;
+  }
+  if (sel && sel.kind === hoverBox.kind && (hoverBox.kind !== 'block' || sel.id === hoverBox.id)) {
+    hoverRingEl.hidden = true;
+    return;
+  }
+  const rect = svg.getBoundingClientRect();
+  if (!rect.width) { hoverRingEl.hidden = true; return; }
+  const sx = rect.width / PW, sy = rect.height / PH;
+  let r = null, label = '', isSticker = false;
+  if (hoverBox.kind === 'sticker') {
+    const pad = 4, d = STICKER.d + pad * 2;
+    r = {x: STICKER.cx - d / 2, y: STICKER.cy - d / 2, w: d, h: d};
+    label = 'Programme sticker';
+    isSticker = true;
+  } else if (hoverBox.kind === 'photo') { r = PHOTO(); label = 'Profile photo'; }
+  else if (hoverBox.kind === 'panel') { r = PANEL_R; label = 'Profile block'; }
+  else if (hoverBox.kind === 'block') {
+    const b = blockById(hoverBox.id);
+    if (b) { r = blockRect(b); label = `Block ${S.blocks.indexOf(b) + 1}`; }
+  }
+  if (!r) { hoverRingEl.hidden = true; return; }
+  hoverRingEl.classList.toggle('is-sticker', isSticker);
+  hoverRingEl.style.left = ((r.x + BL) * sx) + 'px';
+  hoverRingEl.style.top = ((r.y + BL) * sy) + 'px';
+  hoverRingEl.style.width = (r.w * sx) + 'px';
+  hoverRingEl.style.height = (r.h * sy) + 'px';
+  if (isSticker) {
+    const half = r.w / 2;
+    hoverRingEl.innerHTML = `<svg class="bhr-svg" viewBox="${-half} ${-half} ${r.w} ${r.h}" aria-hidden="true">` +
+      `<path d="${stickerPath(0, 0, r.w)}" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="4" vector-effect="non-scaling-stroke"/>` +
+      `<path d="${stickerPath(0, 0, r.w)}" fill="none" stroke="var(--accent)" stroke-width="2" vector-effect="non-scaling-stroke"/></svg><span>${label}</span>`;
+  } else {
+    hoverRingEl.innerHTML = `<span>${label}</span>`;
+  }
+  hoverRingEl.hidden = false;
+}
+function updateGridHover(cell) {
+  hoverCell = cell || null;
+  if (!hoverHintEl) {
+    const layer = $('inlineLayer'); if (!layer) return;
+    hoverHintEl = document.createElement('div');
+    hoverHintEl.className = 'grid-hover-hint';
+    hoverHintEl.hidden = true;
+    hoverHintEl.innerHTML = '<span class="gh-plus">+</span><span class="gh-tip"></span>';
+    layer.appendChild(hoverHintEl);
+  }
+  if (!hoverCell || view.preview || drag || gizmoBusy || panDrag || spaceDown || inlineEd) {
+    hoverHintEl.hidden = true;
+    return;
+  }
+  const rect = svg.getBoundingClientRect();
+  if (!rect.width) { hoverHintEl.hidden = true; return; }
+  const sx = rect.width / PW, sy = rect.height / PH;
+  const x = hoverCell.c * CW, y = BY[hoverCell.b], w = CW, h = BY[hoverCell.b + 1] - BY[hoverCell.b];
+  hoverHintEl.style.left = ((x + BL) * sx) + 'px';
+  hoverHintEl.style.top = ((y + BL) * sy) + 'px';
+  hoverHintEl.style.width = (w * sx) + 'px';
+  hoverHintEl.style.height = (h * sy) + 'px';
+  hoverHintEl.classList.toggle('top-row', hoverCell.b === 0);
+  hoverHintEl.querySelector('.gh-tip').textContent = sel ? 'Drag to add box' : 'Click or drag to add box';
+  hoverHintEl.hidden = false;
+}
+svg.addEventListener('pointerleave', () => { if (hoverCell) updateGridHover(null); if (hoverBox) updateBoxHover(null); });
+svg.addEventListener('pointerdown', e => {
+  if (e.button !== 0 || view.preview) return;
+  updateGridHover(null); updateBoxHover(null);
+  closeInlineEdit();
+  const p = toPt(e);
+  // resize handles
+  if (sel && sel.kind === 'block') {
+    const b = blockById(sel.id);
+    if (b) { const h = handlesOf(blockRect(b)).find(h => Math.abs(h.x - p.x) < 20 && Math.abs(h.y - p.y) < 20); if (h) { drag = {mode: 'resize', id: b.id, e: h.e}; svg.setPointerCapture(e.pointerId); return; } }
+  }
+  // programme sticker sits on top of photo / name bar / neighbouring block
+  if (inSticker(p)) {
+    sel = {kind: 'sticker'};
+    openRightTab('design'); render(); renderInspector(); renderLibrary();
+    return;
+  }
+  if (inR(p, PHOTO())) {
+    const changed = !(sel && sel.kind === 'photo');
+    sel = {kind: 'photo'}; gizmoHover = true;
+    if (!changed) { drag = {mode: 'pan', last: p, startX: e.clientX, startY: e.clientY, moved: false}; svg.setPointerCapture(e.pointerId); }
+    openRightTab('design'); render(); renderInspector(); renderLibrary();
+    return;
+  }
+  if (inR(p, PANEL_R)) {
+    const target = panelFocusAt(p);
+    sel = {kind: 'panel', focus: (target === 'qr' || target === 'looking') ? target : null};
+    openRightTab('design'); render(); renderInspector(); renderLibrary();
+    if (target === 'name' || target === 'bio') startInlineEdit(target);
+    return;
+  }
+  const b = blockAtPt(p);
+  if (b) {
+    const changed = !(sel && sel.kind === 'block' && sel.id === b.id);
+    sel = {kind: 'block', id: b.id}; gizmoHover = true;
+    if (!changed) { drag = {mode: 'pan', last: p, startX: e.clientX, startY: e.clientY, moved: false, blockId: b.id, start: p}; svg.setPointerCapture(e.pointerId); }
+    if (changed) { openRightTab('design'); render(); renderInspector(); renderLibrary(); }
+    return;
+  }
+  const c = cellAt(p);
+  if (c && !inProfile(c.c, c.b)) {
+    drag = {mode: 'draw', a: c, z: c, hadSel: !!sel, moved: false};
+    sel = null; svg.setPointerCapture(e.pointerId); render(); renderInspector(); renderLibrary();
+    return;
+  }
+  if (sel) { sel = null; render(); renderInspector(); renderLibrary(); }
+});
+svg.addEventListener('pointermove', e => {
+  if (!drag) {
+    if (view.preview) { svg.style.cursor = 'default'; updateGridHover(null); updateBoxHover(null); return; }
+    const p = toPt(e);
+    const gt = gizmoTarget();
+    const overSel = !!(gt && !inSticker(p) && inR(p, gt.r));
+    if (overSel !== gizmoHover && !gizmoBusy) { gizmoHover = overSel; updateImgGizmo(); }
+    if (inSticker(p)) { svg.style.cursor = 'pointer'; updateGridHover(null); if (!hoverBox || hoverBox.kind !== 'sticker') updateBoxHover({kind: 'sticker'}); }
+    else if (inR(p, PHOTO())) { svg.style.cursor = 'pointer'; updateGridHover(null); if (!hoverBox || hoverBox.kind !== 'photo') updateBoxHover({kind: 'photo'}); }
+    else if (inR(p, PANEL_R)) { const t = panelFocusAt(p); svg.style.cursor = (t === 'name' || t === 'bio') ? 'text' : 'pointer'; updateGridHover(null); if (!hoverBox || hoverBox.kind !== 'panel') updateBoxHover({kind: 'panel'}); }
+    else {
+      const hb = blockAtPt(p);
+      if (hb) {
+        svg.style.cursor = 'pointer'; updateGridHover(null);
+        if (!hoverBox || hoverBox.kind !== 'block' || hoverBox.id !== hb.id) updateBoxHover({kind: 'block', id: hb.id});
+      } else {
+        updateBoxHover(null);
+        const c = cellAt(p);
+        const empty = !!(c && !inProfile(c.c, c.b));
+        svg.style.cursor = empty ? 'crosshair' : 'default';
+        if (!empty) updateGridHover(null);
+        else if (!hoverCell || hoverCell.c !== c.c || hoverCell.b !== c.b) updateGridHover(c);
+      }
+    }
+    return;
+  }
+  const p = toPt(e);
+  if (drag.mode === 'draw') {
+    const c = {c: clamp(Math.floor(p.x / CW), 0, NC - 1), b: bandAt(clamp(p.y, 0, H - 1))};
+    if (c.c !== drag.z.c || c.b !== drag.z.b) { drag.z = c; drag.moved = true; render(); }
+  } else if (drag.mode === 'pan') {
+    const t = panTarget(); if (!t) return;
+    if (!drag.moved) {
+      if (Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) < 6) return;
+      drag.moved = true; drag.last = p; drag.rawFx = t.obj.fx; drag.rawFy = t.obj.fy;
+    }
+    applyPanWithSnap(t, drag, p);
+    render();
+  } else if (drag.mode === 'resize') {
+    const b = blockById(drag.id); if (!b) return;
+    const n = {c0: b.c0, c1: b.c1, b0: b.b0, b1: b.b1};
+    const nearestBand = y => { let k = 0, d = 1e9; BY.forEach((v, i) => { if (Math.abs(v - y) < d) { d = Math.abs(v - y); k = i; } }); return k; };
+    if (drag.e === 'r') n.c1 = clamp(Math.round(p.x / CW) - 1, b.c0, NC - 1);
+    if (drag.e === 'l') n.c0 = clamp(Math.round(p.x / CW), 0, b.c1);
+    if (drag.e === 'b') n.b1 = clamp(nearestBand(p.y) - 1, b.b0, NB - 1);
+    if (drag.e === 't') n.b0 = clamp(nearestBand(p.y), 0, b.b1);
+    if ((n.c0 !== b.c0 || n.c1 !== b.c1 || n.b0 !== b.b0 || n.b1 !== b.b1) && fitsFree(n, b.id)) {
+      Object.assign(b, n);
+      render(); renderInspector();
+    }
+  }
+});
+function endDrag() {
+  if (!drag) return;
+  const d = drag; drag = null;
+  if (d.mode === 'draw') {
+    const r = drawRectFrom(d);
+    if (!d.moved && d.hadSel) { render(); return; }          // click on empty space just deselects
+    if (fitsFree(r)) {
+      const b = newBlock(r.c0, r.c1, r.b0, r.b1);
+      S.blocks.push(b); sortBlocks(); sel = {kind: 'block', id: b.id};
+      if (coversPunch(b)) toast('Note: a punch hole will go through this block’s top corner. That’s allowed, just keep important content away from the dot.', 4000);
+      autofill(true);
+      if (S.blocks.length > MAX_BLOCKS) toast(`That's ${S.blocks.length} blocks. The template allows ${MAX_BLOCKS} at most.`);
+      commit();
+    } else { toast('Blocks can’t overlap the profile or other blocks.'); render(); }
+  } else {
+    sortBlocks(); commit();
+  }
+}
+let quickPopEl = null, quickPopFor = null;
+function closeQuickImgPop() {
+  quickPopFor = null;
+  if (quickPopEl) quickPopEl.hidden = true;
+}
+function openQuickImgPop(blockId, cx, cy) {
+  const b = blockById(blockId); if (!b || b.type !== 'image') return;
+  if (!quickPopEl) {
+    quickPopEl = document.createElement('div');
+    quickPopEl.className = 'quick-img-pop';
+    quickPopEl.hidden = true;
+    document.body.appendChild(quickPopEl);
+  }
+  quickPopFor = blockId;
+  const idx = S.blocks.indexOf(b) + 1;
+  const proj = S.library.map(id => IMGS.get(id)).filter(Boolean);
+  quickPopEl.innerHTML = `<div class="quick-img-head"><b>Block ${idx} · Image</b><button type="button" id="qpClose" aria-label="Close">×</button></div>` +
+    `<div class="quick-img-body">${proj.length ? '<div class="quick-img-grid" id="qpGrid"></div>' : '<p class="hint" style="margin:0">No uploaded images yet.</p>'}</div>` +
+    `<div class="quick-img-actions"><button type="button" class="small primary" id="qpUpload">+ Upload new</button>${IMGS.get(b.img) ? '<button type="button" class="small ghost" id="qpRemove">Remove</button>' : ''}</div>`;
+  const grid = quickPopEl.querySelector('#qpGrid');
+  if (grid) {
+    proj.forEach(item => {
+      const used = S.blocks.filter(k => k.type === 'image' && k.img === item.id).map(k => S.blocks.indexOf(k) + 1);
+      const t = document.createElement('button');
+      t.type = 'button';
+      t.className = 'thumb' + (used.length ? ' used' : '') + (b.img === item.id ? ' cur' : '');
+      t.appendChild(thumbCanvas(item, 110));
+      const nm = document.createElement('span'); nm.className = 'thumb-name'; nm.textContent = item.name;
+      t.appendChild(nm);
+      if (used.length) t.dataset.used = used.join(',');
+      t.onclick = () => {
+        b.type = 'image'; b.img = item.id; b.zoom = 1; b.fx = .5; b.fy = .5;
+        commit();
+        openQuickImgPop(blockId, cx, cy);
+      };
+      grid.appendChild(t);
+    });
+  }
+  quickPopEl.querySelector('#qpClose').onclick = closeQuickImgPop;
+  quickPopEl.querySelector('#qpUpload').onclick = () => { closeQuickImgPop(); pickForBlock(blockId); };
+  const rm = quickPopEl.querySelector('#qpRemove');
+  if (rm) rm.onclick = () => { b.img = null; commit(); closeQuickImgPop(); };
+  quickPopEl.hidden = false;
+  const pw = quickPopEl.offsetWidth || 272, ph = quickPopEl.offsetHeight || 220;
+  const left = clamp(cx + 12, 12, window.innerWidth - pw - 12);
+  const top = clamp(cy - 24, 56, window.innerHeight - ph - 12);
+  quickPopEl.style.left = left + 'px';
+  quickPopEl.style.top = top + 'px';
+}
+document.addEventListener('pointerdown', e => {
+  if (quickPopEl && !quickPopEl.hidden && !quickPopEl.contains(e.target)) closeQuickImgPop();
+}, true);
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && quickPopEl && !quickPopEl.hidden) { e.preventDefault(); closeQuickImgPop(); }
+});
+svg.addEventListener('dblclick', e => {
+  if (view.preview) return;
+  const p = toPt(e);
+  if (inSticker(p)) return;
+  if (inR(p, PHOTO())) { $('photoInput').click(); return; }
+  const b = blockAtPt(p);
+  if (b && b.type === 'image') {
+    sel = {kind: 'block', id: b.id};
+    render(); renderInspector(); renderLibrary();
+    if (S.library.some(id => IMGS.has(id))) openQuickImgPop(b.id, e.clientX, e.clientY);
+    else pickForBlock(b.id);
+  }
+});
+svg.addEventListener('pointerup', e => { if (drag) drag.lastUp = toPt(e); endDrag(); });
+svg.addEventListener('pointercancel', endDrag);
+function deleteSelected() {
+  if (!sel || sel.kind !== 'block') return;
+  S.blocks = S.blocks.filter(b => b.id !== sel.id); sel = null; commit();
+}
+document.addEventListener('keydown', e => {
+  if (/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)) return;
+  if ((e.key === 'Delete' || e.key === 'Backspace') && sel && sel.kind === 'block') { e.preventDefault(); deleteSelected(); }
+  if (e.key === 'Escape' && sel) { sel = null; render(); renderInspector(); renderLibrary(); }
+});
+
+/* ============================== board zoom & free pan (Figma-style) ============================== */
+const stage = $('stage'), boardWrap = $('boardWrap');
+const ZMIN = 0.5, ZMAX = 8, MIN_VIS = 80;
+let zoom = 1, baseW = 0, baseH = 0, panX = 0, panY = 0;
+function fitBase() {
+  const cs = getComputedStyle(stage), padX = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight), padY = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+  const aw = Math.max(50, stage.clientWidth - padX), ah = Math.max(80, stage.clientHeight - padY);
+  baseH = Math.min(ah, aw * PH / PW); baseW = baseH * PW / PH;
+}
+function clampPan() {
+  const bw = baseW * zoom, bh = baseH * zoom, sw = stage.clientWidth, sh = stage.clientHeight;
+  const maxX = Math.max(0, (sw + bw) / 2 - MIN_VIS);
+  const maxY = Math.max(0, (sh + bh) / 2 - MIN_VIS);
+  panX = clamp(panX, -maxX, maxX);
+  panY = clamp(panY, -maxY, maxY);
+}
+function applyPan() { clampPan(); boardWrap.style.transform = `translate3d(${panX}px, ${panY}px, 0)`; }
+let panVelX = 0, panVelY = 0, panRaf = 0, panLastRaf = 0;
+function stopPanInertia() {
+  if (panRaf) { cancelAnimationFrame(panRaf); panRaf = 0; }
+  panVelX = 0; panVelY = 0;
+}
+function startPanInertia(vx, vy) {
+  stopPanInertia();
+  if (Math.hypot(vx, vy) < 0.08) return;
+  panVelX = vx; panVelY = vy;
+  panLastRaf = performance.now();
+  const step = now => {
+    const dt = Math.min(48, Math.max(1, now - panLastRaf));
+    panLastRaf = now;
+    const prevX = panX, prevY = panY;
+    panX += panVelX * dt;
+    panY += panVelY * dt;
+    applyPan();
+    if (panX === prevX) panVelX = 0;
+    if (panY === prevY) panVelY = 0;
+    const decay = Math.pow(0.91, dt / 16.67);
+    panVelX *= decay; panVelY *= decay;
+    if (Math.hypot(panVelX, panVelY) > 0.02) panRaf = requestAnimationFrame(step);
+    else { panRaf = 0; panVelX = 0; panVelY = 0; }
+  };
+  panRaf = requestAnimationFrame(step);
+}
+function applySize() {
+  svg.style.width = (baseW * zoom) + 'px';
+  svg.style.height = (baseH * zoom) + 'px';
+  $('zFit').textContent = Math.round(zoom * 100) + '%';
+  applyPan();
+  positionInlineEdit(); updateImgGizmo(); updateGridHover(hoverCell); updateBoxHover(hoverBox);
+}
+function setZoom(z, cx, cy) {                          // cx, cy = screen point to keep fixed (defaults to stage centre)
+  stopPanInertia();
+  z = clamp(z, ZMIN, ZMAX); if (Math.abs(z - zoom) < 1e-4) return;
+  const sr = stage.getBoundingClientRect();
+  if (cx == null) { cx = sr.left + sr.width / 2; cy = sr.top + sr.height / 2; }
+  const r0 = svg.getBoundingClientRect(), fx = (cx - r0.left) / r0.width, fy = (cy - r0.top) / r0.height;
+  zoom = z;
+  svg.style.width = (baseW * zoom) + 'px'; svg.style.height = (baseH * zoom) + 'px';
+  const r1 = svg.getBoundingClientRect();
+  panX += cx - (r1.left + fx * r1.width);
+  panY += cy - (r1.top + fy * r1.height);
+  applySize();
+  if (IMG_MODE === 'canvas') paintCanvases();
+}
+function resetView() { stopPanInertia(); zoom = 1; panX = 0; panY = 0; applySize(); if (IMG_MODE === 'canvas') paintCanvases(); }
+const zoomBy = (f, cx, cy) => setZoom(zoom * f, cx, cy);
+$('zIn').onclick = () => zoomBy(1.25); $('zOut').onclick = () => zoomBy(1 / 1.25); $('zFit').onclick = resetView;
+stage.addEventListener('wheel', e => {
+  e.preventDefault();
+  stopPanInertia();
+  if (e.ctrlKey || e.metaKey) {
+    zoomBy(Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.0025)), e.clientX, e.clientY);
+  } else {
+    const mult = e.deltaMode === 1 ? 24 : 1;
+    panX -= e.deltaX * mult; panY -= e.deltaY * mult;
+    applyPan();
+  }
+}, {passive: false});
+let gScale = 1;                                         // Safari trackpad pinch
+stage.addEventListener('gesturestart', e => { e.preventDefault(); gScale = 1; });
+stage.addEventListener('gesturechange', e => { e.preventDefault(); zoomBy(e.scale / gScale, e.clientX, e.clientY); gScale = e.scale; });
+stage.addEventListener('gestureend', e => e.preventDefault());
+document.addEventListener('keydown', e => {
+  if (/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)) return;
+  if (e.ctrlKey || e.metaKey) {
+    if (e.key === '=' || e.key === '+') { e.preventDefault(); zoomBy(1.25); }
+    else if (e.key === '-' || e.key === '_') { e.preventDefault(); zoomBy(1 / 1.25); }
+    else if (e.key === '0') { e.preventDefault(); resetView(); }
+  }
+});
+// Space + drag (or middle-mouse drag) pans the board at any zoom
+let spaceDown = false, panDrag = null;
+let overStage = false;
+stage.addEventListener('pointerenter', () => { overStage = true; }); stage.addEventListener('pointerleave', () => { overStage = false; });
+document.addEventListener('keydown', e => {
+  if (e.code !== 'Space' || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) return;
+  if (!overStage && !spaceDown) return;               // Space keeps its normal meaning elsewhere
+  e.preventDefault();
+  if (document.activeElement.tagName === 'BUTTON') document.activeElement.blur();   // don't "press" a focused button
+  if (!spaceDown) { spaceDown = true; stage.classList.add('panmode'); }
+});
+document.addEventListener('keyup', e => { if (e.code === 'Space' && spaceDown) { e.preventDefault(); spaceDown = false; stage.classList.remove('panmode'); } });
+stage.addEventListener('pointerdown', e => {
+  if (e.button === 0 && !spaceDown && e.target === stage) {
+    closeInlineEdit();
+    if (sel) { sel = null; render(); renderInspector(); renderLibrary(); }
+  }
+});
+stage.addEventListener('pointerdown', e => {
+  stopPanInertia();
+  if (!(spaceDown || e.button === 1)) return;
+  e.preventDefault(); e.stopPropagation();
+  const now = performance.now();
+  panDrag = {x: e.clientX, y: e.clientY, px: panX, py: panY, lx: e.clientX, ly: e.clientY, lt: now, vx: 0, vy: 0, id: e.pointerId};
+  stage.setPointerCapture(e.pointerId); stage.classList.add('panning');
+}, true);
+stage.addEventListener('pointermove', e => {
+  if (!panDrag) return;
+  const now = performance.now(), dt = now - panDrag.lt;
+  if (dt > 0) {
+    const ivx = (e.clientX - panDrag.lx) / dt, ivy = (e.clientY - panDrag.ly) / dt;
+    panDrag.vx = panDrag.vx * 0.6 + ivx * 0.4;
+    panDrag.vy = panDrag.vy * 0.6 + ivy * 0.4;
+    panDrag.lx = e.clientX; panDrag.ly = e.clientY; panDrag.lt = now;
+  }
+  panX = panDrag.px + (e.clientX - panDrag.x);
+  panY = panDrag.py + (e.clientY - panDrag.y);
+  applyPan();
+});
+const endPan = () => {
+  if (!panDrag) return;
+  const {vx, vy, lt} = panDrag;
+  panDrag = null; stage.classList.remove('panning');
+  if (performance.now() - lt < 60) startPanInertia(vx, vy);
+};
+stage.addEventListener('pointerup', endPan); stage.addEventListener('pointercancel', endPan);
+new ResizeObserver(() => { fitBase(); applySize(); }).observe(stage);
+fitBase(); applySize();

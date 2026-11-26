@@ -1,0 +1,330 @@
+'use strict';
+const {PDFDocument, PDFName, PDFString, cmyk, pushGraphicsState, popGraphicsState, concatTransformationMatrix, drawObject, rectangle, clip, endPath} = PDFLib;
+
+/* =====================================================================
+   TEMPLATE SPEC: measured from 202512_DesigNXTGrid.ai (all units = pt,
+   origin = top-left of TRIM, y grows downward)
+   ===================================================================== */
+const W = 1080, H = 2160;                 // 15 × 30 in trim
+const BL = 8.50394;                       // 3 mm bleed
+const PW = W + 2 * BL, PH = H + 2 * BL;   // 1097.01 × 2177.01 page
+const CW = 180, NC = 6;                   // 6 columns × 2.5 in
+const BAND_UNITS = [1, 2, 1, 2, 1, 2, 2, 1];  // 8 bands, 12 modules of 2.5 in
+const BY = [0]; BAND_UNITS.forEach(u => BY.push(BY[BY.length - 1] + u * 180));
+const NB = BAND_UNITS.length;
+// fixed profile column; the photo can optionally extend up into the top row (cols 1–2)
+const PROF = () => ({c0: 0, c1: 1, b0: S.profile.photoTall ? 0 : 1, b1: 4});
+const PHOTO = () => S.profile.photoTall ? {x: 0, y: 0, w: 360, h: 540} : {x: 0, y: 180, w: 360, h: 360};
+const PANEL_R = {x: 0, y: 540, w: 360, h: 720};
+const PUNCH_CELLS = [[0, 0], [5, 0]];                  // [col, band]
+const PUNCH_HOLES = [{x: 54.35, y: 58.70}, {x: 1025.24, y: 58.35}];
+const ZONES = [
+  {id: 'top',    label: 'Top row (cols 2–5)',          color: '#f0a43a', cells: [[1,0],[2,0],[3,0],[4,0]]},
+  {id: 'mid',    label: 'Column next to profile',      color: '#e5604f', cells: [[2,1],[2,2],[2,3],[2,4]]},
+  {id: 'right',  label: 'Right column',                color: '#3fae6a', cells: [[5,1],[5,2],[5,3],[5,4],[5,5],[5,6],[5,7]]},
+  {id: 'bottom', label: 'Bottom row (cols 1–5)',       color: '#4a8fd6', cells: [[0,7],[1,7],[2,7],[3,7],[4,7]]},
+];
+// EIL board palette: CMYK (0–1) goes into the PDF, hex is the on-screen preview
+const SWATCHES = [
+  {name: 'Lime',      city: 'Paris',     c: [.17, 0, .62, 0],  hex: '#E1E47F'},
+  {name: 'Sand',      city: 'Mumbai',    c: [0, .15, .55, 0],  hex: '#FCDD88'},
+  {name: 'Teal',      city: 'São Paulo', c: [.40, 0, .30, 0],  hex: '#ABDBC6'},
+  {name: 'Sky',       city: 'Marseille', c: [.42, .10, 0, 0],  hex: '#9DC6E5'},
+  {name: 'Salmon',    city: 'Kolkata',   c: [0, .55, .40, 0],  hex: '#F48D88'},
+  {name: 'Violet',    city: 'New Delhi', c: [.45, .43, 0, 0],  hex: '#9C91D0'},
+  {name: 'Tangerine', city: 'Shanghai',  c: [0, .40, .50, 0],  hex: '#F7AE83'},
+  {name: 'Rose',      city: 'Bengaluru', c: [.23, .48, 0, 0],  hex: '#CC99CC'},
+  {name: 'Aqua',      city: 'Dubai',     c: [.48, 0, .22, 0],  hex: '#73FCEA'},
+];
+const DEF_PANEL = 1, DEF_BG = 3;
+const INK = [.695, .672, .637, .738];   // text colour in template
+const BLK = [.75, .679, .671, .901];    // rule + LOOKING FOR bar
+const WHITE = [0, 0, 0, 0];
+const QR_SIZE = 113.386;                // 4 × 4 cm on print
+const TY = {
+  bar:  {x: 23.19, y: 560.86, w: 336.81, h: 37.5},
+  rule: {x: 23.19, y: 596.12, w: 336.81, h: 4.5},
+  look: {x: 23.19, y: 598.36, w: 336.81, h: 37.5},      // full-width black bar
+  nameX: 33.80, nameY: 588.71, nameSize: 20, nameMaxW: 288,   // name stops before the sticker (about 20–21 capitals)
+  lookX: 33.80, lookY: 623.71, lookSize: 14, valX: 154.87,
+  bodyX: 33.80, bodyY: 668.71, bodySize: 15, lead: 20, paraGap: 15, bodyW: 312,
+  qr: {x: 31.28, y: 1218.39 - QR_SIZE, s: QR_SIZE, pad: 3.75 * QR_SIZE / 82.5},  // grows up/right from the old bottom-left corner
+  scanX: 33.68, scanY: 1241.45, scanSize: 16,
+};
+TY.bodyMaxBase = TY.qr.y - 23.9;
+const LOOKING = {PLACEMENT: 'PLACEMENT', INTERNSHIP: '4 – 6 MONTH INTERNSHIP'};
+// Programme stickers: fixed colours (sampled from the supplied artwork), position A on the photo corner
+const STICKER = {cx: 380, cy: 510, d: 160};   // centred on the photo's right edge, so long names fit
+const STICKERS = {
+  VC:  {label: 'Visual Comm.',           hex: '#A6D8C0', c: [.43, 0, .28, 0],  lines: [['VISUAL', -.0457, -.0006], ['COMM.', .1248, 0]]},
+  DPD: {label: 'Digital Product Design', hex: '#A0C9EC', c: [.44, .10, 0, 0],  lines: [['DIGITAL', -.1329, .0037], ['PRODUCT', .0402, .0043], ['DESIGN', .2132, 0]]},
+  GAD: {label: 'Game Art Design',        hex: '#F0B986', c: [.05, .31, .50, 0], lines: [['GAME', -.1329, -.0216], ['ART', .0389, -.0006], ['DESIGN', .2132, -.0007]]},
+  PG:  {label: 'Post Graduate',          hex: '#EEC1CD', c: [.02, .32, .05, 0], lines: [['POST', -.0464, .0037], ['GRADUATE', .1267, 0]]},
+};
+const STICKER_FONT = 23.15 * STICKER.d / 160;
+function stickerPath(cx, cy, d, flipY) {   // 18-lobe scallop measured from the artwork
+  const R = d / 2, pts = [];
+  for (let i = 0; i < 360; i++) { const t = i / 360 * 2 * Math.PI, r = R * (0.9737 + 0.0306 * Math.cos(18 * t)); pts.push([cx + r * Math.cos(t), cy + (flipY ? -1 : 1) * r * Math.sin(t)]); }
+  return 'M' + pts.map(p => p[0].toFixed(2) + ' ' + p[1].toFixed(2)).join('L') + 'Z';
+}
+const RECRUITER_MSG = "Hi, I'm [Recruiters Name] from [Company Name]. Please share your DesigNXT portfolio link for us to review your work further.";
+const MIN_BLOCKS = 4, MAX_BLOCKS = 9;
+const PPI_WARN = 150, PPI_MAX = 600;   // images keep their original pixels; only sources above 600 ppi are reduced
+
+// Layout gallery: [c0, c1, b0, b1, 'c' = solid colour block]; columns 0–5, rows (bands) 0–7
+const PRESETS = [
+  {name: 'Blank',          blocks: []},
+  {name: 'Split Rows',     blocks: [[0,5,0,0],[2,5,1,2],[2,3,3,4],[4,5,3,4],[0,1,5,5],[2,3,5,5],[4,5,5,5],[0,3,6,7],[4,5,6,7]]},
+  {name: 'Banner Stack',   blocks: [[0,5,0,0],[2,3,1,1],[4,5,1,1],[2,5,2,2],[2,3,3,4],[4,5,3,4],[0,5,5,5],[0,2,6,7],[3,5,6,7]]},
+  {name: 'Gallery Strip',  blocks: [[0,5,0,0],[2,3,1,2],[4,5,1,2],[2,5,3,3],[2,3,4,5],[4,5,4,5],[0,1,5,6],[2,5,6,6],[0,5,7,7]]},
+  {name: 'Grid Four',      blocks: [[0,5,0,0],[2,5,1,1],[2,3,2,3],[4,5,2,3],[2,3,4,5],[4,5,4,5],[0,1,5,7],[2,5,6,7]]},
+  {name: 'Tall Portrait',  tall: true, blocks: [[2,5,0,1],[2,5,2,3],[2,5,4,5],[0,1,5,7],[2,5,6,7]]},
+  {name: 'Framed Mosaic',  blocks: [[0,5,0,0],[2,3,1,1],[4,5,1,1],[2,5,2,4],[0,1,5,5],[2,5,5,5],[0,3,6,6],[4,5,6,6],[0,5,7,7]]},
+  {name: 'Stacked Panels', blocks: [[0,1,0,0,'c'],[2,5,0,1],[2,5,2,3],[2,5,4,4],[0,5,5,5],[0,1,6,7],[2,5,6,7]]},
+  {name: 'Halves',         blocks: [[0,5,0,0],[2,5,1,1],[2,5,2,2],[2,5,3,4],[0,2,5,5],[3,5,5,5],[0,2,6,6],[3,5,6,6],[0,5,7,7]]},
+];
+
+/* ============================== helpers ============================== */
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const cmyk2rgb = c => { const [C,M,Y,K] = c; const f = v => Math.round(255 * (1 - v) * (1 - K)); return `rgb(${f(C)},${f(M)},${f(Y)})`; };
+const swRGB = i => { const s = SWATCHES[i] || SWATCHES[0]; return s.proofHex || s.hex; };
+const stRGB = st => st.proofHex || st.hex;
+const swC = i => (SWATCHES[i] || SWATCHES[0]).c;
+let INK_RGB = cmyk2rgb(INK), BLK_RGB = cmyk2rgb(BLK);
+function srgbCtx(cv, opts) {
+  try { return cv.getContext('2d', Object.assign({colorSpace: 'srgb'}, opts || {})) || cv.getContext('2d'); }
+  catch (e) { return cv.getContext('2d'); }
+}
+function b64u8(b) { const s = atob(b); const u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
+function hexToRgb(h) { const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(h || ''); return m ? [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)] : [17, 17, 17]; }
+function darkenHex(h, k = 0.52) { const [r, g, b] = hexToRgb(h); return '#' + [r, g, b].map(v => Math.round(v * k).toString(16).padStart(2, '0')).join(''); }
+function mixHex(h1, h2, t) {
+  const a = hexToRgb(h1), b = hexToRgb(h2);
+  return '#' + [0, 1, 2].map(i => Math.round(a[i] * (1 - t) + b[i] * t).toString(16).padStart(2, '0')).join('');
+}
+let lastThemeKey = '';
+function syncPageTheme() {
+  const panelHex = swRGB(S.profile.panel), bgHex = swRGB(S.bg), stKey = S.profile.sticker || '';
+  const key = panelHex + '|' + bgHex + '|' + stKey;
+  if (key === lastThemeKey) return;
+  lastThemeKey = key;
+  const root = document.documentElement.style;
+  root.setProperty('--highlight', panelHex);
+  root.setProperty('--accent', darkenHex(bgHex, 0.56));
+  root.setProperty('--accent-soft', mixHex('#ffffff', bgHex, 0.28));
+  root.setProperty('--canvas', mixHex('#ECEAE5', bgHex, 0.14));
+  root.setProperty('--surface', mixHex('#F4F3EF', panelHex, 0.08));
+  if (typeof refreshLayoutThumbs === 'function') refreshLayoutThumbs();
+}
+let toastT;
+function toast(msg, ms = 2800) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms); }
+const tick = () => new Promise(r => setTimeout(r, 16));
+
+/* ============================== fonts ============================== */
+const FONT_BOOK = b64u8(FONT_BOOK_B64), FONT_BOLD = b64u8(FONT_BOLD_B64);
+const fkBook = fontkit.create(FONT_BOOK), fkBold = fontkit.create(FONT_BOLD);
+const tw = (font, s, size) => s ? font.layout(s).advanceWidth / font.unitsPerEm * size : 0;
+TY.valX = TY.lookX + tw(fkBold, 'LOOKING FOR ', TY.lookSize);   // value follows on the same line, one space after the label
+try {
+  document.fonts.add(new FontFace('EIL Sans', FONT_BOOK.slice().buffer, {weight: '400'}));
+  document.fonts.add(new FontFace('EIL Sans', FONT_BOLD.slice().buffer, {weight: '700'}));
+  document.fonts.load('15px "EIL Sans"').then(() => document.fonts.load('bold 15px "EIL Sans"')).then(() => render());
+} catch (e) { console.warn(e); }
+
+/* ============================== state ============================== */
+const IMGS = new Map();   // id -> {id,name,url,w,h,blob,el,kind}
+let S = {
+  v: 3,
+  profile: {name: '', looking: 'PLACEMENT', sticker: null, bio: '', web: '', cc: '91', phone: '', panel: DEF_PANEL, photo: null, photoTall: false},
+  bg: DEF_BG, blocks: [], parked: [], library: [], nextId: 1, pdfMode: 'raw', colorMode: 'cmyk',
+};
+const imUrl = im => S.colorMode === 'rgb' ? (im.urlRgb || im.url) : (im.urlCmyk || im.url);
+const imPrev = im => S.colorMode === 'rgb' ? (im.prevRgb || im.prev) : (im.prevCmyk || im.prev);
+let sel = null;           // {kind:'block', id} | {kind:'photo'}
+let drag = null;
+const view = {grid: true, zones: false, trim: true};
+
+/* ============================== geometry ============================== */
+const blockRect = b => ({x: b.c0 * CW, y: BY[b.b0], w: (b.c1 - b.c0 + 1) * CW, h: BY[b.b1 + 1] - BY[b.b0]});
+function bleedRect(r) {
+  let {x, y, w, h} = r;
+  if (x <= 0) { w += BL + x; x = -BL; }
+  if (y <= 0) { h += BL + y; y = -BL; }
+  if (x + w >= W) w = W + BL - x;
+  if (y + h >= H) h = H + BL - y;
+  return {x, y, w, h};
+}
+function place(img, r, zoom, fx, fy) {
+  const s = Math.max(r.w / img.w, r.h / img.h) * zoom;
+  const w = img.w * s, h = img.h * s;
+  return {x: r.x + (r.w - w) * fx, y: r.y + (r.h - h) * fy, w, h, s};
+}
+function setImgZoom(obj, img, r, newZoom) {
+  const p0 = place(img, r, obj.zoom, obj.fx, obj.fy);
+  const ux = (r.x + r.w / 2 - p0.x) / p0.w;
+  const uy = (r.y + r.h / 2 - p0.y) / p0.h;
+  obj.zoom = clamp(newZoom, 1, 4);
+  const s1 = Math.max(r.w / img.w, r.h / img.h) * obj.zoom;
+  const w1 = img.w * s1, h1 = img.h * s1;
+  if (r.w - w1 < -0.01) obj.fx = clamp((r.w / 2 - ux * w1) / (r.w - w1), 0, 1);
+  if (r.h - h1 < -0.01) obj.fy = clamp((r.h / 2 - uy * h1) / (r.h - h1), 0, 1);
+}
+const pxAt = (r, ppi) => [Math.round(r.w / 72 * ppi), Math.round(r.h / 72 * ppi)];   // image size needed for a box (bleed included)
+const ppiOf = (img, r, zoom) => 72 / (Math.max(r.w / img.w, r.h / img.h) * zoom);
+const bandAt = y => { for (let b = 0; b < NB; b++) if (y < BY[b + 1]) return b; return NB - 1; };
+const cellAt = p => (p.x < 0 || p.y < 0 || p.x >= W || p.y >= H) ? null : {c: clamp(Math.floor(p.x / CW), 0, NC - 1), b: bandAt(p.y)};
+const inProfile = (c, b) => c >= PROF().c0 && c <= PROF().c1 && b >= PROF().b0 && b <= PROF().b1;
+const inR = (p, r) => p.x >= r.x && p.x < r.x + r.w && p.y >= r.y && p.y < r.y + r.h;
+const blockById = id => S.blocks.find(b => b.id === id);
+const coversPunch = b => PUNCH_CELLS.some(([c, bb]) => c >= b.c0 && c <= b.c1 && bb >= b.b0 && bb <= b.b1);
+const cellsOf = b => { const o = []; for (let bb = b.b0; bb <= b.b1; bb++) for (let c = b.c0; c <= b.c1; c++) o.push([c, bb]); return o; };
+
+function occupancy(blocks) {
+  const g = Array.from({length: NB}, () => Array(NC).fill(null));
+  for (let b = PROF().b0; b <= PROF().b1; b++) for (let c = PROF().c0; c <= PROF().c1; c++) g[b][c] = 'P';
+  blocks.forEach(bk => cellsOf(bk).forEach(([c, b]) => { g[b][c] = bk.id; }));
+  return g;
+}
+function fitsFree(rect, ignoreId) {
+  for (let b = rect.b0; b <= rect.b1; b++) for (let c = rect.c0; c <= rect.c1; c++) {
+    if (inProfile(c, b)) return false;
+    if (S.blocks.some(k => k.id !== ignoreId && c >= k.c0 && c <= k.c1 && b >= k.b0 && b <= k.b1)) return false;
+  }
+  return true;
+}
+function sortBlocks() { S.blocks.sort((a, b) => a.b0 - b.b0 || a.c0 - b.c0); }
+function newBlock(c0, c1, b0, b1, extra = {}) {
+  const b = {id: 'b' + (S.nextId++), c0, c1, b0, b1, type: 'image', img: null, zoom: 1, fx: .5, fy: .5, color: S.profile.panel, ...extra};
+  return b;
+}
+
+/* ============================== text layout ============================== */
+function wrap(text, font, size, maxW) {
+  const words = text.split(/\s+/).filter(Boolean), lines = [];
+  let cur = '';
+  const push = w => {
+    if (tw(font, w, size) <= maxW) return w;
+    let part = '';                                 // over-long word (e.g. URL): break by character
+    for (const ch of w) { if (tw(font, part + ch, size) > maxW) { lines.push(part); part = ch; } else part += ch; }
+    return part;
+  };
+  for (const w of words) {
+    const t = cur ? cur + ' ' + w : w;
+    if (tw(font, t, size) <= maxW) cur = t;
+    else { if (cur) lines.push(cur); cur = push(w); }
+  }
+  if (cur) lines.push(cur);
+  return lines;
+}
+const cleanWeb = s => s.trim().replace(/^https?:\/\//i, '').replace(/\/$/, '');
+function layoutBody(bio, web) {
+  const paras = bio.split(/\n/).map(s => s.trim()).filter(Boolean);
+  if (cleanWeb(web)) paras.push(cleanWeb(web));
+  const out = []; let y = TY.bodyY - TY.lead - TY.paraGap;
+  paras.forEach((p, i) => {
+    y += TY.paraGap;
+    wrap(p, fkBook, TY.bodySize, TY.bodyW).forEach(t => { y += TY.lead; out.push({t, y}); });
+  });
+  const lastY = out.length ? out[out.length - 1].y : TY.bodyY - TY.lead;
+  return {lines: out, lastY, fits: lastY <= TY.bodyMaxBase + .01};
+}
+const nameText = () => S.profile.name.trim().replace(/\s+/g, ' ').toUpperCase();
+const lookText = () => LOOKING[S.profile.looking] || LOOKING.PLACEMENT;
+
+/* ============================== QR ============================== */
+function phoneDigits() { return {cc: S.profile.cc.replace(/\D/g, ''), n: S.profile.phone.replace(/\D/g, '')}; }
+// WhatsApp number: country code (1–3 digits) + exactly 10 digits; Indian (+91) mobiles must start with 6–9
+function phoneProblem() {
+  const {cc, n} = phoneDigits();
+  if (!n) return 'Enter your 10-digit WhatsApp number to generate the QR.';
+  if (cc.length < 1 || cc.length > 3) return 'Add a country code (e.g. 91).';
+  if (n.length !== 10) return `Enter exactly 10 digits (you have ${n.length}).`;
+  if (cc === '91' && !/^[6-9]/.test(n)) return 'Indian mobile numbers start with 6, 7, 8 or 9.';
+  return '';
+}
+function phoneValid() { return !phoneProblem(); }
+// keep only the 10-digit mobile number from whatever was typed or pasted (+91 98765 43210, 098765…, 91-98765…)
+function cleanPhone(raw, cc) {
+  let d = String(raw || '').replace(/\D/g, '');
+  if (d.length > 10 && cc && d.startsWith(cc) && d.length - cc.length >= 10) d = d.slice(cc.length);
+  if (d.length > 10 && d.startsWith('0')) d = d.replace(/^0+/, '');
+  return d.slice(0, 10);
+}
+let qrCache = {key: null, qr: null};
+function getQR() {
+  if (!phoneValid()) return null;
+  const {cc, n} = phoneDigits();
+  const url = `https://wa.me/${cc}${n}?text=${encodeURIComponent(RECRUITER_MSG)}`;
+  if (qrCache.key === url) return qrCache.qr;
+  const q = qrcode(0, 'L'); q.addData(url, 'Byte'); q.make();
+  qrCache = {key: url, qr: q}; return q;
+}
+function qrRuns(q) {        // merge horizontal runs of dark modules
+  const n = q.getModuleCount(), runs = [];
+  for (let r = 0; r < n; r++) { let c = 0; while (c < n) { if (q.isDark(r, c)) { let s = c; while (c < n && q.isDark(r, c)) c++; runs.push([s, r, c - s]); } else c++; } }
+  return {n, runs};
+}
+
+/* ============================== rules ============================== */
+function touching(a, b) {
+  const ra = blockRect(a), rb = blockRect(b);
+  const ov = (a0, a1, b0, b1) => Math.min(a1, b1) - Math.max(a0, b0) > 0;
+  const hx = (ra.x + ra.w === rb.x || rb.x + rb.w === ra.x) && ov(ra.y, ra.y + ra.h, rb.y, rb.y + rb.h);
+  const vy = (ra.y + ra.h === rb.y || rb.y + rb.h === ra.y) && ov(ra.x, ra.x + ra.w, rb.x, rb.x + rb.w);
+  return hx || vy;
+}
+function evaluate() {
+  const R = [], blocks = S.blocks, g = occupancy(blocks), p = S.profile;
+  const add = (level, title, detail, group) => R.push({level, title, detail, group});
+  const num = id => blocks.findIndex(b => b.id === id) + 1;
+
+  // Rule 01: each marked area used
+  const miss = ZONES.filter(z => !z.cells.some(([c, b]) => g[b][c] && g[b][c] !== 'P'));
+  add(miss.length ? 'err' : 'ok', 'Rule 01 · Every marked area is used', miss.length ? 'Missing: ' + miss.map(z => z.label).join(', ') : 'Top, beside-profile, right and bottom areas all used.', 'rules');
+
+  // Rule 02: connected
+  const nodes = [{...PROF(), id: 'P'}, ...blocks];
+  const seen = new Set(['P']), q = [nodes[0]];
+  while (q.length) { const a = q.shift(); nodes.forEach(n => { if (!seen.has(n.id) && touching(a, n)) { seen.add(n.id); q.push(n); } }); }
+  const loose = blocks.filter(b => !seen.has(b.id));
+  add(loose.length ? 'err' : 'ok', 'Rule 02 · No disconnected blocks', loose.length ? 'Not connected: block ' + loose.map(b => num(b.id)).join(', ') : 'All blocks connect to the main layout.', 'rules');
+
+  // Rule 03: no holes (empty pockets not open to the board edge)
+  const reach = Array.from({length: NB}, () => Array(NC).fill(false)), st = [];
+  for (let b = 0; b < NB; b++) for (let c = 0; c < NC; c++) if (!g[b][c] && (b === 0 || b === NB - 1 || c === 0 || c === NC - 1)) { reach[b][c] = true; st.push([c, b]); }
+  while (st.length) { const [c, b] = st.pop(); [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dc, db]) => { const cc = c + dc, bb = b + db; if (cc >= 0 && cc < NC && bb >= 0 && bb < NB && !g[bb][cc] && !reach[bb][cc]) { reach[bb][cc] = true; st.push([cc, bb]); } }); }
+  const holes = []; for (let b = 0; b < NB; b++) for (let c = 0; c < NC; c++) if (!g[b][c] && !reach[b][c]) holes.push([c, b]);
+  add(holes.length ? 'err' : 'ok', 'Rule 03 · No holes inside the layout', holes.length ? `${holes.length} enclosed empty cell${holes.length > 1 ? 's' : ''} (shown in red). Extend a block to fill.` : 'No enclosed gaps.', 'rules');
+
+  // Rule 04: 4 to 9 blocks
+  const n = blocks.length;
+  add(n >= MIN_BLOCKS && n <= MAX_BLOCKS ? 'ok' : 'err', `Rule 04 · ${MIN_BLOCKS}–${MAX_BLOCKS} shape blocks`, `You have ${n} block${n === 1 ? '' : 's'}.` + (n < MIN_BLOCKS ? ` Add ${MIN_BLOCKS - n} more.` : n > MAX_BLOCKS ? ` Merge or remove ${n - MAX_BLOCKS}.` : ''), 'rules');
+
+  // Rule 05: punch-hole corners solid colour, nothing important there
+  // (advisory only: export is allowed; a hole may land on an image)
+  const pb = blocks.filter(b => b.type === 'image' && coversPunch(b)).map(b => 'block ' + num(b.id));
+  if (p.photoTall) pb.unshift('your photo');
+  add(pb.length ? 'warn' : 'ok', 'Rule 05 · Punch-hole corners', pb.length ? `A punch hole will go through ${pb.join(' and ')} (top corner${pb.length > 1 ? 's' : ''}). Allowed, but keep faces/text away from the dot.` : 'Both top corners are solid colour with no content.', 'rules');
+
+  // Rule 06: bleed (handled automatically)
+  add('ok', 'Rule 06 · 3 mm bleed, content inside trim', 'Edge images and colours extend into the bleed automatically; no white edges, no print marks.', 'rules');
+
+  // Content checks
+  if (!p.photo || !IMGS.get(p.photo.img)) add('err', 'Profile photo', 'Upload your professional face shot.', 'content');
+  else { const ppi = ppiOf(IMGS.get(p.photo.img), bleedRect(PHOTO()), p.photo.zoom); add(ppi < PPI_WARN ? 'warn' : 'ok', 'Profile photo', ppi < PPI_WARN ? `Low resolution (~${Math.round(ppi)} ppi). Use a larger photo if you can.` : `~${Math.round(Math.min(ppi, 999))} ppi`, 'content'); }
+  const nameLong = tw(fkBold, nameText(), TY.nameSize) > TY.nameMaxW + .01;
+  add(nameText() && !nameLong ? 'ok' : 'err', 'Name', !nameText() ? 'Add your name.' : nameLong ? 'Too long, it would run under the sticker. Use a shorter form.' : nameText(), 'content');
+  add('ok', 'Looking for', lookText(), 'content');
+  add(STICKERS[p.sticker] ? 'ok' : 'err', 'Programme sticker', STICKERS[p.sticker] ? STICKERS[p.sticker].label : 'Choose VC, DPD, GAD or PG.', 'content');
+  add(p.bio.trim() ? 'ok' : 'err', 'About you', p.bio.trim() ? 'Proofread for typos and punctuation.' : 'Add a short description.', 'content');
+  add(cleanWeb(p.web) ? 'ok' : 'warn', 'Portfolio website', cleanWeb(p.web) || 'Recommended. It appears under your text.', 'content');
+  add(phoneValid() ? 'ok' : 'err', 'WhatsApp QR', phoneValid() ? `wa.me/${phoneDigits().cc}${phoneDigits().n}` : phoneProblem(), 'content');
+  if (SPELL && cachedSpell.words.length) { const si = cachedSpell; add('warn', 'Spelling', `${si.words.length} possible typo${si.words.length > 1 ? 's' : ''}: ${si.words.slice(0, 4).map(x => x.w).join(', ')}. See About you.`, 'content'); }
+  const empty = blocks.filter(b => b.type === 'image' && !IMGS.get(b.img));
+  if (empty.length) add('err', 'Block images', `Block ${empty.map(b => num(b.id)).join(', ')} still need${empty.length === 1 ? 's' : ''} an image (or switch to colour).`, 'content');
+  const low = blocks.filter(b => b.type === 'image' && IMGS.get(b.img) && ppiOf(IMGS.get(b.img), bleedRect(blockRect(b)), b.zoom) < PPI_WARN);
+  if (low.length) add('warn', 'Image resolution', `Block ${low.map(b => num(b.id)).join(', ')} below ${PPI_WARN} ppi at print size, so it may look soft.`, 'content');
+  return {list: R, holes, errors: R.filter(r => r.level === 'err').length, warns: R.filter(r => r.level === 'warn').length};
+}
