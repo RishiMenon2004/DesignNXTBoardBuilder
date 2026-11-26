@@ -984,6 +984,99 @@ function startInlineEdit(kind) {
   setTimeout(() => { el.focus(); const len = el.value.length; try { el.setSelectionRange(len, len); } catch (e) {} }, 0);
 }
 
+/* ============================== Affinity-style image hover gizmo ============================== */
+let hoverImg = null, gizmoBusy = false, gizmoEl = null;
+function gizmoTarget(h) {
+  if (!h) return null;
+  if (h.kind === 'photo') {
+    const im = S.profile.photo && IMGS.get(S.profile.photo.img);
+    return im ? {obj: S.profile.photo, im, r: PHOTO(), br: bleedRect(PHOTO())} : null;
+  }
+  const b = blockById(h.id); if (!b || b.type !== 'image') return null;
+  const im = IMGS.get(b.img); return im ? {obj: b, im, r: blockRect(b), br: bleedRect(blockRect(b))} : null;
+}
+function ensureGizmo() {
+  if (gizmoEl) return gizmoEl;
+  const layer = $('inlineLayer'); if (!layer) return null;
+  const g = document.createElement('div');
+  g.className = 'img-gizmo'; g.hidden = true;
+  g.innerHTML = `<button type="button" class="gizmo-move" id="gMove" title="Drag to reposition image inside frame">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter">
+        <path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>
+      </svg>
+    </button>
+    <div class="gizmo-zoombar" id="gZoomBar">
+      <input type="range" id="gZoom" min="1" max="4" step="0.01" value="1" aria-label="Zoom image">
+      <button type="button" class="gizmo-zval" id="gReset" title="Click to reset zoom &amp; crop">100%</button>
+    </div>`;
+  layer.appendChild(g);
+  const mv = g.querySelector('#gMove'), zIn = g.querySelector('#gZoom'), rst = g.querySelector('#gReset');
+  let gDrag = null;
+  mv.addEventListener('pointerdown', e => {
+    if (e.button !== 0 || view.preview) return;
+    const t = gizmoTarget(hoverImg); if (!t) return;
+    e.preventDefault(); e.stopPropagation();
+    sel = hoverImg.kind === 'photo' ? {kind: 'photo'} : {kind: 'block', id: hoverImg.id};
+    openRightTab('design'); render(); renderInspector(); renderLibrary();
+    gizmoBusy = true; mv.classList.add('grabbing');
+    gDrag = {last: toPt(e), id: e.pointerId};
+    mv.setPointerCapture(e.pointerId);
+  });
+  mv.addEventListener('pointermove', e => {
+    if (!gDrag) return;
+    const t = gizmoTarget(hoverImg); if (!t) return;
+    const p = toPt(e), pl = place(t.im, t.br, t.obj.zoom, t.obj.fx, t.obj.fy);
+    const dx = p.x - gDrag.last.x, dy = p.y - gDrag.last.y; gDrag.last = p;
+    if (t.br.w - pl.w < -0.01) t.obj.fx = clamp(t.obj.fx + dx / (t.br.w - pl.w), 0, 1);
+    if (t.br.h - pl.h < -0.01) t.obj.fy = clamp(t.obj.fy + dy / (t.br.h - pl.h), 0, 1);
+    render();
+  });
+  const endG = () => { if (!gDrag) return; gDrag = null; gizmoBusy = false; mv.classList.remove('grabbing'); record(); persistSoon(); };
+  mv.addEventListener('pointerup', endG); mv.addEventListener('pointercancel', endG);
+
+  zIn.addEventListener('pointerdown', e => { e.stopPropagation(); gizmoBusy = true; });
+  zIn.addEventListener('input', () => {
+    const t = gizmoTarget(hoverImg); if (!t) return;
+    sel = hoverImg.kind === 'photo' ? {kind: 'photo'} : {kind: 'block', id: hoverImg.id};
+    t.obj.zoom = +zIn.value;
+    rst.textContent = Math.round(t.obj.zoom * 100) + '%';
+    const iz = $('iZoom'); if (iz) iz.value = t.obj.zoom;
+    render(); updatePpiBadge();
+  });
+  const endZ = () => { gizmoBusy = false; renderInspector(); record(); persistSoon(); };
+  zIn.addEventListener('change', endZ);
+  zIn.addEventListener('pointerup', () => { gizmoBusy = false; });
+
+  rst.addEventListener('click', e => {
+    e.stopPropagation();
+    const t = gizmoTarget(hoverImg); if (!t) return;
+    sel = hoverImg.kind === 'photo' ? {kind: 'photo'} : {kind: 'block', id: hoverImg.id};
+    t.obj.zoom = 1; t.obj.fx = .5; t.obj.fy = .5;
+    commit(); updateImgGizmo();
+  });
+  gizmoEl = g;
+  return g;
+}
+function hideImgGizmo() { hoverImg = null; gizmoBusy = false; if (gizmoEl) gizmoEl.hidden = true; }
+function updateImgGizmo() {
+  const g = ensureGizmo(); if (!g) return;
+  if (view.preview || drag || inlineEd) { g.hidden = true; return; }
+  const t = gizmoTarget(hoverImg);
+  if (!t) { g.hidden = true; return; }
+  const scale = svg.clientWidth / PW;
+  g.style.left = ((t.r.x + BL) * scale) + 'px';
+  g.style.top = ((t.r.y + BL) * scale) + 'px';
+  g.style.width = (t.r.w * scale) + 'px';
+  g.style.height = (t.r.h * scale) + 'px';
+  const zIn = g.querySelector('#gZoom'), rst = g.querySelector('#gReset');
+  if (zIn && !gizmoBusy) zIn.value = t.obj.zoom;
+  if (rst) rst.textContent = Math.round(t.obj.zoom * 100) + '%';
+  // hide zoom bar if frame is very tiny on screen
+  g.querySelector('#gZoomBar').hidden = (t.r.w * scale < 96 || t.r.h * scale < 84);
+  g.hidden = false;
+}
+$('boardWrap').addEventListener('pointerleave', () => { if (!gizmoBusy) hideImgGizmo(); });
+
 svg.addEventListener('pointerdown', e => {
   if (e.button !== 0 || view.preview) return;
   closeInlineEdit();
@@ -1039,6 +1132,15 @@ svg.addEventListener('pointermove', e => {
   if (!drag) {
     if (view.preview) { svg.style.cursor = 'default'; return; }
     const p = toPt(e);
+    let nextHover = null;
+    if (!inSticker(p)) {
+      if (inR(p, PHOTO()) && S.profile.photo && IMGS.get(S.profile.photo.img)) nextHover = {kind: 'photo'};
+      else { const hb = blockAtPt(p); if (hb && hb.type === 'image' && IMGS.get(hb.img)) nextHover = {kind: 'block', id: hb.id}; }
+    }
+    if (!gizmoBusy) {
+      const same = (!nextHover && !hoverImg) || (nextHover && hoverImg && nextHover.kind === hoverImg.kind && nextHover.id === hoverImg.id);
+      if (!same) { hoverImg = nextHover; updateImgGizmo(); }
+    }
     if (inSticker(p) || inR(p, PHOTO())) svg.style.cursor = 'pointer';
     else if (inR(p, PANEL_R)) { const t = panelFocusAt(p); svg.style.cursor = (t === 'name' || t === 'bio') ? 'text' : 'pointer'; }
     else if (blockAtPt(p)) svg.style.cursor = 'pointer';
@@ -1128,7 +1230,7 @@ function fitBase() {
   const aw = Math.max(50, stage.clientWidth - padX), ah = Math.max(80, stage.clientHeight - padY);
   baseH = Math.min(ah, aw * PH / PW); baseW = baseH * PW / PH;
 }
-function applySize() { svg.style.width = (baseW * zoom) + 'px'; svg.style.height = (baseH * zoom) + 'px'; $('zFit').textContent = Math.round(zoom * 100) + '%'; positionInlineEdit(); }
+function applySize() { svg.style.width = (baseW * zoom) + 'px'; svg.style.height = (baseH * zoom) + 'px'; $('zFit').textContent = Math.round(zoom * 100) + '%'; positionInlineEdit(); updateImgGizmo(); }
 function setZoom(z, cx, cy) {                          // cx, cy = screen point to keep fixed (defaults to stage centre)
   z = clamp(z, ZMIN, ZMAX); if (Math.abs(z - zoom) < 1e-4) return;
   const sr = stage.getBoundingClientRect();
@@ -1301,7 +1403,7 @@ $('tGrid').onchange = e => { view.grid = e.target.checked; render(); };
 $('tZones').onchange = e => { view.zones = e.target.checked; render(); };
 $('tTrim').onchange = e => { view.trim = e.target.checked; render(); };
 function setPreview(on) {
-  if (on) closeInlineEdit();
+  if (on) { closeInlineEdit(); hideImgGizmo(); }
   view.preview = !!on;
   const btn = $('btnPreview'), pills = $('viewPills'), banner = $('previewBanner');
   if (btn) { btn.classList.toggle('on', view.preview); btn.setAttribute('aria-pressed', view.preview); }
