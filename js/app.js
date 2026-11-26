@@ -496,6 +496,8 @@ function stickerMarkup(key, hidePlaceholder) {
 const handlesOf = r => [{e: 't', x: r.x + r.w / 2, y: r.y}, {e: 'b', x: r.x + r.w / 2, y: r.y + r.h}, {e: 'l', x: r.x, y: r.y + r.h / 2}, {e: 'r', x: r.x + r.w, y: r.y + r.h / 2}];
 
 /* ============================== rules panel ============================== */
+let hasStarted = false;
+function markStarted() { if (!hasStarted) { hasStarted = true; if (lastEval) renderRules(lastEval); } }
 function renderRules(ev) {
   const ic = {ok: '✓', warn: '!', err: '×'};
   let html = '', lastG = null;
@@ -516,6 +518,8 @@ function renderRules(ev) {
   }
   const ci = $('canvasIssues'), ciList = $('ciList'), ciTitle = $('ciTitle');
   if (ci && ciList && ciTitle) {
+    ci.hidden = !hasStarted;
+    if (!hasStarted) return;
     const flagged = ev.list.filter(r => r.level === 'err' || r.level === 'warn');
     if (!flagged.length) {
       ciTitle.textContent = '✓ Ready to export';
@@ -1517,7 +1521,7 @@ function applyFieldInput(id, srcEl) {
   const leftEl = $(id); if (leftEl && leftEl !== el) leftEl.value = S.profile[f.key];
   const mirrorMap = {fName: 'ipName', fBio: 'ipBio', fWeb: 'ipWeb'};
   const rightEl = $(mirrorMap[id]); if (rightEl && rightEl !== el) rightEl.value = S.profile[f.key];
-  updateMeters(); render(); persistSoon();
+  updateMeters(); markStarted(); render(); persistSoon();
   if (id === 'fBio' || id === 'fWeb') { clearTimeout(spellT); spellT = setTimeout(() => renderSpell(false), 900); }
 }
 Object.entries(fields).forEach(([id]) => {
@@ -1556,7 +1560,7 @@ function applyPhoneInput(ccEl, phEl) {
   if ($('fPhone') !== phEl) $('fPhone').value = ph;
   if ($('ipCC') && $('ipCC') !== ccEl) $('ipCC').value = cc;
   if ($('ipPhone') && $('ipPhone') !== phEl) $('ipPhone').value = ph;
-  updateMeters(); render(); renderQRBig(); persistSoon();
+  updateMeters(); markStarted(); render(); renderQRBig(); persistSoon();
 }
 ['fCC', 'fPhone'].forEach(id => $(id).addEventListener('input', () => applyPhoneInput($('fCC'), $('fPhone'))));
 function updateMeters() {
@@ -1644,7 +1648,7 @@ document.addEventListener('keydown', e => {
   if (k === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
   else if ((k === 'z' && e.shiftKey) || k === 'y') { e.preventDefault(); redo(); }
 });
-function commit() { render(); renderInspector(); renderLibrary(); updateMeters(); record(); persistSoon(); }
+function commit() { hasStarted = true; render(); renderInspector(); renderLibrary(); updateMeters(); record(); persistSoon(); }
 
 /* ============================== browser storage (IndexedDB): autosave + versions ============================== */
 function openDB() {
@@ -2233,6 +2237,8 @@ imgModeReady.then(m => { if (m !== 'data') { console.info('image display mode:',
   if (saved && saved.state) {
     toast('Restoring your board…', 30000);
     await loadState(saved.state);
+    const p = S.profile;
+    if (p.name.trim() || p.bio.trim() || p.photo || S.blocks.some(b => b.img)) markStarted();
     toast('Welcome back, your board was restored.', 2600);
   } else {
     S.blocks = PRESETS[0].blocks.map(([c0, c1, b0, b1, t]) => newBlock(c0, c1, b0, b1, t === 'c' ? {type: 'color', color: S.profile.panel} : {}));
