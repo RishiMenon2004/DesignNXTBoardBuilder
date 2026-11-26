@@ -363,7 +363,7 @@ function ensureGizmo() {
   const layer = $('inlineLayer'); if (!layer) return null;
   const g = document.createElement('div');
   g.className = 'img-gizmo'; g.hidden = true;
-  g.innerHTML = `<button type="button" class="gizmo-move" id="gMove" title="Drag to reposition image inside frame">
+  g.innerHTML = `<button type="button" class="gizmo-move" id="gMove" title="Move Image">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter">
         <path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>
       </svg>
