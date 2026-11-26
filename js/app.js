@@ -535,11 +535,9 @@ function renderRules(ev) {
   let html = errs.map(row).join('');
   if (errs.length && warns.length) html += '<li class="sep"></li>';
   html += warns.map(row).join('');
-  if (oks.length) {
-    if (errs.length || warns.length) html += '<li class="sep"></li>';
-    html += (!errs.length && !warns.length)
-      ? `<li class="ok"><span class="ic">✓</span><div>All checks passed</div></li>`
-      : `<li class="ok"><span class="ic">✓</span><div>${oks.length} other check${oks.length > 1 ? 's' : ''} passed</div></li>`;
+  if (!errs.length) {
+    if (warns.length) html += '<li class="sep"></li>';
+    html += `<li class="ok"><span class="ic">✓</span><div>${warns.length ? 'Ready to export' : 'All checks passed'}</div></li>`;
   }
   $('rules').innerHTML = html;
 
