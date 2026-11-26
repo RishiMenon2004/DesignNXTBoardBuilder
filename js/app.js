@@ -554,7 +554,7 @@ function renderInspector() {
     $('iRemove').onclick = () => { b.img = null; commit(); };
     $('iReplace').onclick = () => pickForBlock(b.id);
   } else {
-    body.innerHTML = `<button class="small" id="iUpload">Upload image for this block</button><p class="hint">Or click the box, drop a file onto it, or click a thumbnail in <b>Project images</b>.</p>`;
+    body.innerHTML = `<button class="small" id="iUpload">Upload image for this block</button><p class="hint">Or double-click the box, drop a file onto it, or click a thumbnail in <b>Images</b>.</p>`;
     $('iUpload').onclick = () => pickForBlock(b.id);
   }
   el.querySelectorAll('.seg button').forEach(bt => bt.onclick = () => { b.type = bt.dataset.t; commit(); });
@@ -896,7 +896,6 @@ svg.addEventListener('pointerdown', e => {
   if (inR(p, PHOTO())) {
     sel = {kind: 'photo'}; drag = {mode: 'pan', last: p}; svg.setPointerCapture(e.pointerId);
     openRightTab('design'); render(); renderInspector(); renderLibrary();
-    if (!S.profile.photo) $('photoInput').click();
     return;
   }
   if (inR(p, PANEL_R)) {
@@ -980,12 +979,17 @@ function endDrag() {
       commit();
     } else { toast('Blocks can’t overlap the profile or other blocks.'); render(); }
   } else {
-    // a plain click on an empty image box opens the file picker for that box
-    const b = d.blockId && blockById(d.blockId);
-    if (d.mode === 'pan' && b && b.type === 'image' && !IMGS.get(b.img) && d.lastUp && Math.hypot(d.lastUp.x - d.start.x, d.lastUp.y - d.start.y) < 12) pickForBlock(b.id);
     sortBlocks(); commit();
   }
 }
+svg.addEventListener('dblclick', e => {
+  if (view.preview) return;
+  const p = toPt(e);
+  if (inSticker(p)) return;
+  if (inR(p, PHOTO()) && !S.profile.photo) { $('photoInput').click(); return; }
+  const b = blockAtPt(p);
+  if (b && b.type === 'image' && !IMGS.get(b.img)) pickForBlock(b.id);
+});
 svg.addEventListener('pointerup', e => { if (drag) drag.lastUp = toPt(e); endDrag(); });
 svg.addEventListener('pointercancel', endDrag);
 svg.addEventListener('wheel', e => {
