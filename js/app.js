@@ -545,7 +545,7 @@ function renderRules(ev) {
 
   const st = $('status');
   if (ev.errors) { st.textContent = `${ev.errors} issue${ev.errors > 1 ? 's' : ''} to fix before export.`; st.classList.add('bad'); }
-  else { st.textContent = ev.warns ? `Ready to export (${ev.warns} note${ev.warns > 1 ? 's' : ''}).` : 'All good — ready to export. 15 × 30 in + 3 mm bleed, EIL fonts embedded.'; st.classList.remove('bad'); }
+  else { st.textContent = ev.warns ? `Ready to export (${ev.warns} note${ev.warns > 1 ? 's' : ''}).` : 'All good, ready to export. 15 × 30 in + 3 mm bleed, EIL fonts embedded.'; st.classList.remove('bad'); }
   const rb = $('rulesBadge');
   if (rb) {
     rb.hidden = false;
@@ -1558,17 +1558,58 @@ $('btnAutofill').onclick = () => { autofill(false); commit(); };
 
 /* ============================== profile form ============================== */
 const swatchTip = $('swatchTip');
+function placeTip(el) {
+  const r = el.getBoundingClientRect(), tw_ = swatchTip.offsetWidth, th_ = swatchTip.offsetHeight;
+  const cx = clamp(r.left + r.width / 2, tw_ / 2 + 8, window.innerWidth - tw_ / 2 - 8);
+  const below = r.top - th_ - 10 < 6;
+  swatchTip.classList.toggle('below', below);
+  swatchTip.style.left = cx + 'px';
+  swatchTip.style.top = (below ? r.bottom + 8 : r.top - 8) + 'px';
+}
 function showSwatchTip(btn, s) {
   if (!swatchTip) return;
   const cmykTxt = `C${Math.round(s.c[0] * 100)} M${Math.round(s.c[1] * 100)} Y${Math.round(s.c[2] * 100)} K${Math.round(s.c[3] * 100)}`;
+  swatchTip.classList.remove('text-only');
   swatchTip.innerHTML = `<span class="st-chip" style="background:${s.proofHex || s.hex}"></span><span class="st-txt"><b>${esc(s.name)} · ${esc(s.city)}</b><span>${cmykTxt} · FOGRA39</span></span>`;
   swatchTip.hidden = false;
-  const r = btn.getBoundingClientRect(), tw_ = swatchTip.offsetWidth;
-  const cx = clamp(r.left + r.width / 2, tw_ / 2 + 8, window.innerWidth - tw_ / 2 - 8);
-  swatchTip.style.left = cx + 'px';
-  swatchTip.style.top = (r.top - 8) + 'px';
+  placeTip(btn);
+}
+function showTextTip(el, txt) {
+  if (!swatchTip || !txt) return;
+  swatchTip.classList.add('text-only');
+  swatchTip.textContent = txt;
+  swatchTip.hidden = false;
+  placeTip(el);
 }
 function hideSwatchTip() { if (swatchTip) swatchTip.hidden = true; }
+// Universal in-theme tooltip for all [title] / [data-tip] controls
+let tipOwner = null;
+function claimTip(target) {
+  const el = target && target.closest ? target.closest('[title],[data-tip]') : null;
+  if (!el) return null;
+  if (el.hasAttribute('title')) {
+    const t = el.getAttribute('title');
+    if (t) el.dataset.tip = t;
+    el.removeAttribute('title');
+  }
+  return el.dataset.tip ? el : null;
+}
+document.addEventListener('pointerover', e => {
+  const el = claimTip(e.target);
+  if (el === tipOwner) return;
+  tipOwner = el;
+  if (el) showTextTip(el, el.dataset.tip);
+  else if (!e.target.closest || !e.target.closest('.sw')) hideSwatchTip();
+});
+document.addEventListener('pointerout', e => {
+  if (tipOwner && (!e.relatedTarget || !tipOwner.contains(e.relatedTarget))) { tipOwner = null; hideSwatchTip(); }
+});
+document.addEventListener('focusin', e => {
+  const el = claimTip(e.target);
+  if (el) { tipOwner = el; showTextTip(el, el.dataset.tip); }
+});
+document.addEventListener('focusout', () => { if (tipOwner) { tipOwner = null; hideSwatchTip(); } });
+document.addEventListener('pointerdown', () => { tipOwner = null; hideSwatchTip(); });
 
 function makeSwatches(host, get, set) {
   host.innerHTML = '';
