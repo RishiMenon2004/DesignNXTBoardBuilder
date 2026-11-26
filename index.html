@@ -36,12 +36,14 @@
   </div>
 
   <div class="top-right">
-    <button class="ghost small theme-btn" id="btnTheme" title="Toggle dark mode" aria-label="Toggle dark mode"></button>
-    <button class="ghost small" id="btnGuide" title="Open guided board setup">Setup</button>
-    <button class="ghost small" id="btnVersions" title="Saved versions of your board in this browser">Versions</button>
-    <button class="ghost small" id="btnOpen" title="Open a saved project file">Open</button>
-    <button class="ghost small" id="btnSave" title="Save everything (incl. images) to a project file">Save</button>
-    <button class="primary small" id="btnExportTop">Export PDF</button>
+    <button class="top-link theme-btn" id="btnTheme" title="Toggle dark mode" aria-label="Toggle dark mode"></button>
+    <button class="top-link" id="btnGuide" title="Open guided board setup">Setup</button>
+    <span class="top-sep" aria-hidden="true"></span>
+    <button class="top-link" id="btnVersions" title="Saved versions of your board in this browser">Versions</button>
+    <button class="top-link" id="btnOpen" title="Open a saved project file">Open</button>
+    <button class="top-link" id="btnSave" title="Save everything (incl. images) to a project file">Save</button>
+    <span class="top-sep" aria-hidden="true"></span>
+    <button class="primary small top-cta" id="btnExportTop">Export PDF</button>
   </div>
   <input type="file" id="openInput" accept=".json,application/json" hidden>
 </header>

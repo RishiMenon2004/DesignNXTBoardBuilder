@@ -105,7 +105,17 @@ kbd{
   background:var(--highlight);border:1px solid var(--ink);
   padding:1px 6px;letter-spacing:.06em;text-transform:uppercase;
 }
-.top-right{display:flex;align-items:center;justify-content:flex-end;gap:6px}
+.top-right{display:flex;align-items:center;justify-content:flex-end;gap:2px}
+.top-link{
+  height:28px;padding:0 9px;
+  background:transparent;border:1px solid transparent;
+  color:var(--ink2);font-size:11.5px;font-weight:600;letter-spacing:.02em;
+  display:inline-flex;align-items:center;justify-content:center;
+}
+.top-link:hover{background:var(--surface);border-color:transparent;color:var(--ink)}
+.top-link.theme-btn{width:28px;padding:0}
+.top-sep{width:1px;height:16px;background:var(--line);margin:0 5px;flex:none}
+.top-cta{height:28px;padding:0 12px!important;margin-left:2px;display:inline-flex;align-items:center}
 
 .iconbtn{
   background:transparent;border:1px solid transparent;
