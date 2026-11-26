@@ -51,6 +51,9 @@
   <!-- LEFT: Figma-style icon rail + tabbed panel -->
   <aside class="left-dock" id="leftDock" aria-label="Board tools">
     <nav class="rail" role="tablist" aria-label="Sidebar tabs" aria-orientation="vertical">
+      <button type="button" class="rail-btn collapse-btn" id="btnToggleLeft" title="Collapse sidebar" aria-label="Collapse left sidebar">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3.5" width="14" height="13" rx="1.5"/><path d="M8 3.5v13"/></svg>
+      </button>
       <button type="button" class="rail-btn on" role="tab" aria-selected="true" data-ltab="layouts" title="Board layouts">
         <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="6" height="14" rx="1.2"/><rect x="11" y="3" width="6" height="6" rx="1.2"/><rect x="11" y="11" width="6" height="6" rx="1.2"/></svg>
         <span>Layouts</span>
@@ -59,11 +62,6 @@
         <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3.5" width="14" height="13" rx="1.5"/><circle cx="7.2" cy="7.8" r="1.2"/><path d="M3.5 14l4-3.8 3 2.8 2.2-2 3.8 3.5"/></svg>
         <span>Images</span>
         <em class="rail-badge" id="imgCountBadge" hidden>0</em>
-      </button>
-
-      <div class="rail-spacer"></div>
-      <button type="button" class="rail-btn collapse-btn" id="btnToggleLeft" title="Collapse sidebar" aria-label="Collapse left sidebar">
-        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3.5" width="14" height="13" rx="1.5"/><path d="M8 3.5v13"/></svg>
       </button>
     </nav>
 

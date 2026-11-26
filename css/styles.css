@@ -268,8 +268,7 @@ button.xs{padding:4px 8px;font-size:10.5px;text-transform:uppercase;letter-spaci
 }
 .rail-btn.on .rail-badge{background:var(--highlight);color:var(--ink)}
 .rail-badge[hidden]{display:none}
-.rail-spacer{flex:1}
-.collapse-btn{height:40px;padding:0;border-bottom:0;border-top:1px solid var(--line)}
+.collapse-btn{height:40px;padding:0;border-bottom:1px solid var(--line)}
 .collapse-btn.collapsed svg{opacity:.5}
 
 .left-panel{
