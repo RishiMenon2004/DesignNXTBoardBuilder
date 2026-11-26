@@ -1231,8 +1231,36 @@ $('boardWrap').addEventListener('pointerleave', () => {
   if (!gizmoBusy && gizmoHover) { gizmoHover = false; updateImgGizmo(); }
 });
 
+let hoverCell = null, hoverHintEl = null;
+function updateGridHover(cell) {
+  hoverCell = cell || null;
+  if (!hoverHintEl) {
+    const layer = $('inlineLayer'); if (!layer) return;
+    hoverHintEl = document.createElement('div');
+    hoverHintEl.className = 'grid-hover-hint';
+    hoverHintEl.hidden = true;
+    hoverHintEl.innerHTML = '<span></span>';
+    layer.appendChild(hoverHintEl);
+  }
+  if (!hoverCell || view.preview || drag || gizmoBusy || panDrag || spaceDown || inlineEd) {
+    hoverHintEl.hidden = true;
+    return;
+  }
+  const rect = svg.getBoundingClientRect();
+  if (!rect.width) { hoverHintEl.hidden = true; return; }
+  const sx = rect.width / PW, sy = rect.height / PH;
+  const x = hoverCell.c * CW, y = BY[hoverCell.b], w = CW, h = BY[hoverCell.b + 1] - BY[hoverCell.b];
+  hoverHintEl.style.left = ((x + BL) * sx) + 'px';
+  hoverHintEl.style.top = ((y + BL) * sy) + 'px';
+  hoverHintEl.style.width = (w * sx) + 'px';
+  hoverHintEl.style.height = (h * sy) + 'px';
+  hoverHintEl.firstElementChild.textContent = sel ? '+ Drag to add box' : '+ Click or drag to add box';
+  hoverHintEl.hidden = false;
+}
+svg.addEventListener('pointerleave', () => { if (hoverCell) updateGridHover(null); });
 svg.addEventListener('pointerdown', e => {
   if (e.button !== 0 || view.preview) return;
+  updateGridHover(null);
   closeInlineEdit();
   const p = toPt(e);
   // resize handles
@@ -1278,15 +1306,21 @@ svg.addEventListener('pointerdown', e => {
 });
 svg.addEventListener('pointermove', e => {
   if (!drag) {
-    if (view.preview) { svg.style.cursor = 'default'; return; }
+    if (view.preview) { svg.style.cursor = 'default'; updateGridHover(null); return; }
     const p = toPt(e);
     const gt = gizmoTarget();
     const overSel = !!(gt && !inSticker(p) && inR(p, gt.r));
     if (overSel !== gizmoHover && !gizmoBusy) { gizmoHover = overSel; updateImgGizmo(); }
-    if (inSticker(p) || inR(p, PHOTO())) svg.style.cursor = 'pointer';
-    else if (inR(p, PANEL_R)) { const t = panelFocusAt(p); svg.style.cursor = (t === 'name' || t === 'bio') ? 'text' : 'pointer'; }
-    else if (blockAtPt(p)) svg.style.cursor = 'pointer';
-    else { const c = cellAt(p); svg.style.cursor = (c && !inProfile(c.c, c.b)) ? 'crosshair' : 'default'; }
+    if (inSticker(p) || inR(p, PHOTO())) { svg.style.cursor = 'pointer'; updateGridHover(null); }
+    else if (inR(p, PANEL_R)) { const t = panelFocusAt(p); svg.style.cursor = (t === 'name' || t === 'bio') ? 'text' : 'pointer'; updateGridHover(null); }
+    else if (blockAtPt(p)) { svg.style.cursor = 'pointer'; updateGridHover(null); }
+    else {
+      const c = cellAt(p);
+      const empty = !!(c && !inProfile(c.c, c.b));
+      svg.style.cursor = empty ? 'crosshair' : 'default';
+      if (!empty) updateGridHover(null);
+      else if (!hoverCell || hoverCell.c !== c.c || hoverCell.b !== c.b) updateGridHover(c);
+    }
     return;
   }
   const p = toPt(e);
@@ -1401,7 +1435,7 @@ function applySize() {
   svg.style.height = (baseH * zoom) + 'px';
   $('zFit').textContent = Math.round(zoom * 100) + '%';
   applyPan();
-  positionInlineEdit(); updateImgGizmo();
+  positionInlineEdit(); updateImgGizmo(); updateGridHover(hoverCell);
 }
 function setZoom(z, cx, cy) {                          // cx, cy = screen point to keep fixed (defaults to stage centre)
   stopPanInertia();
