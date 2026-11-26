@@ -38,6 +38,8 @@ function refreshLayoutThumbs() {
 })();
 /* ============================== Figma-style sidebar tabs ============================== */
 const leftDock = $('leftDock'), btnToggleLeft = $('btnToggleLeft');
+// the board centres on the browser window, so re-measure right away when a sidebar changes width
+const refitStage = () => { if (typeof fitBase === 'function') { fitBase(); applySize(); } };
 function openLeftTab(name) {
   if (leftDock) leftDock.classList.remove('collapsed');
   if (btnToggleLeft) btnToggleLeft.classList.remove('collapsed');
@@ -47,6 +49,7 @@ function openLeftTab(name) {
     b.setAttribute('aria-selected', on);
   });
   document.querySelectorAll('[data-lpane]').forEach(p => { p.hidden = p.dataset.lpane !== name; p.classList.toggle('on', p.dataset.lpane === name); });
+  refitStage();
 }
 function openRightTab(name) {
   document.querySelectorAll('[data-rtab]').forEach(b => {
@@ -59,7 +62,7 @@ function openRightTab(name) {
 document.querySelectorAll('[data-ltab]').forEach(b => {
   b.onclick = () => {
     const alreadyOn = b.classList.contains('on') && leftDock && !leftDock.classList.contains('collapsed');
-    if (alreadyOn) { leftDock.classList.add('collapsed'); if (btnToggleLeft) btnToggleLeft.classList.add('collapsed'); }
+    if (alreadyOn) { leftDock.classList.add('collapsed'); if (btnToggleLeft) btnToggleLeft.classList.add('collapsed');  refitStage(); }
     else openLeftTab(b.dataset.ltab);
   };
 });
@@ -68,6 +71,7 @@ if (btnToggleLeft && leftDock) {
     const collapsed = leftDock.classList.toggle('collapsed');
     btnToggleLeft.classList.toggle('collapsed', collapsed);
     btnToggleLeft.title = collapsed ? 'Expand sidebar' : 'Collapse sidebar';
+    refitStage();
   };
 }
 document.querySelectorAll('[data-rtab]').forEach(b => { b.onclick = () => openRightTab(b.dataset.rtab); });

@@ -644,11 +644,15 @@ document.addEventListener('keydown', e => {
 /* ============================== board zoom & free pan (Figma-style) ============================== */
 const stage = $('stage'), boardWrap = $('boardWrap');
 const ZMIN = 0.5, ZMAX = 8, MIN_VIS = 80;
-let zoom = 1, baseW = 0, baseH = 0, panX = 0, panY = 0;
+let zoom = 1, baseW = 0, baseH = 0, panX = 0, panY = 0, viewOffX = 0;
 function fitBase() {
   const cs = getComputedStyle(stage), padX = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight), padY = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
   const aw = Math.max(50, stage.clientWidth - padX), ah = Math.max(80, stage.clientHeight - padY);
   baseH = Math.min(ah, aw * PH / PW); baseW = baseH * PW / PH;
+  // the sidebars differ in width, so the stage's centre isn't the window's centre: shift the board to
+  // line up with the middle of the browser window, but never so far that the fitted board slides under a sidebar
+  const sr = stage.getBoundingClientRect(), room = Math.max(0, (aw - baseW) / 2);
+  viewOffX = clamp(window.innerWidth / 2 - (sr.left + sr.width / 2), -room, room);
 }
 function clampPan() {
   const bw = baseW * zoom, bh = baseH * zoom, sw = stage.clientWidth, sh = stage.clientHeight;
@@ -657,7 +661,7 @@ function clampPan() {
   panX = clamp(panX, -maxX, maxX);
   panY = clamp(panY, -maxY, maxY);
 }
-function applyPan() { clampPan(); boardWrap.style.transform = `translate3d(${panX}px, ${panY}px, 0)`; }
+function applyPan() { clampPan(); boardWrap.style.transform = `translate3d(${panX + viewOffX}px, ${panY}px, 0)`; }
 let panVelX = 0, panVelY = 0, panRaf = 0, panLastRaf = 0;
 function stopPanInertia() {
   if (panRaf) { cancelAnimationFrame(panRaf); panRaf = 0; }
