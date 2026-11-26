@@ -26,7 +26,7 @@ function closeInlineEdit() {
   const cur = inlineEd; inlineEd = null;
   if (cur.el && cur.el.parentNode) cur.el.remove();
   if (cur.bar && cur.bar.parentNode) cur.bar.remove();
-  render();
+  renderPanelText();
 }
 function getBioCE(el) {
   const kids = [...el.childNodes];
@@ -40,15 +40,19 @@ function getBioCE(el) {
   });
   return out.join('\n');
 }
-// bold is whatever renders at 600+ weight (<b>, <strong> or a styled span), written back as **markers**
-const isBoldEl = el => !!el && parseInt(getComputedStyle(el).fontWeight, 10) >= 600;
+// Walk DOM directly for <b>/<strong> or inline fontWeight >= 600 (avoids getComputedStyle reflows)
 function serializeParaCE(p) {
   const segs = [];
-  const walk = n => {
-    if (n.nodeType === 3) { if (n.nodeValue) segs.push({t: n.nodeValue.replace(/\u00a0/g, ' '), b: isBoldEl(n.parentElement)}); }
-    else if (n.nodeName !== 'BR') n.childNodes.forEach(walk);
+  const walk = (n, bold) => {
+    if (n.nodeType === 3) {
+      if (n.nodeValue) segs.push({t: n.nodeValue.replace(/\u00a0/g, ' '), b: bold});
+    } else if (n.nodeType === 1 && n.nodeName !== 'BR') {
+      const fw = n.style && n.style.fontWeight;
+      const b = n.nodeName === 'B' || n.nodeName === 'STRONG' || (fw ? (fw === 'bold' || parseInt(fw, 10) >= 600) : bold);
+      for (let c = n.firstChild; c; c = c.nextSibling) walk(c, b);
+    }
   };
-  walk(p);
+  walk(p, false);
   return mergeRuns(segs).map(r => {
     if (!r.b || !r.t.trim()) return r.t;
     const m = r.t.match(/^(\s*)([\s\S]*?)(\s*)$/);   // keep spaces outside the markers
@@ -56,16 +60,35 @@ function serializeParaCE(p) {
   }).join('');
 }
 const textNodesIn = n => { const w = document.createTreeWalker(n, NodeFilter.SHOW_TEXT), out = []; while (w.nextNode()) out.push(w.currentNode); return out; };
-// print drops blank paragraphs, so the editor hides them too, except the one holding the caret
+// print drops blank paragraphs, so the editor hides them too, except the one holding the caret; returns true if visibility changed
 function markBlankParas(el) {
   const s = window.getSelection(), at = s && s.rangeCount ? s.getRangeAt(0).startContainer : null;
-  [...el.children].forEach(p => {
-    p.classList.toggle('blank', !p.textContent.trim());
-    p.classList.toggle('cur', !!at && (p === at || p.contains(at)));
-  });
+  let changed = false;
+  for (let p = el.firstElementChild; p; p = p.nextElementSibling) {
+    const isBlank = !p.textContent.trim();
+    const isCur = !!at && (p === at || p.contains(at));
+    const wasHidden = p.classList.contains('blank') && !p.classList.contains('cur');
+    const nowHidden = isBlank && !isCur;
+    p.classList.toggle('blank', isBlank);
+    p.classList.toggle('cur', isCur);
+    if (wasHidden !== nowHidden) changed = true;
+  }
+  return changed;
 }
+let selRaf = 0;
 document.addEventListener('selectionchange', () => {
-  if (inlineEd && inlineEd.kind === 'bio' && inlineEd.el.isConnected) { markBlankParas(inlineEd.el); syncFmtBar(); positionInlineEdit(); render(); }
+  if (!inlineEd || inlineEd.kind !== 'bio' || !inlineEd.el.isConnected) return;
+  if (selRaf) return;
+  selRaf = requestAnimationFrame(() => {
+    selRaf = 0;
+    if (!inlineEd || inlineEd.kind !== 'bio' || !inlineEd.el.isConnected) return;
+    if (markBlankParas(inlineEd.el)) {
+      positionInlineEdit();
+      renderPanelText();
+    } else {
+      syncFmtBar();
+    }
+  });
 });
 function syncFmtBar() {
   const bar = inlineEd && inlineEd.bar, btn = bar && bar.querySelector('button'); if (!btn) return;
@@ -252,7 +275,7 @@ function startInlineEdit(kind, pt) {
   layer.appendChild(el);
   inlineEd = {kind, el};
   positionInlineEdit();
-  render();
+  renderPanelText();
   const bioProxy = isBio ? {
     get value() { return getBioCE(el); },
     set value(v) { setBioCE(el, v); },
@@ -484,16 +507,19 @@ function updatePanelHint(t) {
   if (!reg || view.preview || drag || gizmoBusy || panDrag || spaceDown || (inlineEd && inlineEd.kind === panelHintFor)) { panelHintEl.hidden = true; return; }
   const rect = svg.getBoundingClientRect(); if (!rect.width) { panelHintEl.hidden = true; return; }
   const sx = rect.width / PW, sy = rect.height / PH, r = reg.r;
-  Object.assign(panelHintEl.style, {left: ((r.x + BL) * sx) + 'px', top: ((r.y + BL) * sy) + 'px', width: (r.w * sx) + 'px', height: (r.h * sy) + 'px'});
-  panelHintEl.querySelector('.gh-tip').textContent = reg.tip;
+  const left = (r.x + BL) * sx, top = (r.y + BL) * sy;
+  Object.assign(panelHintEl.style, {left: left + 'px', top: top + 'px', width: (r.w * sx) + 'px', height: (r.h * sy) + 'px'});
+  const tip = panelHintEl._tip || (panelHintEl._tip = panelHintEl.querySelector('.gh-tip'));
+  tip.textContent = reg.tip;
+  panelHintEl._originX = rect.left + left;
+  panelHintEl._originY = rect.top + top;
   panelHintEl.hidden = false;
 }
 // the tip trails the cursor so it never covers the line you're about to click
 function movePanelTip(e) {
-  if (!panelHintEl || panelHintEl.hidden) return;
-  const box = panelHintEl.getBoundingClientRect(), tip = panelHintEl.querySelector('.gh-tip');
-  tip.style.left = (e.clientX - box.left + 14) + 'px';
-  tip.style.top = (e.clientY - box.top + 20) + 'px';
+  if (!panelHintEl || panelHintEl.hidden || !panelHintEl._tip) return;
+  panelHintEl._tip.style.left = (e.clientX - panelHintEl._originX + 14) + 'px';
+  panelHintEl._tip.style.top = (e.clientY - panelHintEl._originY + 20) + 'px';
 }
 function updateBoxHover(target) {
   hoverBox = target || null;
