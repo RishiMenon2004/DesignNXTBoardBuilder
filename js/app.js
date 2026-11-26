@@ -567,8 +567,7 @@ function renderInspector() {
     el.innerHTML = `<h2>Programme sticker</h2><div class="dim">2.2 × 2.2 in · fixed photo corner</div>
       <div class="field"><label>Choose programme <span class="req">required</span></label>
         <div class="stickers" id="iSticker" role="radiogroup" aria-label="Programme sticker"></div>
-        <div class="meta ${!STICKERS[S.profile.sticker] ? 'bad' : ''}" id="imSticker">${STICKERS[S.profile.sticker] ? `Selected: ${STICKERS[S.profile.sticker].label}` : 'Pick a programme sticker before exporting.'}</div></div>
-      <p class="hint">Position and badge colours are locked to the college template.</p>`;
+        <div class="meta ${!STICKERS[S.profile.sticker] ? 'bad' : ''}" id="imSticker">${STICKERS[S.profile.sticker] ? `Selected: ${STICKERS[S.profile.sticker].label}` : 'Pick a programme sticker before exporting.'}</div></div>`;
     buildStickerPicker($('iSticker'));
     syncChoices();
     return;
@@ -618,7 +617,6 @@ function renderInspector() {
       <div class="pxline">Image size: <b>${pxAt(bleedRect(PHOTO()), 300).join(' × ')} px</b> at 300 ppi<span>Minimum ${pxAt(bleedRect(PHOTO()), 150).join(' × ')} px (150 ppi) · includes 3 mm bleed</span></div>
       <label class="row" style="margin:0 0 10px;cursor:pointer"><input type="checkbox" id="iTall" ${S.profile.photoTall ? 'checked' : ''}> Extend photo into the top row</label>` + (ph ? `
       <div class="row"><span>Zoom</span><input type="range" id="iZoom" min="1" max="4" step="0.01" value="${S.profile.photo.zoom}"></div>
-      <p class="hint">Drag the photo on the board to reposition it.</p>
       <div class="row">${ppiBadge(ppiOf(ph, bleedRect(PHOTO()), S.profile.photo.zoom))}<button class="small ghost" id="iReset">Reset crop</button></div>` : `<p class="hint">No photo yet.</p>`) +
       `<label class="btn small" for="photoInput" style="margin-top:6px">${ph ? 'Replace photo' : 'Upload photo'}</label>`;
     bindZoom(S.profile.photo);
@@ -651,10 +649,9 @@ function renderInspector() {
           <button type="button" class="small primary btn-up" id="iUploadNew">+ Upload new image</button>
         </div>
       </div>` + (im ? `<div class="row"><span>Zoom</span><input type="range" id="iZoom" min="1" max="4" step="0.01" value="${b.zoom}"></div>
-      <p class="hint" style="margin-top:0">Drag the image on the board to reposition it.</p>
       <div class="row">${ppiBadge(ppiOf(im, bleedRect(r), b.zoom))}<button class="small ghost" id="iReset">Reset crop</button></div>
       <div class="row"><button class="small" id="iReplace">Replace file</button><button class="small ghost" id="iRemove">Remove image</button></div>`
-      : `<button class="small" id="iUpload">Upload image for this block</button><p class="hint">Or double-click the box, drop a file onto it, or click <b>Change ▾</b> above.</p>`);
+      : `<button class="small" id="iUpload">Upload image for this block</button>`);
     if (im) $('iImgTh').appendChild(thumbCanvas(im, 80));
     const grid = $('iImgGrid');
     if (grid) {

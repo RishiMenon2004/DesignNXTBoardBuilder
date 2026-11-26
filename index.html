@@ -80,7 +80,6 @@
       <div class="tab-pane on" data-lpane="profile" role="tabpanel">
         <div class="pane-head">
           <h2>Profile</h2>
-          <span class="pane-sub">Fixed left column</span>
         </div>
 
         <div class="pane-section">
@@ -90,7 +89,6 @@
             <div class="photoActions">
               <label class="btn small" for="photoInput">Upload photo</label>
               <input type="file" id="photoInput" accept="image/*,.png,.jpg,.jpeg,.heic,.heif,.webp,.svg,.tif,.tiff,.gif,.bmp,.avif" hidden>
-              <p class="hint">Click photo on board to crop &amp; zoom.</p>
             </div>
           </div>
           <label class="tallopt"><input type="checkbox" id="fTall"><span>Extend photo into top row<span class="lite" style="display:block">5 × 7.5 in · left punch hole falls on photo</span></span></label>
@@ -113,7 +111,7 @@
             <div class="seg2" id="segLooking" role="radiogroup" aria-label="Looking for"><button type="button" role="radio" data-look="PLACEMENT">Placement</button><button type="button" role="radio" data-look="INTERNSHIP">4 – 6 mo internship</button></div></div>
           <div class="field"><label>Programme sticker <span class="req">required</span></label>
             <div class="stickers" id="segSticker" role="radiogroup" aria-label="Programme sticker"></div>
-            <div class="meta" id="mSticker">Placed on the corner of your photo. Colours are fixed.</div></div>
+            <div class="meta" id="mSticker"></div></div>
           <div class="field"><label for="fBio">About you</label>
             <textarea id="fBio" rows="8" placeholder="Short descriptive text about your expertise, interests, projects, internship experience…&#10;&#10;Press Enter to start a new paragraph."></textarea>
             <div class="meter"><div class="meterbar"><i id="bioBar"></i></div><span id="mBio"></span></div>
@@ -121,7 +119,6 @@
           <div class="field"><label for="fWeb">Portfolio website</label>
             <input id="fWeb" type="text" placeholder="yourname.com" autocomplete="url">
             <div class="meta" id="mWeb"></div></div>
-          <p class="hint">Fonts, sizes, leading and spacing are locked to the college template.</p>
         </div>
       </div>
 
@@ -135,11 +132,9 @@
           <div class="sec-label">Board colours</div>
           <div class="field"><label>Text panel colour</label><div class="swatches" id="swPanel"></div></div>
           <div class="field"><label>Board background <span class="lite">(empty cells &amp; bleed)</span></label><div class="swatches" id="swBg"></div></div>
-          <p class="hint">9 EIL CMYK inks · hover any swatch for print values.</p>
         </div>
         <div class="pane-section">
           <div class="sec-label">Presets</div>
-          <p class="hint" style="margin:0 0 10px">Uploaded images are kept and re-placed automatically.</p>
           <div class="galgrid" id="galgrid"></div>
         </div>
       </div>
@@ -163,7 +158,6 @@
       <div class="tab-pane" data-lpane="qr" role="tabpanel" hidden>
         <div class="pane-head">
           <h2>WhatsApp QR</h2>
-          <span class="pane-sub">4 × 4 cm print</span>
         </div>
         <div class="pane-section">
           <div class="field"><label for="fPhone">WhatsApp number</label>
@@ -172,7 +166,6 @@
           <div class="qrBlock">
             <div id="qrBig" class="qrBig"></div>
             <p class="hint">Recruiters who scan it get this message pre-filled:<br><em>“Hi, I'm [Recruiters Name] from [Company Name]. Please share your DesigNXT portfolio link for us to review your work further.”</em></p>
-            <p class="hint">Test-scan this preview with your phone.</p>
           </div>
         </div>
       </div>
@@ -284,7 +277,6 @@
             <label><input type="radio" name="pdfmode" value="raw" checked><span><b>Uncompressed</b><i>Largest file · raw image data</i></span></label>
             <label><input type="radio" name="pdfmode" value="lossless"><span><b>Lossless compressed</b><i>Identical pixels · smaller file</i></span></label>
           </div>
-          <p class="hint expinfo" id="expInfo" style="margin-bottom:0">CMYK only · FOGRA39 print profile · photos at original resolution (up to 600 ppi) · CMYK JPEG/TIFF kept as-is</p>
         </div>
         <div class="pane-section">
           <div class="sec-label">Template rules</div>
