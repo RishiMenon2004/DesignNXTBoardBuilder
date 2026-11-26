@@ -853,7 +853,7 @@ async function decodeSVG(blob) {
   for (const u of urls) { try { img = await imgFromURL(u); break; } catch (e) {} }
   if (!img) throw new Error('this page blocks SVG rendering. Open the site directly in Chrome');
   const cv = document.createElement('canvas'); cv.width = W2; cv.height = H2;
-  const cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, W2, H2); cx.drawImage(img, 0, 0, W2, H2);
+  const cx = cv.getContext('2d'); cx.drawImage(img, 0, 0, W2, H2);
   return await createImageBitmap(cv);
 }
 // ---- CMYK sources: detected so they're embedded as-is (never converted again) ----
@@ -948,18 +948,21 @@ async function loadImage(blob, name, kind, id, fromDB) {
   const pw = Math.max(1, Math.round(w * k)), ph = Math.max(1, Math.round(h * k));
   const cvRgb = document.createElement('canvas'); cvRgb.width = pw; cvRgb.height = ph;
   const cxRgb = srgbCtx(cvRgb, {willReadFrequently: true});
-  cxRgb.fillStyle = '#fff'; cxRgb.fillRect(0, 0, pw, ph);
   cxRgb.imageSmoothingQuality = 'high'; cxRgb.drawImage(src, 0, 0, pw, ph);
+  const pxRgb = cxRgb.getImageData(0, 0, pw, ph).data;
+  let hasAlpha = false;
+  for (let i = 3; i < pxRgb.length; i += 4) { if (pxRgb[i] < 255) { hasAlpha = true; break; } }
 
   const cvCmyk = document.createElement('canvas'); cvCmyk.width = pw; cvCmyk.height = ph;
   srgbCtx(cvCmyk, {willReadFrequently: true}).drawImage(cvRgb, 0, 0);
   await softProofCanvas(cvCmyk, cmykInfo && cmykInfo.kind === 'tiff');
 
   await imgModeReady;
-  const toUrl = async c => IMG_MODE === 'data' ? c.toDataURL('image/jpeg', 0.9)
-    : IMG_MODE === 'blob' ? URL.createObjectURL(await new Promise(r => c.toBlob(r, 'image/jpeg', 0.9))) : '';
+  const mime = hasAlpha ? 'image/png' : 'image/jpeg';
+  const toUrl = async c => IMG_MODE === 'data' ? (hasAlpha ? c.toDataURL(mime) : c.toDataURL(mime, 0.9))
+    : IMG_MODE === 'blob' ? URL.createObjectURL(await new Promise(r => c.toBlob(r, mime, hasAlpha ? undefined : 0.9))) : '';
   const [urlRgb, urlCmyk] = await Promise.all([toUrl(cvRgb), toUrl(cvCmyk)]);
-  const o = {id: id || ('i' + (imgSeq++) + '_' + Date.now().toString(36)), name, url: urlCmyk, urlRgb, urlCmyk, w, h, blob, el: src, prev: cvCmyk, prevRgb: cvRgb, prevCmyk: cvCmyk, kind, cmyk: cmykInfo};
+  const o = {id: id || ('i' + (imgSeq++) + '_' + Date.now().toString(36)), name, url: urlCmyk, urlRgb, urlCmyk, w, h, blob, el: src, prev: cvCmyk, prevRgb: cvRgb, prevCmyk: cvCmyk, kind, cmyk: cmykInfo, hasAlpha};
   IMGS.set(o.id, o);
   if (!fromDB) putImage(o);
   return o;
@@ -2204,7 +2207,6 @@ function cmykEngine() {
             rgba[base + i] = proof[i];
             rgba[base + i + 1] = proof[i + 1];
             rgba[base + i + 2] = proof[i + 2];
-            rgba[base + i + 3] = 255;
           }
         }
       };
@@ -2300,9 +2302,12 @@ async function exportPDF() {
       const rows = Math.max(1, Math.min(oh, Math.floor(6e6 / ow))), ky = ch / oh;
       const cv = document.createElement('canvas'); cv.width = ow; cv.height = rows;
       const cx = srgbCtx(cv, {willReadFrequently: true});
+      const bgHex = SWATCHES[S.bg].hex, bgCmyk = SWATCHES[S.bg].c.map(v => Math.round(v * 255));
       for (let y = 0; y < oh; y += rows) {
         const hh = Math.min(rows, oh - y); if (cv.height !== hh) cv.height = hh;
-        cx.setTransform(1, 0, 0, 1, 0, 0); cx.fillStyle = '#fff'; cx.fillRect(0, 0, ow, hh);
+        cx.setTransform(1, 0, 0, 1, 0, 0);
+        if (im.hasAlpha && !keepRgb) { cx.clearRect(0, 0, ow, hh); }
+        else { cx.fillStyle = im.hasAlpha ? bgHex : '#fff'; cx.fillRect(0, 0, ow, hh); }
         cx.imageSmoothingEnabled = ow !== cw; cx.imageSmoothingQuality = 'high';
         cx.drawImage(im.el, ix0, iy0 + y * ky, cw, hh * ky, 0, 0, ow, hh);
         const px = cx.getImageData(0, 0, ow, hh).data;
@@ -2310,6 +2315,22 @@ async function exportPDF() {
           let dst = y * ow * 3;
           for (let i = 0; i < px.length; i += 4) { out[dst++] = px[i]; out[dst++] = px[i + 1]; out[dst++] = px[i + 2]; }
           await say(`Image ${imgNo} of ${nImg}: packing sRGB ${Math.round((y + hh) / oh * 100)}%…`);
+        } else if (im.hasAlpha) {
+          const conv = T.convert(px, ow * hh);
+          let dst = y * ow * 4;
+          for (let i = 0; i < px.length; i += 4, dst += 4) {
+            const a = px[i + 3];
+            if (a === 255) { out[dst] = conv[i]; out[dst + 1] = conv[i + 1]; out[dst + 2] = conv[i + 2]; out[dst + 3] = conv[i + 3]; }
+            else if (a === 0) { out[dst] = bgCmyk[0]; out[dst + 1] = bgCmyk[1]; out[dst + 2] = bgCmyk[2]; out[dst + 3] = bgCmyk[3]; }
+            else {
+              const f = a / 255, inv = 1 - f;
+              out[dst] = Math.round(conv[i] * f + bgCmyk[0] * inv);
+              out[dst + 1] = Math.round(conv[i + 1] * f + bgCmyk[1] * inv);
+              out[dst + 2] = Math.round(conv[i + 2] * f + bgCmyk[2] * inv);
+              out[dst + 3] = Math.round(conv[i + 3] * f + bgCmyk[3] * inv);
+            }
+          }
+          await say(`Image ${imgNo} of ${nImg}: converting to CMYK (FOGRA39) ${Math.round((y + hh) / oh * 100)}%…`);
         } else {
           out.set(T.convert(px, ow * hh), y * ow * 4);
           await say(`Image ${imgNo} of ${nImg}: converting to CMYK (FOGRA39) ${Math.round((y + hh) / oh * 100)}%…`);
