@@ -575,7 +575,7 @@ details.guide ul{margin:6px 0 0;padding-left:16px}
 .box-hover-ring{
   position:absolute;
   pointer-events:none;
-  border:2px solid var(--accent);
+  border:2px solid var(--board-accent,var(--accent));
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.55);
   z-index:11;
 }
@@ -591,7 +591,7 @@ details.guide ul{margin:6px 0 0;padding-left:16px}
   position:absolute;
   left:-2px;
   top:-2px;
-  background:var(--accent);
+  background:var(--board-accent,var(--accent));
   color:#fff;
   font-size:10px;
   font-weight:700;
@@ -801,10 +801,10 @@ body.preview-mode .help-anchor{display:none}
 #board .ov-grid line{stroke:#00000038;stroke-width:1;stroke-dasharray:6 3;vector-effect:non-scaling-stroke}
 #board .ov-trim{fill:none;stroke:#e5322d;stroke-width:1.2;vector-effect:non-scaling-stroke}
 #board .ph-text{font-family:'EIL Sans',system-ui,sans-serif;font-size:20px;fill:#6B6B6B;font-weight:700;letter-spacing:.06em}
-#board .sel{fill:none;stroke:var(--accent);stroke-width:2.5;vector-effect:non-scaling-stroke}
-#board .handle{fill:#fff;stroke:var(--accent);stroke-width:2;vector-effect:non-scaling-stroke;cursor:pointer}
+#board .sel{fill:none;stroke:var(--board-accent,var(--accent));stroke-width:2.5;vector-effect:non-scaling-stroke}
+#board .handle{fill:#fff;stroke:var(--board-accent,var(--accent));stroke-width:2;vector-effect:non-scaling-stroke;cursor:pointer}
 #board .handle.h{cursor:ns-resize}#board .handle.v{cursor:ew-resize}
-#board .draw{fill:#1F6DB322;stroke:var(--accent);stroke-width:2;stroke-dasharray:8 4;vector-effect:non-scaling-stroke}
+#board .draw{fill:#1F6DB322;stroke:var(--board-accent,var(--accent));stroke-width:2;stroke-dasharray:8 4;vector-effect:non-scaling-stroke}
 #board .draw.bad{fill:#c8332433;stroke:var(--err)}
 #board .hole{fill:url(#hatchErr);stroke:var(--err);stroke-width:2;stroke-dasharray:6 4;vector-effect:non-scaling-stroke}
 #board .blocknum{font-family:'EIL Sans',system-ui,sans-serif;font-weight:700;font-size:46px;fill:#fff;paint-order:stroke;stroke:#0000004d;stroke-width:3px}
@@ -1246,7 +1246,6 @@ button.danger-solid:hover{background:#a52619;border-color:#a52619}
 }
 [data-theme="dark"] .rail-btn.on .rail-badge{background:var(--highlight);color:#111113}
 [data-theme="dark"] .rail-badge{color:#111113}
-[data-theme="dark"] .box-hover-ring span,
 [data-theme="dark"] .photo-tall-btn:hover{color:#111113}
 [data-theme="dark"] .thumb.used::after,
 [data-theme="dark"] .thumb .x{background:#111113;color:#F2F0EB}

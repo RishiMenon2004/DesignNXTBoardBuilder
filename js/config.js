@@ -113,6 +113,7 @@ function syncPageTheme() {
   lastThemeKey = key;
   const root = document.documentElement.style;
   root.setProperty('--highlight', panelHex);
+  root.setProperty('--board-accent', darkenHex(bgHex, 0.56));
   if (dark) {
     root.setProperty('--accent', mixHex('#ffffff', bgHex, 0.58));
     root.setProperty('--accent-soft', mixHex('#1B1B1D', bgHex, 0.22));

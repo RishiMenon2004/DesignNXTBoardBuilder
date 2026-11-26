@@ -151,7 +151,7 @@ function render() {
             const pl = place(gt.im, gt.br, gt.obj.zoom, gt.obj.fx, gt.obj.fy, gt.obj.rot);
             out.push(`<g pointer-events="none">` +
               `${rotImgEl(imUrl(gt.im), pl, ' opacity="0.32"')}` +
-              `<rect x="${pl.x}" y="${pl.y}" width="${pl.w}" height="${pl.h}" fill="none" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="6 4" vector-effect="non-scaling-stroke"/>` +
+              `<rect x="${pl.x}" y="${pl.y}" width="${pl.w}" height="${pl.h}" fill="none" stroke="var(--board-accent,var(--accent))" stroke-width="1.5" stroke-dasharray="6 4" vector-effect="non-scaling-stroke"/>` +
               imgMarkup(gt.im, gt.br, pl, 'ghost-fg') +
               (isPanning && Math.abs(gt.obj.fx - 0.5) < 1e-4 && gt.br.w - pl.w < -1 ? `<line x1="${gt.r.x + gt.r.w / 2}" y1="${Math.min(gt.r.y, pl.y)}" x2="${gt.r.x + gt.r.w / 2}" y2="${Math.max(gt.r.y + gt.r.h, pl.y + pl.h)}" stroke="#FF00FF" stroke-width="2" vector-effect="non-scaling-stroke"/>` : '') +
               (isPanning && Math.abs(gt.obj.fy - 0.5) < 1e-4 && gt.br.h - pl.h < -1 ? `<line x1="${Math.min(gt.r.x, pl.x)}" y1="${gt.r.y + gt.r.h / 2}" x2="${Math.max(gt.r.x + gt.r.w, pl.x + pl.w)}" y2="${gt.r.y + gt.r.h / 2}" stroke="#FF00FF" stroke-width="2" vector-effect="non-scaling-stroke"/>` : '') +
