@@ -415,7 +415,14 @@ function render() {
     }
     if (view.trim) {
       out.push(`<rect class="ov-trim" x="0" y="0" width="${W}" height="${H}"/>`);
-      PUNCH_HOLES.forEach(h => out.push(`<circle cx="${h.x}" cy="${h.y}" r="4.6" fill="#5e6262"/>`));
+      PUNCH_HOLES.forEach(h => out.push(
+        `<g class="ov-punch">` +
+        `<line x1="${h.x - 18}" y1="${h.y}" x2="${h.x + 18}" y2="${h.y}" stroke="#e5322d" stroke-width="1.5" vector-effect="non-scaling-stroke"/>` +
+        `<line x1="${h.x}" y1="${h.y - 18}" x2="${h.x}" y2="${h.y + 18}" stroke="#e5322d" stroke-width="1.5" vector-effect="non-scaling-stroke"/>` +
+        `<circle cx="${h.x}" cy="${h.y}" r="11" fill="#ffffff" stroke="#e5322d" stroke-width="2" vector-effect="non-scaling-stroke"/>` +
+        `<circle cx="${h.x}" cy="${h.y}" r="5.5" fill="#111111"/>` +
+        `</g>`
+      ));
     }
     if (drag && drag.mode === 'draw') {
       const d = drawRectFrom(drag), ok = fitsFree(d);
