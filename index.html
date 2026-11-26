@@ -35,6 +35,7 @@
   </div>
 
   <div class="top-right">
+    <button class="ghost small" id="btnGuide" title="Open guided board setup">Setup</button>
     <button class="ghost small" id="btnVersions" title="Saved versions of your board in this browser">Versions</button>
     <button class="ghost small" id="btnOpen" title="Open a saved project file">Open</button>
     <button class="ghost small" id="btnSave" title="Save everything (incl. images) to a project file">Save</button>
@@ -279,6 +280,72 @@
 
 <div class="toast" id="toast"></div>
 <div class="swatch-tip" id="swatchTip" role="tooltip" hidden></div>
+
+<div class="modalWrap" id="onboardDlg" hidden>
+  <div class="modal ob-modal" role="dialog" aria-modal="true" aria-labelledby="obTitle">
+    <div class="ob-top">
+      <div class="ob-steps" role="tablist" aria-label="Setup steps">
+        <button type="button" class="ob-step on" data-obstep="0"><span>01</span> Intro</button>
+        <button type="button" class="ob-step" data-obstep="1"><span>02</span> Details</button>
+        <button type="button" class="ob-step" data-obstep="2"><span>03</span> Colours &amp; Layout</button>
+      </div>
+      <button type="button" class="iconbtn" id="obSkipTop" title="Skip setup" aria-label="Close setup">×</button>
+    </div>
+
+    <!-- Step 1: Intro -->
+    <div class="ob-pane on" data-obpane="0">
+      <div class="ob-tag">15 × 30 in · Print-ready CMYK</div>
+      <h2 id="obTitle" class="ob-hero">Build your DesigNXT placement board.</h2>
+      <p class="ob-lead">Lay out your work on the official École Intuit Lab grid in minutes, check every template rule live, and export a press-ready PDF.</p>
+      <div class="ob-grid">
+        <div class="ob-feat"><b>01 · Official grid</b><span>6-column template with automatic 3 mm bleed and live rule checks.</span></div>
+        <div class="ob-feat"><b>02 · 100% private</b><span>Runs completely in your browser. Your photos never leave your device.</span></div>
+        <div class="ob-feat"><b>03 · True CMYK</b><span>FOGRA39 colour conversion with EIL Sans embedded, ready to print.</span></div>
+      </div>
+    </div>
+
+    <!-- Step 2: Name, Course, Looking for -->
+    <div class="ob-pane" data-obpane="1" hidden>
+      <h2 class="ob-subhead">Tell us about you</h2>
+      <p class="ob-desc">This fills your fixed profile column on the left of the board. You can edit it anytime.</p>
+      <div class="field">
+        <label for="obName">Full name</label>
+        <input id="obName" type="text" autocomplete="name" placeholder="e.g. Aanya Mehta">
+        <div class="meta" id="obNameMeta">Printed in capitals, EIL Sans Bold 20 pt.</div>
+      </div>
+      <div class="field">
+        <label>Course / Programme sticker <span class="req">required</span></label>
+        <div class="stickers ob-stickers" id="obSticker" role="radiogroup" aria-label="Programme sticker"></div>
+      </div>
+      <div class="field">
+        <label>What are you looking for?</label>
+        <div class="seg2" id="obLooking" role="radiogroup" aria-label="Looking for">
+          <button type="button" role="radio" data-look="PLACEMENT">Placement</button>
+          <button type="button" role="radio" data-look="INTERNSHIP">4 – 6 month internship</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 3: Colours + Layout -->
+    <div class="ob-pane" data-obpane="2" hidden>
+      <h2 class="ob-subhead">Pick your colours &amp; starting layout</h2>
+      <p class="ob-desc">Choose from the 9 EIL CMYK inks and a starting grid — every block can be resized or redrawn afterwards.</p>
+      <div class="ob-colors">
+        <div class="field"><label>Text panel colour</label><div class="swatches" id="obSwPanel"></div></div>
+        <div class="field"><label>Board background</label><div class="swatches" id="obSwBg"></div></div>
+      </div>
+      <div class="field">
+        <label>Layout preset</label>
+        <div class="ob-layouts" id="obLayouts"></div>
+      </div>
+    </div>
+
+    <div class="ob-foot">
+      <button type="button" class="ghost" id="obBack">Skip</button>
+      <button type="button" class="primary" id="obNext">Start setup →</button>
+    </div>
+  </div>
+</div>
 
 <div class="modalWrap" id="confirmDlg" hidden>
   <div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="cfTitle" aria-describedby="cfBody">
