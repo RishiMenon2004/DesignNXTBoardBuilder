@@ -1219,13 +1219,29 @@ document.addEventListener('keydown', e => {
 $('btnAutofill').onclick = () => { autofill(false); commit(); };
 
 /* ============================== profile form ============================== */
+const swatchTip = $('swatchTip');
+function showSwatchTip(btn, s) {
+  if (!swatchTip) return;
+  const cmykTxt = `C${Math.round(s.c[0] * 100)} M${Math.round(s.c[1] * 100)} Y${Math.round(s.c[2] * 100)} K${Math.round(s.c[3] * 100)}`;
+  swatchTip.innerHTML = `<span class="st-chip" style="background:${s.hex}"></span><span class="st-txt"><b>${esc(s.name)} · ${esc(s.city)}</b><span>${cmykTxt}</span></span>`;
+  swatchTip.hidden = false;
+  const r = btn.getBoundingClientRect(), tw_ = swatchTip.offsetWidth;
+  const cx = clamp(r.left + r.width / 2, tw_ / 2 + 8, window.innerWidth - tw_ / 2 - 8);
+  swatchTip.style.left = cx + 'px';
+  swatchTip.style.top = (r.top - 8) + 'px';
+}
+function hideSwatchTip() { if (swatchTip) swatchTip.hidden = true; }
+
 function makeSwatches(host, get, set) {
   host.innerHTML = '';
   SWATCHES.forEach((s, i) => {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'sw' + (get() === i ? ' on' : ''); b.style.background = swRGB(i);
-    b.title = `${s.name} (${s.city}) · C${Math.round(s.c[0] * 100)} M${Math.round(s.c[1] * 100)} Y${Math.round(s.c[2] * 100)} K${Math.round(s.c[3] * 100)}`;
-    b.setAttribute('aria-label', s.name);
+    b.setAttribute('aria-label', `${s.name} (${s.city})`);
+    b.onmouseenter = () => showSwatchTip(b, s);
+    b.onfocus = () => showSwatchTip(b, s);
+    b.onmouseleave = hideSwatchTip;
+    b.onblur = hideSwatchTip;
     b.onclick = () => { set(i); host.querySelectorAll('.sw').forEach((x, j) => x.classList.toggle('on', j === i)); };
     host.appendChild(b);
   });
