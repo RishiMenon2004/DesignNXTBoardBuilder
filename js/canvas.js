@@ -302,7 +302,7 @@ function updateGridHover(cell) {
   hoverHintEl.style.width = (w * sx) + 'px';
   hoverHintEl.style.height = (h * sy) + 'px';
   hoverHintEl.classList.toggle('top-row', hoverCell.b === 0);
-  hoverHintEl.querySelector('.gh-tip').textContent = sel ? 'Drag to add box' : 'Click or drag to add box';
+  hoverHintEl.querySelector('.gh-tip').textContent = 'Click or drag to add box';
   hoverHintEl.hidden = false;
 }
 svg.addEventListener('pointerleave', () => { if (hoverCell) updateGridHover(null); if (hoverBox) updateBoxHover(null); });
@@ -409,7 +409,6 @@ function endDrag() {
   const d = drag; drag = null;
   if (d.mode === 'draw') {
     const r = drawRectFrom(d);
-    if (!d.moved && d.hadSel) { render(); return; }          // click on empty space just deselects
     if (fitsFree(r)) {
       const b = newBlock(r.c0, r.c1, r.b0, r.b1);
       S.blocks.push(b); sortBlocks(); sel = {kind: 'block', id: b.id};
