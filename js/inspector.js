@@ -112,7 +112,7 @@ function renderInspector() {
     body.innerHTML = `<div class="sel-img-wrap">
         <button type="button" class="sel-img-btn${isOpen ? ' open' : ''}" id="iImgPickBtn" aria-expanded="${isOpen}">
           <span class="sel-img-th" id="iImgTh">${im ? '' : '+'}</span>
-          <span class="sel-img-meta"><b>${im ? esc(im.name) : 'No image selected'}</b><span>${im ? `${im.w} × ${im.h} px` : (proj.length ? `Choose from ${proj.length} uploaded` : 'Upload an image')}</span></span>
+          <span class="sel-img-meta"><b>${im ? esc(im.name) : 'No image selected'}</b>${im ? `<span>${im.w} × ${im.h} px</span>` : ''}</span>
           <span class="sel-img-chev">${isOpen ? 'Done ▴' : 'Change ▾'}</span>
         </button>
         <div class="sel-img-picker" id="iImgPicker"${isOpen ? '' : ' hidden'}>
