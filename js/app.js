@@ -390,6 +390,12 @@ function render() {
   const body = hasBody ? layoutBody(p.bio, p.web) : layoutBody('Short descriptive text about your expertise, interests, projects in general and internship experience.\nClick here to type directly on the board.', 'yourwebsite.com');
   if (!(inlineEd && inlineEd.kind === 'bio')) {
     body.lines.forEach(l => out.push(`<text x="${TY.bodyX}" y="${l.y}" font-size="${TY.bodySize}" fill="${INK_RGB}"${hasBody ? '' : ' fill-opacity=".55"'}>${esc(l.t)}</text>`));
+  } else if (cleanWeb(p.web)) {
+    let wy = (inlineEd.lastBioY || TY.bodyY) + TY.paraGap;
+    wrap(cleanWeb(p.web), fkBook, TY.bodySize, TY.bodyW).forEach(t => {
+      wy += TY.lead;
+      if (wy <= TY.bodyMaxBase + 0.5) out.push(`<text x="${TY.bodyX}" y="${wy}" font-size="${TY.bodySize}" fill="${INK_RGB}">${esc(t)}</text>`);
+    });
   }
 
   // QR
@@ -1027,14 +1033,19 @@ function positionInlineEdit() {
     const asc = fkBook.ascent / fkBook.unitsPerEm, desc = -fkBook.descent / fkBook.unitsPerEm;
     const halfLead = (TY.lead - TY.bodySize * (asc + desc)) / 2;
     const topY = TY.bodyY - TY.bodySize * asc - halfLead;
-    const h = TY.bodyMaxBase - topY + TY.lead * 0.6;
+    const linePx = TY.lead * scale;
+    const maxH = (TY.bodyMaxBase - topY + TY.lead * 0.6) * scale;
     el.style.left = ((TY.bodyX + BL) * scale) + 'px';
     el.style.top = ((topY + BL) * scale) + 'px';
     el.style.width = (TY.bodyW * scale) + 'px';
-    el.style.height = (h * scale) + 'px';
     el.style.padding = '0';
     el.style.fontSize = (TY.bodySize * scale) + 'px';
-    el.style.lineHeight = (TY.lead * scale) + 'px';
+    el.style.lineHeight = linePx + 'px';
+    el.style.height = linePx + 'px';
+    const sh = Math.min(maxH, Math.max(linePx, el.scrollHeight));
+    el.style.height = sh + 'px';
+    const nLines = Math.max(1, Math.round(sh / linePx));
+    inlineEd.lastBioY = TY.bodyY + (nLines - 1) * TY.lead;
   }
 }
 function startInlineEdit(kind) {
@@ -1042,6 +1053,7 @@ function startInlineEdit(kind) {
   const layer = $('inlineLayer'); if (!layer) return;
   const el = document.createElement(kind === 'name' ? 'input' : 'textarea');
   if (kind === 'name') el.type = 'text';
+  else el.rows = 1;
   el.className = 'inline-ed ' + kind;
   el.value = kind === 'name' ? S.profile.name : S.profile.bio;
   el.placeholder = kind === 'name' ? 'YOUR NAME' : 'Type about yourself…';
@@ -1049,7 +1061,10 @@ function startInlineEdit(kind) {
   inlineEd = {kind, el};
   positionInlineEdit();
   render();
-  el.addEventListener('input', () => applyFieldInput(kind === 'name' ? 'fName' : 'fBio', el));
+  el.addEventListener('input', () => {
+    applyFieldInput(kind === 'name' ? 'fName' : 'fBio', el);
+    if (kind === 'bio') { positionInlineEdit(); render(); }
+  });
   el.addEventListener('keydown', e => {
     if (e.key === 'Escape' || (kind === 'name' && e.key === 'Enter')) { e.preventDefault(); el.blur(); }
   });
