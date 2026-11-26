@@ -180,9 +180,9 @@ body.preview-mode .fclear-btn{display:none}
   font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;
 }
 .fmode:last-child{border-right:0}
-.fmode:hover{background:var(--surface);color:var(--ink)}
+.fmode:hover{background:var(--surface);color:var(--ink);border-color:var(--line)}
 .fmode.on{background:var(--ink);color:var(--paper);position:relative;box-shadow:0 1px 0 var(--ink),0 5px 0 var(--highlight)}
-.fmode.on:hover{background:#2a2a2a}
+.fmode.on:hover{background:#2a2a2a;border-color:var(--line)}
 
 .preview-btn{
   height:32px;padding:0 11px;
