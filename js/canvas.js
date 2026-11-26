@@ -928,6 +928,7 @@ function deleteSelected(fromKey) {
     commit();
     return;
   }
+  closeQuickImgPop();
   S.blocks = S.blocks.filter(k => k.id !== sel.id); sel = null; commit();
 }
 document.addEventListener('keydown', e => {

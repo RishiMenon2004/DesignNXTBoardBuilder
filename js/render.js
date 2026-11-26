@@ -171,6 +171,7 @@ function render() {
   if ($('btnClearLayout')) $('btnClearLayout').disabled = !S.blocks.length;
   syncPageTheme();
   if (typeof updateImgGizmo === 'function') updateImgGizmo();
+  if (typeof quickPopFor !== 'undefined' && quickPopFor && !/^(sticker|looking|phone)$/.test(quickPopFor) && !blockById(quickPopFor)) closeQuickImgPop();
   renderRules(ev);
 }
 function rotImgEl(href, pl, extra = '') {
