@@ -1685,6 +1685,7 @@ function claimTip(target) {
   return el.dataset.tip ? el : null;
 }
 document.addEventListener('pointerover', e => {
+  if (e.buttons || gizmoBusy || panDrag) { tipOwner = null; hideSwatchTip(); return; }
   const el = claimTip(e.target);
   if (el === tipOwner) return;
   tipOwner = el;
@@ -1695,11 +1696,13 @@ document.addEventListener('pointerout', e => {
   if (tipOwner && (!e.relatedTarget || !tipOwner.contains(e.relatedTarget))) { tipOwner = null; hideSwatchTip(); }
 });
 document.addEventListener('focusin', e => {
+  if (!e.target || !e.target.matches || !e.target.matches(':focus-visible')) return;
   const el = claimTip(e.target);
   if (el) { tipOwner = el; showTextTip(el, el.dataset.tip); }
 });
 document.addEventListener('focusout', () => { if (tipOwner) { tipOwner = null; hideSwatchTip(); } });
-document.addEventListener('pointerdown', () => { tipOwner = null; hideSwatchTip(); });
+document.addEventListener('pointerdown', () => { tipOwner = null; hideSwatchTip(); }, true);
+document.addEventListener('wheel', () => { if (tipOwner) { tipOwner = null; hideSwatchTip(); } }, {passive: true, capture: true});
 
 function makeSwatches(host, get, set) {
   host.innerHTML = '';
