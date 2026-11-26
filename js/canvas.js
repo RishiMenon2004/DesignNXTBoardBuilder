@@ -741,6 +741,7 @@ function endDrag() {
       if (coversPunch(b)) toast('Note: a punch hole will go through this block’s top corner. That’s allowed, just keep important content away from the dot.', 4000);
       if (S.blocks.length > MAX_BLOCKS) toast(`That's ${S.blocks.length} blocks. The template allows ${MAX_BLOCKS} at most.`);
       commit();
+      if (d.upX != null) openQuickImgPop(b.id, d.upX, d.upY);
     } else { toast('Blocks can’t overlap the profile or other blocks.'); render(); }
   } else if (d.mode === 'move') {
     svg.style.cursor = '';
