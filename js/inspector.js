@@ -45,7 +45,7 @@ function renderInspector() {
         <div class="meta" id="imPhone"></div></div>
       <div class="qrBlock">
         <div id="qrBig" class="qrBig"></div>
-        <p class="hint">Recruiters who scan it get this message pre-filled:<br><em>“Hi, I'm [Recruiters Name] from [Company Name]. Please share your DesigNXT portfolio link for us to review your work further.”</em></p>
+        <div class="qr-msg-prev"><span class="qr-msg-lbl">Pre-filled WhatsApp message</span><p>${esc(RECRUITER_MSG)}</p></div>
       </div>`;
     makeBioField($('ipBio'));
     $('ipName').value = p.name; $('ipBio').value = p.bio; $('ipWeb').value = p.web;
