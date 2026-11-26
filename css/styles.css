@@ -516,8 +516,8 @@ details.guide ul{margin:6px 0 0;padding-left:16px}
   box-shadow:0 4px 14px #00000033;
 }
 /* profile-block hints: thinner outline so the text underneath stays readable */
-/* outline sits just outside the part it marks, so it frames the white name bar instead of eating into it */
-.grid-hover-hint.panel-hint{background:rgba(17,17,17,.06);border:0;outline:1.5px dashed rgba(17,17,17,.5);outline-offset:2px;z-index:13}
+/* 1px dashed line on the inside edge of the part it marks, flush with no gap */
+.grid-hover-hint.panel-hint{background:rgba(17,17,17,.06);border:0;outline:1px dashed rgba(17,17,17,.55);outline-offset:-1px;z-index:13}
 .grid-hover-hint.panel-hint .gh-tip{bottom:auto;transform:none;z-index:1}
 .grid-hover-hint.top-row .gh-tip{
   bottom:auto;
