@@ -1969,14 +1969,32 @@ function closeOnboard() {
   wrap.hidden = true;
   try { localStorage.setItem(ONBOARD_KEY, '1'); } catch (e) {}
 }
+function validateObDetails() {
+  if (!nameText()) {
+    const m = $('obNameMeta');
+    if (m) { m.textContent = 'Please enter your full name to continue.'; m.classList.add('bad'); }
+    if ($('obName')) $('obName').focus();
+    return false;
+  }
+  return true;
+}
 if ($('btnGuide')) $('btnGuide').onclick = () => openOnboard(0);
-if ($('obSkipTop')) $('obSkipTop').onclick = closeOnboard;
 if ($('obBack')) $('obBack').onclick = () => { if (obStep === 0) closeOnboard(); else renderObStep(obStep - 1); };
-if ($('obNext')) $('obNext').onclick = () => { if (obStep < 2) renderObStep(obStep + 1); else closeOnboard(); };
-document.querySelectorAll('[data-obstep]').forEach(b => { b.onclick = () => renderObStep(+b.dataset.obstep); });
+if ($('obNext')) $('obNext').onclick = () => {
+  if (obStep === 1 && !validateObDetails()) return;
+  if (obStep < 2) renderObStep(obStep + 1); else closeOnboard();
+};
+document.querySelectorAll('[data-obstep]').forEach(b => {
+  b.onclick = () => {
+    const target = +b.dataset.obstep;
+    if (target > 1 && obStep === 1 && !validateObDetails()) return;
+    renderObStep(target);
+  };
+});
 if ($('obName')) $('obName').addEventListener('input', () => {
   applyFieldInput('fName', $('obName'));
-  if ($('obNameMeta')) $('obNameMeta').textContent = $('mName').textContent;
+  const m = $('obNameMeta');
+  if (m) { m.textContent = $('mName').textContent; m.classList.remove('bad'); }
 });
 if ($('obLooking')) $('obLooking').querySelectorAll('[data-look]').forEach(c => {
   c.onclick = () => { S.profile.looking = c.dataset.look; syncChoices(); commit(); };
