@@ -439,7 +439,7 @@ details.guide ul{margin:6px 0 0;padding-left:16px}
   display:flex;
   align-items:center;
   justify-content:center;
-  padding:56px 20px 20px;
+  padding:56px 20px;               /* equal top/bottom so the board sits dead-centre; top clears the floating toolbar */
   overflow:hidden;
   position:relative;
   overscroll-behavior:contain;
