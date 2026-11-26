@@ -2047,11 +2047,14 @@ function spellIssues() {
   words.slice(0, 5).forEach(x => { x.sug = sp[0].suggest(x.w).concat(sp[1] ? sp[1].suggest(x.w) : []).filter((v, i, a) => a.indexOf(v) === i).slice(0, 3); });
   return {words};
 }
-let spellDismissed = '';
+let spellDismissed = '', cachedSpell = {words: []};
 function renderSpell(force) {
   if (!SPELL) return;
+  const prevSig = JSON.stringify(cachedSpell.words.map(x => x.w));
   const iss = spellIssues(), pop = $('spellPop');
+  cachedSpell = iss;
   const sig = JSON.stringify(iss.words.map(x => x.w));
+  if (sig !== prevSig) scheduleEval();
   if (!iss.words.length) { pop.hidden = true; return; }
   if (!force && sig === spellDismissed) return;
   pop.hidden = false;
