@@ -138,8 +138,10 @@ const IMGS = new Map();   // id -> {id,name,url,w,h,blob,el,kind}
 let S = {
   v: 3,
   profile: {name: '', looking: 'PLACEMENT', sticker: null, bio: '', web: '', cc: '91', phone: '', panel: DEF_PANEL, photo: null, photoTall: false},
-  bg: DEF_BG, blocks: [], parked: [], library: [], nextId: 1, pdfMode: 'raw',
+  bg: DEF_BG, blocks: [], parked: [], library: [], nextId: 1, pdfMode: 'raw', colorMode: 'cmyk',
 };
+const imUrl = im => S.colorMode === 'rgb' ? (im.urlRgb || im.url) : (im.urlCmyk || im.url);
+const imPrev = im => S.colorMode === 'rgb' ? (im.prevRgb || im.prev) : (im.prevCmyk || im.prev);
 let sel = null;           // {kind:'block', id} | {kind:'photo'}
 let drag = null;
 const view = {grid: true, zones: false, trim: true};
@@ -434,7 +436,7 @@ function render() {
 }
 // On-board image: <image> with a data:/blob: URL, or: where a preview blocks image URLs: a canvas in a foreignObject
 function imgMarkup(im, r, pl, key) {
-  if (IMG_MODE !== 'canvas') return `<clipPath id="cp-${key}"><rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}"/></clipPath><image href="${im.url}" x="${pl.x}" y="${pl.y}" width="${pl.w}" height="${pl.h}" preserveAspectRatio="none" clip-path="url(#cp-${key})"/>`;
+  if (IMG_MODE !== 'canvas') return `<clipPath id="cp-${key}"><rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}"/></clipPath><image href="${imUrl(im)}" x="${pl.x}" y="${pl.y}" width="${pl.w}" height="${pl.h}" preserveAspectRatio="none" clip-path="url(#cp-${key})"/>`;
   return `<foreignObject x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}"><canvas xmlns="http://www.w3.org/1999/xhtml" style="width:100%;height:100%;display:block" data-img="${im.id}" data-r="${[r.x, r.y, r.w, r.h].join(',')}" data-p="${[pl.x, pl.y, pl.w, pl.h].join(',')}"></canvas></foreignObject>`;
 }
 function paintCanvases() {
@@ -442,13 +444,13 @@ function paintCanvases() {
     const im = IMGS.get(cv.dataset.img); if (!im) return;
     const [x, y, w, h] = cv.dataset.r.split(',').map(Number), [px, py, pw, ph] = cv.dataset.p.split(',').map(Number);
     const k = 1.2; cv.width = Math.round(w * k); cv.height = Math.round(h * k);
-    cv.getContext('2d').drawImage(im.prev, (px - x) * k, (py - y) * k, pw * k, ph * k);
+    cv.getContext('2d').drawImage(imPrev(im), (px - x) * k, (py - y) * k, pw * k, ph * k);
   });
 }
 function thumbCanvas(im, size) {   // URL-free thumbnail
-  const cv = document.createElement('canvas'); cv.width = cv.height = size;
-  const s = Math.max(size / im.prev.width, size / im.prev.height), w = im.prev.width * s, h = im.prev.height * s;
-  cv.getContext('2d').drawImage(im.prev, (size - w) / 2, (size - h) / 2, w, h);
+  const cv = document.createElement('canvas'), pr = imPrev(im); cv.width = cv.height = size;
+  const s = Math.max(size / pr.width, size / pr.height), w = pr.width * s, h = pr.height * s;
+  cv.getContext('2d').drawImage(pr, (size - w) / 2, (size - h) / 2, w, h);
   cv.style.cssText = 'width:100%;height:100%;display:block';
   return cv;
 }
@@ -779,19 +781,23 @@ async function loadImage(blob, name, kind, id, fromDB) {
   }
   const w = src.naturalWidth || src.width, h = src.naturalHeight || src.height;
   const cmykInfo = await detectCmyk(blob, name, w, h);
-  // small preview for the on-screen board, soft-proofed through Coated FOGRA39 CMYK;
-  // explicit sRGB canvas normalises Chrome vs Firefox colour management
-  const k = Math.min(1, 1800 / Math.max(w, h)), cv = document.createElement('canvas');
-  cv.width = Math.max(1, Math.round(w * k)); cv.height = Math.max(1, Math.round(h * k));
-  const cx = srgbCtx(cv, {willReadFrequently: true});
-  cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height);
-  cx.imageSmoothingQuality = 'high'; cx.drawImage(src, 0, 0, cv.width, cv.height);
-  await softProofCanvas(cv, cmykInfo && cmykInfo.kind === 'tiff');
+  // build both sRGB preview and FOGRA39 CMYK soft-proof preview so switching colour modes is instant
+  const k = Math.min(1, 1800 / Math.max(w, h));
+  const pw = Math.max(1, Math.round(w * k)), ph = Math.max(1, Math.round(h * k));
+  const cvRgb = document.createElement('canvas'); cvRgb.width = pw; cvRgb.height = ph;
+  const cxRgb = srgbCtx(cvRgb, {willReadFrequently: true});
+  cxRgb.fillStyle = '#fff'; cxRgb.fillRect(0, 0, pw, ph);
+  cxRgb.imageSmoothingQuality = 'high'; cxRgb.drawImage(src, 0, 0, pw, ph);
+
+  const cvCmyk = document.createElement('canvas'); cvCmyk.width = pw; cvCmyk.height = ph;
+  srgbCtx(cvCmyk, {willReadFrequently: true}).drawImage(cvRgb, 0, 0);
+  await softProofCanvas(cvCmyk, cmykInfo && cmykInfo.kind === 'tiff');
+
   await imgModeReady;
-  let url = '';
-  if (IMG_MODE === 'data') url = cv.toDataURL('image/jpeg', 0.9);
-  else if (IMG_MODE === 'blob') url = URL.createObjectURL(await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.9)));
-  const o = {id: id || ('i' + (imgSeq++) + '_' + Date.now().toString(36)), name, url, w, h, blob, el: src, prev: cv, kind, cmyk: cmykInfo};
+  const toUrl = async c => IMG_MODE === 'data' ? c.toDataURL('image/jpeg', 0.9)
+    : IMG_MODE === 'blob' ? URL.createObjectURL(await new Promise(r => c.toBlob(r, 'image/jpeg', 0.9))) : '';
+  const [urlRgb, urlCmyk] = await Promise.all([toUrl(cvRgb), toUrl(cvCmyk)]);
+  const o = {id: id || ('i' + (imgSeq++) + '_' + Date.now().toString(36)), name, url: urlCmyk, urlRgb, urlCmyk, w, h, blob, el: src, prev: cvCmyk, prevRgb: cvRgb, prevCmyk: cvCmyk, kind, cmyk: cmykInfo};
   IMGS.set(o.id, o);
   if (!fromDB) putImage(o);
   return o;
@@ -1543,7 +1549,7 @@ function migrate(st) {
   const fix = i => (i >= 0 && i < SWATCHES.length) ? i : 0;
   p.panel = p.panel == null ? DEF_PANEL : fix(p.panel); st.bg = st.bg == null ? DEF_BG : fix(st.bg);
   (st.blocks || []).forEach(b => { if (b.color != null) b.color = fix(b.color); });
-  st.parked = st.parked || []; st.library = st.library || []; st.pdfMode = st.pdfMode === 'lossless' ? 'lossless' : 'raw'; st.v = 3; st.profile = p;
+  st.parked = st.parked || []; st.library = st.library || []; st.pdfMode = st.pdfMode === 'lossless' ? 'lossless' : 'raw'; st.colorMode = st.colorMode === 'rgb' ? 'rgb' : 'cmyk'; st.v = 3; st.profile = p;
   return st;
 }
 async function loadState(st) {
@@ -1608,6 +1614,16 @@ async function nextNumber(kind) {
 }
 
 /* ---------- form hydrate ---------- */
+function syncColorModeUI() {
+  const rgb = S.colorMode === 'rgb';
+  document.querySelectorAll('input[name=colormode]').forEach(r => { r.checked = r.value === (rgb ? 'rgb' : 'cmyk'); });
+  const badge = $('boardSpecBadge');
+  if (badge) badge.textContent = rgb ? '15 × 30 in · RGB IMAGES' : '15 × 30 in · CMYK FOGRA39';
+  const info = $('expInfo');
+  if (info) info.textContent = rgb
+    ? 'Photos kept in sRGB (ICC-tagged) for wider digital-print gamut · template vectors & stickers in CMYK · up to 600 ppi'
+    : 'CMYK only · FOGRA39 print profile · photos at original resolution (up to 600 ppi) · CMYK JPEG/TIFF kept as-is';
+}
 function hydrateForm() {
   const p = S.profile;
   $('fName').value = p.name; $('fBio').value = p.bio; $('fWeb').value = p.web;
@@ -1618,8 +1634,10 @@ function hydrateForm() {
   makeSwatches($('swBg'), () => S.bg, i => { S.bg = i; commit(); });
   syncChoices();
   document.querySelectorAll('input[name=pdfmode]').forEach(r => { r.checked = r.value === (S.pdfMode || 'raw'); });
+  syncColorModeUI();
 }
 document.querySelectorAll('input[name=pdfmode]').forEach(r => r.onchange = () => { S.pdfMode = r.value; record(); persistSoon(); });
+document.querySelectorAll('input[name=colormode]').forEach(r => r.onchange = () => { S.colorMode = r.value === 'rgb' ? 'rgb' : 'cmyk'; syncColorModeUI(); commit(); });
 
 /* ---------- Safari: remind students to keep a backup file ---------- */
 const UA = navigator.userAgent;
@@ -1817,14 +1835,17 @@ async function exportPDF() {
     const box = (r, c) => page.drawRectangle({x: X(r.x), y: Y(r.y, r.h), width: r.w, height: r.h, color: cmyk(...c)});
     const text = (s, x, y, size, font, c) => page.drawText(s, {x: X(x), y: Y(y), size, font, color: cmyk(...c)});
 
-    const lossless = S.pdfMode === 'lossless';
-    const T = await cmykEngine();
+    const lossless = S.pdfMode === 'lossless', keepRgb = S.colorMode === 'rgb';
+    const T = keepRgb ? null : await cmykEngine();
+    const srgbIccRef = keepRgb ? doc.context.register(doc.context.flateStream(b64u8(ICC_SRGB_B64), {N: 3, Alternate: PDFName.of('DeviceRGB')})) : null;
+    const srgbCS = keepRgb ? doc.context.obj([PDFName.of('ICCBased'), srgbIccRef]) : null;
     let imgNo = 0, nImg = 0, bytesRaw = 0;
-    const imageStream = (bytes, w, h) => {
-      const dict = {Type: 'XObject', Subtype: 'Image', Width: w, Height: h, ColorSpace: 'DeviceCMYK', BitsPerComponent: 8};
+    const imageStream = (bytes, w, h, isRgb) => {
+      const ch = isRgb ? 3 : 4;
+      const dict = {Type: 'XObject', Subtype: 'Image', Width: w, Height: h, ColorSpace: isRgb ? srgbCS : 'DeviceCMYK', BitsPerComponent: 8};
       if (!lossless) return doc.context.stream(bytes, dict);
-      for (let y = 0; y < h; y++) { const o = y * w * 4; for (let i = o + w * 4 - 1; i >= o + 4; i--) bytes[i] = bytes[i] - bytes[i - 4]; }   // TIFF predictor 2 (lossless)
-      return doc.context.flateStream(bytes, {...dict, DecodeParms: {Predictor: 2, Colors: 4, BitsPerComponent: 8, Columns: w}});
+      for (let y = 0; y < h; y++) { const o = y * w * ch; for (let i = o + w * ch - 1; i >= o + ch; i--) bytes[i] = bytes[i] - bytes[i - ch]; }   // TIFF predictor 2 (lossless)
+      return doc.context.flateStream(bytes, {...dict, DecodeParms: {Predictor: 2, Colors: ch, BitsPerComponent: 8, Columns: w}});
     };
     const place_ = (ref, x, y, w, h, r) => {
       const name = page.node.newXObject('Im', ref);
@@ -1858,10 +1879,11 @@ async function exportPDF() {
         bytesRaw += out.length;
         return place_(doc.context.register(imageStream(out, cw, ch)), gx, gy, gw, gh, r);
       }
-      // 3) RGB → CMYK through the FOGRA39 print profile, at native resolution (reduced only above 600 ppi), in strips
+      // 3) RGB image: either keep ICC-tagged sRGB (wider digital-print gamut) or convert to CMYK (FOGRA39), at native resolution (up to 600 ppi)
       let ow = cw, oh = ch;
       if (ppi > PPI_MAX) { const k = PPI_MAX / ppi; ow = Math.max(1, Math.round(cw * k)); oh = Math.max(1, Math.round(ch * k)); }
-      const out = new Uint8Array(ow * oh * 4);
+      const nc = keepRgb ? 3 : 4;
+      const out = new Uint8Array(ow * oh * nc);
       const rows = Math.max(1, Math.min(oh, Math.floor(6e6 / ow))), ky = ch / oh;
       const cv = document.createElement('canvas'); cv.width = ow; cv.height = rows;
       const cx = srgbCtx(cv, {willReadFrequently: true});
@@ -1871,12 +1893,18 @@ async function exportPDF() {
         cx.imageSmoothingEnabled = ow !== cw; cx.imageSmoothingQuality = 'high';
         cx.drawImage(im.el, ix0, iy0 + y * ky, cw, hh * ky, 0, 0, ow, hh);
         const px = cx.getImageData(0, 0, ow, hh).data;
-        out.set(T.convert(px, ow * hh), y * ow * 4);
-        await say(`Image ${imgNo} of ${nImg}: converting to CMYK (FOGRA39) ${Math.round((y + hh) / oh * 100)}%…`);
+        if (keepRgb) {
+          let dst = y * ow * 3;
+          for (let i = 0; i < px.length; i += 4) { out[dst++] = px[i]; out[dst++] = px[i + 1]; out[dst++] = px[i + 2]; }
+          await say(`Image ${imgNo} of ${nImg}: packing sRGB ${Math.round((y + hh) / oh * 100)}%…`);
+        } else {
+          out.set(T.convert(px, ow * hh), y * ow * 4);
+          await say(`Image ${imgNo} of ${nImg}: converting to CMYK (FOGRA39) ${Math.round((y + hh) / oh * 100)}%…`);
+        }
       }
       cv.width = cv.height = 1;
       bytesRaw += out.length;
-      return place_(doc.context.register(imageStream(out, ow, oh)), gx, gy, gw, gh, r);
+      return place_(doc.context.register(imageStream(out, ow, oh, keepRgb)), gx, gy, gw, gh, r);
     };
     nImg = S.blocks.filter(b => b.type === 'image').length + 1;
     // tell printers which CMYK condition the file was made for (PDF/X-style output intent)
@@ -1911,7 +1939,7 @@ async function exportPDF() {
     const vn = await nextNumber('pdf');
     download(new Blob([bytes], {type: 'application/pdf'}), `${fileBase()}_v${vn}.pdf`);
     addVersion('export', `Exported PDF v${vn}`);
-    st.textContent = `Exported v${vn} · ${(bytes.length / 1048576).toFixed(0)} MB · ${lossless ? 'lossless compressed' : 'uncompressed'} · CMYK (FOGRA39) · 15.24 × 30.24 in incl. 3 mm bleed. Open it and proofread before uploading.`;
+    st.textContent = `Exported v${vn} · ${(bytes.length / 1048576).toFixed(0)} MB · ${lossless ? 'lossless compressed' : 'uncompressed'} · ${keepRgb ? 'sRGB images + CMYK vectors' : 'CMYK (FOGRA39)'} · 15.24 × 30.24 in incl. 3 mm bleed. Open it and proofread before uploading.`;
     toast(`PDF v${vn} exported. A copy of this board is in Versions.`);
   } catch (err) {
     console.error(err); st.textContent = 'Export failed: ' + err.message; st.classList.add('bad');
