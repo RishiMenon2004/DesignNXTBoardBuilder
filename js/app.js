@@ -1369,6 +1369,12 @@ document.addEventListener('keydown', e => {
 });
 document.addEventListener('keyup', e => { if (e.code === 'Space' && spaceDown) { e.preventDefault(); spaceDown = false; stage.classList.remove('panmode'); } });
 stage.addEventListener('pointerdown', e => {
+  if (e.button === 0 && !spaceDown && e.target === stage) {
+    closeInlineEdit();
+    if (sel) { sel = null; render(); renderInspector(); renderLibrary(); }
+  }
+});
+stage.addEventListener('pointerdown', e => {
   if (!(spaceDown || e.button === 1)) return;
   e.preventDefault(); e.stopPropagation();
   panDrag = {x: e.clientX, y: e.clientY, px: panX, py: panY, id: e.pointerId};
