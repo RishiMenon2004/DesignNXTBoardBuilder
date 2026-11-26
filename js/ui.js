@@ -358,9 +358,6 @@ function applyPhoneInput(ccEl, phEl) {
 }
 function updateMeters() {
   const p = S.profile;
-  const nw = tw(fkBold, nameText(), TY.nameSize);
-  const nameMsg = nameText() ? `${Math.round(nw / TY.nameMaxW * 100)}% of name bar used` : '';
-  if ($('imName')) $('imName').textContent = nameMsg;
   const L = layoutBody(p.bio, p.web);
   const used = L.lines.length ? (L.lastY - TY.bodyY + TY.lead) / (TY.bodyMaxBase - TY.bodyY + TY.lead) : 0;
   const left = Math.floor((TY.bodyMaxBase - L.lastY) / TY.lead + 1e-6);

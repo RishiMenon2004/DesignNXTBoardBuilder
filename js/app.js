@@ -80,11 +80,7 @@ document.querySelectorAll('[data-obstep]').forEach(b => {
 if ($('obName')) $('obName').addEventListener('input', () => {
   applyFieldInput('fName', $('obName'));
   const m = $('obNameMeta');
-  if (m) {
-    const nw = tw(fkBold, nameText(), TY.nameSize);
-    m.textContent = nameText() ? `${Math.round(nw / TY.nameMaxW * 100)}% of name bar used` : '';
-    m.classList.remove('bad');
-  }
+  if (m) { m.textContent = ''; m.classList.remove('bad'); }
 });
 if ($('obLooking')) $('obLooking').querySelectorAll('[data-look]').forEach(c => {
   c.onclick = () => { S.profile.looking = c.dataset.look; syncChoices(); commit(); };

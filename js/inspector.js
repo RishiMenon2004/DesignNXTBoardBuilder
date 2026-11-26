@@ -30,8 +30,7 @@ function renderInspector() {
     el.innerHTML = `<h2>Profile block</h2><div class="dim">5 × 10 in · fixed text column</div>
       <div class="field"><label>Text panel colour</label><div class="swatches" id="ipSw"></div></div>
       <div class="field"><label for="ipName">Full name</label>
-        <input id="ipName" type="text" placeholder="e.g. Aanya Mehta">
-        <div class="meta" id="imName"></div></div>
+        <input id="ipName" type="text" placeholder="e.g. Aanya Mehta"></div>
       <div class="field"><label>Looking for</label>
         <div class="seg2" id="ipLooking" role="radiogroup" aria-label="Looking for"><button type="button" role="radio" data-look="PLACEMENT">Placement</button><button type="button" role="radio" data-look="INTERNSHIP">4 – 6 mo internship</button></div></div>
       <div class="field"><div class="label-row"><label for="ipBio">About you</label><button type="button" class="fmt-btn small-fmt" id="ipBold" title="Bold (Ctrl+B)" aria-label="Bold"><b>B</b></button></div>
