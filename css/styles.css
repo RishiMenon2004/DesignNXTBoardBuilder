@@ -330,6 +330,10 @@ details.guide summary{cursor:pointer;font-weight:700;text-transform:uppercase;le
 details.guide ul{margin:6px 0 0;padding-left:16px}
 
 .qrBlock{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;margin-top:12px}
+.insp-quick{display:flex;flex-direction:column;gap:6px}
+.insp-quick button{display:flex;align-items:center;justify-content:space-between;width:100%;padding:8px 10px;background:var(--paper);border:1px solid var(--line);font-size:12px;font-weight:700;color:var(--ink);text-align:left}
+.insp-quick button:hover{border-color:var(--ink);background:var(--paper2)}
+.insp-quick button span:last-child{color:var(--muted);font-weight:400}
 .qrBig{
   width:156px;height:156px;flex:none;background:var(--paper);
   border:1px solid var(--ink);padding:6px;

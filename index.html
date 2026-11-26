@@ -51,11 +51,7 @@
   <!-- LEFT: Figma-style icon rail + tabbed panel -->
   <aside class="left-dock" id="leftDock" aria-label="Board tools">
     <nav class="rail" role="tablist" aria-label="Sidebar tabs" aria-orientation="vertical">
-      <button type="button" class="rail-btn on" role="tab" aria-selected="true" data-ltab="profile" title="Profile &amp; bio">
-        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="6.5" r="3.2"/><path d="M4 16.5c0-3 2.7-5 6-5s6 2 6 5"/></svg>
-        <span>Profile</span>
-      </button>
-      <button type="button" class="rail-btn" role="tab" aria-selected="false" data-ltab="layouts" title="Board layouts">
+      <button type="button" class="rail-btn on" role="tab" aria-selected="true" data-ltab="layouts" title="Board layouts">
         <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="6" height="14" rx="1.2"/><rect x="11" y="3" width="6" height="6" rx="1.2"/><rect x="11" y="11" width="6" height="6" rx="1.2"/></svg>
         <span>Layouts</span>
       </button>
@@ -63,10 +59,6 @@
         <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3.5" width="14" height="13" rx="1.5"/><circle cx="7.2" cy="7.8" r="1.2"/><path d="M3.5 14l4-3.8 3 2.8 2.2-2 3.8 3.5"/></svg>
         <span>Images</span>
         <em class="rail-badge" id="imgCountBadge" hidden>0</em>
-      </button>
-      <button type="button" class="rail-btn" role="tab" aria-selected="false" data-ltab="qr" title="WhatsApp QR">
-        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="5.5" height="5.5" rx=".8"/><rect x="11.5" y="3" width="5.5" height="5.5" rx=".8"/><rect x="3" y="11.5" width="5.5" height="5.5" rx=".8"/><path d="M11.5 11.5h2v2h-2zM15.5 11.5v2M11.5 15.5h5.5M15.5 15.5v1.5"/></svg>
-        <span>QR</span>
       </button>
 
       <div class="rail-spacer"></div>
@@ -76,54 +68,10 @@
     </nav>
 
     <div class="left-panel" id="leftPanel">
-      <!-- TAB: Profile -->
-      <div class="tab-pane on" data-lpane="profile" role="tabpanel">
-        <div class="pane-head">
-          <h2>Profile</h2>
-        </div>
-
-        <div class="pane-section">
-          <div class="sec-label">Profile photo</div>
-          <div class="photoRow">
-            <div class="photoThumb" id="photoThumb"><span>No photo</span></div>
-            <div class="photoActions">
-              <label class="btn small" for="photoInput">Upload photo</label>
-              <input type="file" id="photoInput" accept="image/*,.png,.jpg,.jpeg,.heic,.heif,.webp,.svg,.tif,.tiff,.gif,.bmp,.avif" hidden>
-            </div>
-          </div>
-          <label class="tallopt"><input type="checkbox" id="fTall"><span>Extend photo into top row<span class="lite" style="display:block">5 × 7.5 in · left punch hole falls on photo</span></span></label>
-          <details class="guide"><summary>Face-shot guidelines</summary>
-            <ul>
-              <li>Professional, eye contact with the camera, up to mid-chest.</li>
-              <li>Appropriately dressed; you are the only person in the frame.</li>
-              <li>No side angles, glare, face tattoos, or very tight crops.</li>
-              <li>Background should let your face stand out.</li>
-            </ul>
-          </details>
-        </div>
-
-        <div class="pane-section">
-          <div class="sec-label">Your details</div>
-          <div class="field"><label for="fName">Full name</label>
-            <input id="fName" type="text" autocomplete="name" placeholder="e.g. Aanya Mehta">
-            <div class="meta" id="mName"></div></div>
-          <div class="field"><label>Looking for</label>
-            <div class="seg2" id="segLooking" role="radiogroup" aria-label="Looking for"><button type="button" role="radio" data-look="PLACEMENT">Placement</button><button type="button" role="radio" data-look="INTERNSHIP">4 – 6 mo internship</button></div></div>
-          <div class="field"><label>Programme sticker <span class="req">required</span></label>
-            <div class="stickers" id="segSticker" role="radiogroup" aria-label="Programme sticker"></div>
-            <div class="meta" id="mSticker"></div></div>
-          <div class="field"><label for="fBio">About you</label>
-            <textarea id="fBio" rows="8" placeholder="Short descriptive text about your expertise, interests, projects, internship experience…&#10;&#10;Press Enter to start a new paragraph."></textarea>
-            <div class="meter"><div class="meterbar"><i id="bioBar"></i></div><span id="mBio"></span></div>
-            <div class="spellpop" id="spellPop" role="status" aria-live="polite" hidden></div></div>
-          <div class="field"><label for="fWeb">Portfolio website</label>
-            <input id="fWeb" type="text" placeholder="yourname.com" autocomplete="url">
-            <div class="meta" id="mWeb"></div></div>
-        </div>
-      </div>
+      <input type="file" id="photoInput" accept="image/*,.png,.jpg,.jpeg,.heic,.heif,.webp,.svg,.tif,.tiff,.gif,.bmp,.avif" hidden>
 
       <!-- TAB: Layouts & Colours -->
-      <div class="tab-pane" data-lpane="layouts" role="tabpanel" hidden>
+      <div class="tab-pane on" data-lpane="layouts" role="tabpanel">
         <div class="pane-head">
           <h2>Layouts</h2>
           <button type="button" class="ghost xs" id="btnClearLayout" title="Remove all shape blocks">Clear blocks</button>
@@ -151,22 +99,6 @@
             <button type="button" class="btn small ghost" id="btnAutofill">Auto-fill</button>
           </div>
           <div class="library" id="library"><p class="hint">Upload your project photographs. Click a thumbnail to place it in the selected block, or drop files straight onto any box.</p></div>
-        </div>
-      </div>
-
-      <!-- TAB: WhatsApp QR -->
-      <div class="tab-pane" data-lpane="qr" role="tabpanel" hidden>
-        <div class="pane-head">
-          <h2>WhatsApp QR</h2>
-        </div>
-        <div class="pane-section">
-          <div class="field"><label for="fPhone">WhatsApp number</label>
-            <div class="phone"><span>+</span><input id="fCC" type="text" inputmode="numeric" pattern="[0-9]*" value="91" maxlength="3" aria-label="Country code"><input id="fPhone" type="tel" inputmode="numeric" pattern="[0-9]*" maxlength="16" placeholder="9876543210" aria-label="10-digit WhatsApp number" autocomplete="tel-national"></div>
-            <div class="meta" id="mPhone"></div></div>
-          <div class="qrBlock">
-            <div id="qrBig" class="qrBig"></div>
-            <p class="hint">Recruiters who scan it get this message pre-filled:<br><em>“Hi, I'm [Recruiters Name] from [Company Name]. Please share your DesigNXT portfolio link for us to review your work further.”</em></p>
-          </div>
         </div>
       </div>
     </div>

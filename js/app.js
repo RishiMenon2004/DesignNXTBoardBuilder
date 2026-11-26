@@ -595,7 +595,16 @@ let imgPickerOpenFor = null;
 function renderInspector() {
   const el = $('inspector');
   if (!sel) {
-    el.innerHTML = `<h2>Inspector</h2><p class="hint" style="margin:0">Click any <b>block</b>, <b>profile photo</b>, <b>profile text panel</b>, or <b>sticker</b> on the board to edit it here. Drag across empty cells to draw a new block.</p>`;
+    el.innerHTML = `<h2>Inspector</h2><p class="hint" style="margin:0 0 12px">Click any <b>block</b>, <b>profile photo</b>, <b>profile text panel</b>, or <b>sticker</b> on the board to edit it here. Drag across empty cells to draw a new block.</p>
+      <div class="sec-label">Quick edit</div>
+      <div class="insp-quick">
+        <button type="button" data-qsel="panel"><span>Profile text &amp; QR</span><span>→</span></button>
+        <button type="button" data-qsel="photo"><span>Profile photo</span><span>→</span></button>
+        <button type="button" data-qsel="sticker"><span>Programme sticker</span><span>→</span></button>
+      </div>`;
+    el.querySelectorAll('[data-qsel]').forEach(btn => {
+      btn.onclick = () => { sel = {kind: btn.dataset.qsel}; render(); renderInspector(); };
+    });
     return;
   }
   if (sel.kind === 'sticker') {
@@ -625,7 +634,11 @@ function renderInspector() {
         <div class="meta" id="imWeb"></div></div>
       <div class="field"><label for="ipPhone">WhatsApp QR number</label>
         <div class="phone"><span>+</span><input id="ipCC" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" aria-label="Country code"><input id="ipPhone" type="tel" inputmode="numeric" pattern="[0-9]*" maxlength="16" placeholder="9876543210" aria-label="10-digit WhatsApp number"></div>
-        <div class="meta" id="imPhone"></div></div>`;
+        <div class="meta" id="imPhone"></div></div>
+      <div class="qrBlock">
+        <div id="qrBig" class="qrBig"></div>
+        <p class="hint">Recruiters who scan it get this message pre-filled:<br><em>“Hi, I'm [Recruiters Name] from [Company Name]. Please share your DesigNXT portfolio link for us to review your work further.”</em></p>
+      </div>`;
     $('ipName').value = p.name; $('ipBio').value = p.bio; $('ipWeb').value = p.web;
     $('ipCC').value = p.cc; $('ipPhone').value = p.phone;
     $('ipName').addEventListener('input', () => applyFieldInput('fName', $('ipName')));
@@ -634,7 +647,7 @@ function renderInspector() {
     [$('ipCC'), $('ipPhone')].forEach(inp => inp.addEventListener('input', () => applyPhoneInput($('ipCC'), $('ipPhone'))));
     $('ipLooking').querySelectorAll('[data-look]').forEach(c => c.onclick = () => { S.profile.looking = c.dataset.look; syncChoices(); commit(); });
     makeSwatches($('ipSw'), () => S.profile.panel, i => { S.profile.panel = i; makeSwatches($('swPanel'), () => S.profile.panel, j => { S.profile.panel = j; commit(); }); commit(); });
-    syncChoices(); updateMeters(); syncSpellPops(false);
+    syncChoices(); updateMeters(); renderQRBig(); syncSpellPops(false);
     const focusMap = {name: 'ipName', bio: 'ipBio', qr: 'ipPhone'};
     if (sel.focus && focusMap[sel.focus]) {
       const target = $(focusMap[sel.focus]);
@@ -654,7 +667,15 @@ function renderInspector() {
       <label class="row" style="margin:0 0 10px;cursor:pointer"><input type="checkbox" id="iTall" ${S.profile.photoTall ? 'checked' : ''}> Extend photo into the top row</label>` + (ph ? `
       <div class="row"><span>Zoom</span><input type="range" id="iZoom" min="1" max="4" step="0.01" value="${S.profile.photo.zoom}"></div>
       <div class="row">${ppiBadge(ppiOf(ph, bleedRect(PHOTO()), S.profile.photo.zoom))}<button class="small ghost" id="iReset">Reset crop</button></div>` : `<p class="hint">No photo yet.</p>`) +
-      `<label class="btn small" for="photoInput" style="margin-top:6px">${ph ? 'Replace photo' : 'Upload photo'}</label>`;
+      `<label class="btn small" for="photoInput" style="margin-top:6px">${ph ? 'Replace photo' : 'Upload photo'}</label>
+      <details class="guide" style="margin-top:12px"><summary>Face-shot guidelines</summary>
+        <ul>
+          <li>Professional, eye contact with the camera, up to mid-chest.</li>
+          <li>Appropriately dressed; you are the only person in the frame.</li>
+          <li>No side angles, glare, face tattoos, or very tight crops.</li>
+          <li>Background should let your face stand out.</li>
+        </ul>
+      </details>`;
     bindZoom(S.profile.photo);
     $('iTall').onchange = e => { if (!setPhotoTall(e.target.checked)) e.target.checked = !!S.profile.photoTall; };
     return;
@@ -1721,28 +1742,21 @@ function applyFieldInput(id, srcEl) {
     if (ok) { lastGood[id] = nv; S.profile[f.key] = nv; }
     toast(k > 0 && ins.length > 1 ? f.msg + ' The rest was not added.' : f.msg);
   }
-  // sync mirror inputs between left sidebar and right inspector
-  const leftEl = $(id); if (leftEl && leftEl !== el) leftEl.value = S.profile[f.key];
+  // sync inspector input when edited inline on the board or in setup modal
   const mirrorMap = {fName: 'ipName', fBio: 'ipBio', fWeb: 'ipWeb'};
   const rightEl = $(mirrorMap[id]); if (rightEl && rightEl !== el) rightEl.value = S.profile[f.key];
   updateMeters(); markStarted(); renderPanelText(); scheduleEval(); persistSoon();
   if (id === 'fBio' || id === 'fWeb') { clearTimeout(spellT); spellT = setTimeout(() => renderSpell(false), 900); }
 }
-Object.entries(fields).forEach(([id]) => {
-  const el = $(id); lastGood[id] = el.value;
-  el.addEventListener('input', () => applyFieldInput(id, el));
-});
-document.querySelectorAll('[data-look]').forEach(c => c.onclick = () => { S.profile.looking = c.dataset.look; syncChoices(); commit(); });
 function syncChoices() {
   document.querySelectorAll('[data-look]').forEach(c => { const on = c.dataset.look === S.profile.looking; c.classList.toggle('on', on); c.setAttribute('aria-checked', on); });
   document.querySelectorAll('[data-sticker]').forEach(c => { const on = c.dataset.sticker === S.profile.sticker; c.classList.toggle('on', on); c.setAttribute('aria-checked', on); });
-  $('mSticker').classList.toggle('bad', !STICKERS[S.profile.sticker]);
   const imSt = $('imSticker');
   if (imSt) {
     imSt.classList.toggle('bad', !STICKERS[S.profile.sticker]);
     imSt.textContent = STICKERS[S.profile.sticker] ? `Selected: ${STICKERS[S.profile.sticker].label}` : 'Pick a programme sticker before exporting.';
   }
-  $('fTall').checked = !!S.profile.photoTall;
+  if ($('iTall')) $('iTall').checked = !!S.profile.photoTall;
 }
 function buildStickerPicker(host) {
   if (!host) return;
@@ -1754,50 +1768,39 @@ function buildStickerPicker(host) {
     host.appendChild(b);
   });
 }
-buildStickerPicker($('segSticker'));
 function applyPhoneInput(ccEl, phEl) {
   const cc = ccEl.value.replace(/\D/g, '').slice(0, 3); if (ccEl.value !== cc) ccEl.value = cc;
   const ph = cleanPhone(phEl.value, cc);
   if (phEl.value !== ph) { const typedExtra = phEl.value.replace(/\D/g, '').length > 10; phEl.value = ph; if (typedExtra) toast('WhatsApp numbers are 10 digits. Extra digits were removed.'); }
   S.profile.cc = cc; S.profile.phone = ph;
-  if ($('fCC') !== ccEl) $('fCC').value = cc;
-  if ($('fPhone') !== phEl) $('fPhone').value = ph;
   if ($('ipCC') && $('ipCC') !== ccEl) $('ipCC').value = cc;
   if ($('ipPhone') && $('ipPhone') !== phEl) $('ipPhone').value = ph;
   updateMeters(); markStarted(); render(); renderQRBig(); persistSoon();
 }
-['fCC', 'fPhone'].forEach(id => $(id).addEventListener('input', () => applyPhoneInput($('fCC'), $('fPhone'))));
 function updateMeters() {
   const p = S.profile;
   const nw = tw(fkBold, nameText(), TY.nameSize);
   const nameMsg = nameText() ? `${Math.round(nw / TY.nameMaxW * 100)}% of name bar used` : '';
-  $('mName').textContent = nameMsg; if ($('imName')) $('imName').textContent = nameMsg;
+  if ($('imName')) $('imName').textContent = nameMsg;
   const L = layoutBody(p.bio, p.web);
   const used = L.lines.length ? (L.lastY - TY.bodyY + TY.lead) / (TY.bodyMaxBase - TY.bodyY + TY.lead) : 0;
   const left = Math.floor((TY.bodyMaxBase - L.lastY) / TY.lead + 1e-6);
   const barCls = left <= 0 ? 'full' : left <= 3 ? 'near' : '';
   const bioMsg = `${L.lines.length} lines · ${left <= 0 ? 'full' : `room for ~${left} more`}`;
-  [$('bioBar'), $('ipBioBar')].forEach(bar => { if (bar) { bar.style.width = Math.min(100, used * 100) + '%'; bar.className = barCls; } });
-  $('mBio').textContent = bioMsg; if ($('imBio')) $('imBio').textContent = bioMsg;
+  const bar = $('ipBioBar'); if (bar) { bar.style.width = Math.min(100, used * 100) + '%'; bar.className = barCls; }
+  if ($('imBio')) $('imBio').textContent = bioMsg;
   const cw = cleanWeb(p.web), webMsg = (cw && cw !== p.web.trim()) ? `Prints as: ${cw}` : '';
-  $('mWeb').textContent = webMsg; if ($('imWeb')) $('imWeb').textContent = webMsg;
-  [$('mPhone'), $('imPhone')].forEach(ph => {
-    if (!ph) return;
+  if ($('imWeb')) $('imWeb').textContent = webMsg;
+  const ph = $('imPhone');
+  if (ph) {
     if (!p.phone.trim()) { ph.textContent = '10-digit mobile number, digits only.'; ph.classList.remove('bad'); }
     else if (phoneValid()) { ph.textContent = `QR opens WhatsApp chat with +${phoneDigits().cc} ${phoneDigits().n}`; ph.classList.remove('bad'); }
     else { ph.textContent = phoneProblem(); ph.classList.add('bad'); }
-  });
-  const pt = $('photoThumb'), im = p.photo && IMGS.get(p.photo.img);
-  const ptKey = (im ? im.id : '') + '|' + S.colorMode;
-  if (pt.dataset.thumbKey !== ptKey) {
-    pt.dataset.thumbKey = ptKey;
-    pt.querySelectorAll('canvas').forEach(c => c.remove());
-    if (im) pt.appendChild(thumbCanvas(im, 160));
-    pt.classList.toggle('has', !!im);
   }
 }
 function renderQRBig() {
-  const q = getQR(), host = $('qrBig');
+  const host = $('qrBig'); if (!host) return;
+  const q = getQR();
   if (!q) { host.textContent = 'QR appears here'; return; }
   const {n, runs} = qrRuns(q);
   host.innerHTML = `<svg viewBox="-2 -2 ${n + 4} ${n + 4}" shape-rendering="crispEdges"><rect x="-2" y="-2" width="${n + 4}" height="${n + 4}" fill="#fff"/><path d="${runs.map(([c, r, l]) => `M${c} ${r}h${l}v1h-${l}z`).join('')}"/></svg>`;
@@ -1827,7 +1830,6 @@ function setPhotoTall(on) {
   sortBlocks(); sel = {kind: 'photo'}; syncChoices(); commit();
   return true;
 }
-$('fTall').onchange = e => { if (!setPhotoTall(e.target.checked)) e.target.checked = !!S.profile.photoTall; };
 
 /* ============================== commit / history (undo-redo) ============================== */
 const TEXT_KEYS = ['name', 'bio', 'web', 'cc', 'phone'];   // typed text keeps the browser's own undo
@@ -2018,10 +2020,8 @@ function syncColorModeUI() {
 }
 function hydrateForm() {
   const p = S.profile;
-  $('fName').value = p.name; $('fBio').value = p.bio; $('fWeb').value = p.web;
   p.cc = String(p.cc || '91').replace(/\D/g, '').slice(0, 3); p.phone = cleanPhone(p.phone, p.cc);
-  $('fCC').value = p.cc; $('fPhone').value = p.phone;
-  Object.keys(fields).forEach(id => lastGood[id] = $(id).value);
+  Object.entries(fields).forEach(([id, f]) => { lastGood[id] = p[f.key] || ''; });
   makeSwatches($('swPanel'), () => S.profile.panel, i => { S.profile.panel = i; commit(); });
   makeSwatches($('swBg'), () => S.bg, i => { S.bg = i; commit(); });
   syncChoices();
@@ -2113,9 +2113,12 @@ function syncSpellPops(force) {
     pop.innerHTML = html;
     pop.querySelector('.x').onclick = () => { spellDismissed = sig; pops.forEach(p => { p.hidden = true; }); };
     pop.querySelectorAll('[data-s]').forEach(b => b.onclick = () => {
-      const w = b.dataset.w, sug = b.dataset.s, el = $('fBio');
-      const out = el.value.replace(new RegExp(`(^|[^A-Za-z\u00C0-\u024F'’])(${reEsc(w)})(?=[^A-Za-z\u00C0-\u024F'’]|$)`, 'g'), (m0, pre, word) => pre + (word[0] === word[0].toUpperCase() ? sug[0].toUpperCase() + sug.slice(1) : sug));
-      el.value = out; el.dispatchEvent(new Event('input')); renderSpell(true); render();
+      const w = b.dataset.w, sug = b.dataset.s, el = $('ipBio');
+      const re = new RegExp(`(^|[^A-Za-z\u00C0-\u024F'’])(${reEsc(w)})(?=[^A-Za-z\u00C0-\u024F'’]|$)`, 'g');
+      const rep = (m0, pre, word) => pre + (word[0] === word[0].toUpperCase() ? sug[0].toUpperCase() + sug.slice(1) : sug);
+      if (el) { el.value = el.value.replace(re, rep); el.dispatchEvent(new Event('input')); }
+      else { S.profile.bio = S.profile.bio.replace(re, rep); lastGood.fBio = S.profile.bio; renderPanelText(); persistSoon(); }
+      renderSpell(true); render();
     });
     pop.querySelectorAll('[data-ig]').forEach(b => b.onclick = () => { IGN.add(b.dataset.ig.toLowerCase()); kvSet('spellIgnore', [...IGN]); renderSpell(true); render(); });
   });
@@ -2221,7 +2224,6 @@ async function initCmykSoftProof() {
     BLK_RGB = T.cmykTupleToHex(BLK);
     makeSwatches($('swPanel'), () => S.profile.panel, i => { S.profile.panel = i; commit(); });
     makeSwatches($('swBg'), () => S.bg, i => { S.bg = i; commit(); });
-    buildStickerPicker($('segSticker'));
     if ($('obSticker')) buildStickerPicker($('obSticker'));
     syncChoices(); syncObSwatches(); render(); renderInspector();
   } catch (e) { console.warn('soft-proof init failed', e); }
@@ -2442,7 +2444,11 @@ document.querySelectorAll('[data-obstep]').forEach(b => {
 if ($('obName')) $('obName').addEventListener('input', () => {
   applyFieldInput('fName', $('obName'));
   const m = $('obNameMeta');
-  if (m) { m.textContent = $('mName').textContent; m.classList.remove('bad'); }
+  if (m) {
+    const nw = tw(fkBold, nameText(), TY.nameSize);
+    m.textContent = nameText() ? `${Math.round(nw / TY.nameMaxW * 100)}% of name bar used` : '';
+    m.classList.remove('bad');
+  }
 });
 if ($('obLooking')) $('obLooking').querySelectorAll('[data-look]').forEach(c => {
   c.onclick = () => { S.profile.looking = c.dataset.look; syncChoices(); commit(); };
