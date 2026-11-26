@@ -130,7 +130,7 @@ function makeBioField(el) {
   el.addEventListener('input', () => {
     const txt = getBioCE(el);
     el.classList.toggle('is-empty', !stripMarks(txt));
-    if (!el.querySelector('p')) setBioCE(el, txt);
+    if (!el.querySelector('p')) { setBioCE(el, txt); setCaretCE(el, stripMarks(txt).length); }
   });
   el.addEventListener('paste', e => {
     e.preventDefault();
@@ -285,7 +285,7 @@ function startInlineEdit(kind, pt) {
     if (isBio) {
       const txt = getBioCE(el);
       el.classList.toggle('is-empty', !stripMarks(txt));
-      if (!el.querySelector('p')) setBioCE(el, txt);
+      if (!el.querySelector('p')) { setBioCE(el, txt); setCaretCE(el, stripMarks(txt).length); }
       applyFieldInput('fBio', bioProxy);
       markBlankParas(el);
       positionInlineEdit(); renderPanelText();
