@@ -1234,7 +1234,43 @@ $('boardWrap').addEventListener('pointerleave', () => {
   if (!gizmoBusy && gizmoHover) { gizmoHover = false; updateImgGizmo(); }
 });
 
-let hoverCell = null, hoverHintEl = null;
+let hoverCell = null, hoverHintEl = null, hoverBox = null, hoverRingEl = null;
+function updateBoxHover(target) {
+  hoverBox = target || null;
+  if (!hoverRingEl) {
+    const layer = $('inlineLayer'); if (!layer) return;
+    hoverRingEl = document.createElement('div');
+    hoverRingEl.className = 'box-hover-ring';
+    hoverRingEl.hidden = true;
+    hoverRingEl.innerHTML = '<span></span>';
+    layer.appendChild(hoverRingEl);
+  }
+  if (!hoverBox || view.preview || drag || gizmoBusy || panDrag || spaceDown || inlineEd) {
+    hoverRingEl.hidden = true;
+    return;
+  }
+  if (sel && sel.kind === hoverBox.kind && (hoverBox.kind !== 'block' || sel.id === hoverBox.id)) {
+    hoverRingEl.hidden = true;
+    return;
+  }
+  const rect = svg.getBoundingClientRect();
+  if (!rect.width) { hoverRingEl.hidden = true; return; }
+  const sx = rect.width / PW, sy = rect.height / PH;
+  let r = null, label = '';
+  if (hoverBox.kind === 'photo') { r = PHOTO(); label = 'Profile photo'; }
+  else if (hoverBox.kind === 'panel') { r = PANEL_R; label = 'Profile block'; }
+  else if (hoverBox.kind === 'block') {
+    const b = blockById(hoverBox.id);
+    if (b) { r = blockRect(b); label = `Block ${S.blocks.indexOf(b) + 1}`; }
+  }
+  if (!r) { hoverRingEl.hidden = true; return; }
+  hoverRingEl.style.left = ((r.x + BL) * sx) + 'px';
+  hoverRingEl.style.top = ((r.y + BL) * sy) + 'px';
+  hoverRingEl.style.width = (r.w * sx) + 'px';
+  hoverRingEl.style.height = (r.h * sy) + 'px';
+  hoverRingEl.firstElementChild.textContent = label;
+  hoverRingEl.hidden = false;
+}
 function updateGridHover(cell) {
   hoverCell = cell || null;
   if (!hoverHintEl) {
@@ -1261,10 +1297,10 @@ function updateGridHover(cell) {
   hoverHintEl.querySelector('.gh-tip').textContent = sel ? 'Drag to add box' : 'Click or drag to add box';
   hoverHintEl.hidden = false;
 }
-svg.addEventListener('pointerleave', () => { if (hoverCell) updateGridHover(null); });
+svg.addEventListener('pointerleave', () => { if (hoverCell) updateGridHover(null); if (hoverBox) updateBoxHover(null); });
 svg.addEventListener('pointerdown', e => {
   if (e.button !== 0 || view.preview) return;
-  updateGridHover(null);
+  updateGridHover(null); updateBoxHover(null);
   closeInlineEdit();
   const p = toPt(e);
   // resize handles
@@ -1310,20 +1346,27 @@ svg.addEventListener('pointerdown', e => {
 });
 svg.addEventListener('pointermove', e => {
   if (!drag) {
-    if (view.preview) { svg.style.cursor = 'default'; updateGridHover(null); return; }
+    if (view.preview) { svg.style.cursor = 'default'; updateGridHover(null); updateBoxHover(null); return; }
     const p = toPt(e);
     const gt = gizmoTarget();
     const overSel = !!(gt && !inSticker(p) && inR(p, gt.r));
     if (overSel !== gizmoHover && !gizmoBusy) { gizmoHover = overSel; updateImgGizmo(); }
-    if (inSticker(p) || inR(p, PHOTO())) { svg.style.cursor = 'pointer'; updateGridHover(null); }
-    else if (inR(p, PANEL_R)) { const t = panelFocusAt(p); svg.style.cursor = (t === 'name' || t === 'bio') ? 'text' : 'pointer'; updateGridHover(null); }
-    else if (blockAtPt(p)) { svg.style.cursor = 'pointer'; updateGridHover(null); }
+    if (inSticker(p)) { svg.style.cursor = 'pointer'; updateGridHover(null); updateBoxHover(null); }
+    else if (inR(p, PHOTO())) { svg.style.cursor = 'pointer'; updateGridHover(null); updateBoxHover({kind: 'photo'}); }
+    else if (inR(p, PANEL_R)) { const t = panelFocusAt(p); svg.style.cursor = (t === 'name' || t === 'bio') ? 'text' : 'pointer'; updateGridHover(null); updateBoxHover({kind: 'panel'}); }
     else {
-      const c = cellAt(p);
-      const empty = !!(c && !inProfile(c.c, c.b));
-      svg.style.cursor = empty ? 'crosshair' : 'default';
-      if (!empty) updateGridHover(null);
-      else if (!hoverCell || hoverCell.c !== c.c || hoverCell.b !== c.b) updateGridHover(c);
+      const hb = blockAtPt(p);
+      if (hb) {
+        svg.style.cursor = 'pointer'; updateGridHover(null);
+        if (!hoverBox || hoverBox.kind !== 'block' || hoverBox.id !== hb.id) updateBoxHover({kind: 'block', id: hb.id});
+      } else {
+        updateBoxHover(null);
+        const c = cellAt(p);
+        const empty = !!(c && !inProfile(c.c, c.b));
+        svg.style.cursor = empty ? 'crosshair' : 'default';
+        if (!empty) updateGridHover(null);
+        else if (!hoverCell || hoverCell.c !== c.c || hoverCell.b !== c.b) updateGridHover(c);
+      }
     }
     return;
   }
@@ -1499,7 +1542,7 @@ function applySize() {
   svg.style.height = (baseH * zoom) + 'px';
   $('zFit').textContent = Math.round(zoom * 100) + '%';
   applyPan();
-  positionInlineEdit(); updateImgGizmo(); updateGridHover(hoverCell);
+  positionInlineEdit(); updateImgGizmo(); updateGridHover(hoverCell); updateBoxHover(hoverBox);
 }
 function setZoom(z, cx, cy) {                          // cx, cy = screen point to keep fixed (defaults to stage centre)
   stopPanInertia();
