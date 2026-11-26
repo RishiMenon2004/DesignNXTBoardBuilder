@@ -330,12 +330,13 @@ function render() {
   const p = S.profile, out = [], pv = !!view.preview;
   const ev = lastEval = evaluate();
   svg.setAttribute('viewBox', `${-BL} ${-BL} ${PW} ${PH}`);
+  const cr = pv ? {x: 0, y: 0, w: W, h: H} : {x: -BL, y: -BL, w: PW, h: PH};
   out.push('<defs>' +
-    '<clipPath id="trimClip"><rect x="0" y="0" width="' + W + '" height="' + H + '"/></clipPath>' +
+    `<clipPath id="boardClip"><rect x="${cr.x}" y="${cr.y}" width="${cr.w}" height="${cr.h}"/></clipPath>` +
     '<filter id="pvShadow" x="-8%" y="-4%" width="116%" height="108%"><feDropShadow dx="0" dy="14" stdDeviation="18" flood-color="#000000" flood-opacity="0.22"/></filter>' +
     ZONES.map(z => hatch('hz-' + z.id, z.color)).join('') + hatch('hatchErr', '#c8412f', .7) + '</defs>');
   if (pv) out.push(`<rect x="0" y="0" width="${W}" height="${H}" fill="#fff" filter="url(#pvShadow)"/>`);
-  if (pv) out.push('<g clip-path="url(#trimClip)">');
+  out.push('<g clip-path="url(#boardClip)">');
   out.push(R({x: -BL, y: -BL, w: PW, h: PH}, swRGB(S.bg)));
 
   // blocks
@@ -388,7 +389,7 @@ function render() {
   }
   out.push(`<text x="${TY.scanX}" y="${TY.scanY}" font-size="${TY.scanSize}" fill="${INK_RGB}">Scan for an interview</text>`);
   out.push(stickerMarkup(p.sticker, pv));
-  if (pv) out.push('</g>');
+  out.push('</g>');
 
   // ---------- editor overlays (never exported, hidden in preview) ----------
   if (!pv) {
