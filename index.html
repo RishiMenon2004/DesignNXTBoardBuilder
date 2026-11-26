@@ -209,6 +209,10 @@
 
   <!-- CENTRE: distraction-free canvas -->
   <main class="canvas-area">
+    <div class="preview-banner" id="previewBanner" hidden>
+      <span><b>Print preview</b> · 15 × 30 in trimmed</span>
+      <button type="button" class="xs" id="btnExitPreview">Exit (Esc)</button>
+    </div>
     <button type="button" class="preview-btn canvas-preview-btn" id="btnPreview" aria-pressed="false" title="Clean print preview without overlays or bleed (P)">
       <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.2 10s3-5.2 7.8-5.2S17.8 10 17.8 10s-3 5.2-7.8 5.2S2.2 10 2.2 10z"/><circle cx="10" cy="10" r="2.4"/></svg>
       <span>Preview</span>
@@ -216,8 +220,35 @@
     <div class="stage" id="stage">
       <div class="boardWrap" id="boardWrap"><svg id="board" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"></svg></div>
     </div>
-    <div class="canvas-footer" id="canvasFooter">
-      <span>Click empty box to upload · Drag cells to draw · <kbd>Space</kbd>+drag to pan · <kbd>Ctrl</kbd>+scroll to zoom · <kbd>P</kbd> preview · <kbd>Del</kbd> removes</span>
+
+    <div class="help-anchor">
+      <div class="help-pop" id="helpPop" role="dialog" aria-label="Canvas shortcuts and tips" hidden>
+        <div class="help-head">
+          <h2>Canvas shortcuts</h2>
+          <button type="button" class="iconbtn" id="btnHelpClose" aria-label="Close">×</button>
+        </div>
+        <div class="help-group">
+          <div class="sec-label">Editing</div>
+          <dl class="help-list">
+            <div><dt>Upload into a box</dt><dd>Click empty box or drop file</dd></div>
+            <div><dt>Draw a new block</dt><dd>Drag across empty cells</dd></div>
+            <div><dt>Resize a block</dt><dd>Drag edge handles</dd></div>
+            <div><dt>Crop / zoom image</dt><dd>Drag image · scroll wheel</dd></div>
+            <div><dt>Delete selected block</dt><dd><kbd>Del</kbd></dd></div>
+            <div><dt>Undo / Redo</dt><dd><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Shift</kbd>+<kbd>Z</kbd></dd></div>
+          </dl>
+        </div>
+        <div class="help-group">
+          <div class="sec-label">Navigation</div>
+          <dl class="help-list">
+            <div><dt>Pan canvas</dt><dd><kbd>Space</kbd> + drag</dd></div>
+            <div><dt>Zoom board</dt><dd><kbd>Ctrl</kbd> + scroll or <kbd>+</kbd> <kbd>−</kbd> <kbd>0</kbd></dd></div>
+            <div><dt>Print preview</dt><dd><kbd>P</kbd></dd></div>
+            <div><dt>Toggle this menu</dt><dd><kbd>?</kbd></dd></div>
+          </dl>
+        </div>
+      </div>
+      <button type="button" class="help-fab" id="btnHelp" aria-expanded="false" title="Keyboard shortcuts &amp; tips (?)">?</button>
     </div>
   </main>
 

@@ -1082,20 +1082,36 @@ $('tZones').onchange = e => { view.zones = e.target.checked; render(); };
 $('tTrim').onchange = e => { view.trim = e.target.checked; render(); };
 function setPreview(on) {
   view.preview = !!on;
-  const btn = $('btnPreview'), pills = $('viewPills'), foot = $('canvasFooter');
+  const btn = $('btnPreview'), pills = $('viewPills'), banner = $('previewBanner');
   if (btn) { btn.classList.toggle('on', view.preview); btn.setAttribute('aria-pressed', view.preview); }
   if (pills) pills.classList.toggle('dimmed', view.preview);
+  if (banner) banner.hidden = !view.preview;
   document.body.classList.toggle('preview-mode', view.preview);
-  if (foot) foot.innerHTML = view.preview
-    ? '<span><b>Print preview</b> (15 × 30 in trimmed, no overlays or bleed) · <kbd>Space</kbd>+drag to pan · <kbd>Ctrl</kbd>+scroll to zoom · Press <kbd>P</kbd> or <kbd>Esc</kbd> to return to editing</span>'
-    : '<span>Click empty box to upload · Drag cells to draw · <kbd>Space</kbd>+drag to pan · <kbd>Ctrl</kbd>+scroll to zoom · <kbd>P</kbd> preview · <kbd>Del</kbd> removes</span>';
   fitBase(); applySize(); render();
 }
 if ($('btnPreview')) $('btnPreview').onclick = () => setPreview(!view.preview);
+if ($('btnExitPreview')) $('btnExitPreview').onclick = () => setPreview(false);
+
+function setHelp(open) {
+  const pop = $('helpPop'), fab = $('btnHelp');
+  if (!pop || !fab) return;
+  const on = open == null ? pop.hidden : !!open;
+  pop.hidden = !on; fab.classList.toggle('on', on); fab.setAttribute('aria-expanded', on);
+}
+if ($('btnHelp')) $('btnHelp').onclick = e => { e.stopPropagation(); setHelp(); };
+if ($('btnHelpClose')) $('btnHelpClose').onclick = () => setHelp(false);
+document.addEventListener('click', e => {
+  const pop = $('helpPop'), fab = $('btnHelp');
+  if (pop && !pop.hidden && !pop.contains(e.target) && e.target !== fab) setHelp(false);
+});
 document.addEventListener('keydown', e => {
   if (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) || e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.key === 'p' || e.key === 'P') { e.preventDefault(); setPreview(!view.preview); }
-  else if (e.key === 'Escape' && view.preview) { e.preventDefault(); setPreview(false); }
+  else if (e.key === '?') { e.preventDefault(); setHelp(); }
+  else if (e.key === 'Escape') {
+    if ($('helpPop') && !$('helpPop').hidden) { e.preventDefault(); setHelp(false); }
+    else if (view.preview) { e.preventDefault(); setPreview(false); }
+  }
 });
 $('btnAutofill').onclick = () => { autofill(false); commit(); };
 
