@@ -156,7 +156,6 @@ function render() {
               `</g>`);
           }
         }
-        if (r && ((sb && sb.type === 'image' && IMGS.get(sb.img)) || (sel.kind === 'photo' && S.profile.photo && IMGS.get(S.profile.photo.img)))) out.push(`<g pointer-events="none">${sizeTag(r, bleedRect(r))}</g>`);
         if (r) {
           out.push(`<rect class="sel" x="${r.x + 1.5}" y="${r.y + 1.5}" width="${r.w - 3}" height="${r.h - 3}" pointer-events="none"/>`);
           if (sel.kind === 'block') handlesOf(r).forEach(h => out.push(`<rect class="handle ${h.e === 't' || h.e === 'b' ? 'h' : 'v'}" x="${h.x - 9}" y="${h.y - 9}" width="18" height="18"/>`));
