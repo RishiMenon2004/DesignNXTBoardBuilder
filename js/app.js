@@ -426,6 +426,20 @@ function render() {
       } else {
         const r = sel.kind === 'photo' ? PHOTO() : (blockById(sel.id) ? blockRect(blockById(sel.id)) : null);
         const sb = sel.kind === 'block' && blockById(sel.id);
+        const isPanOrZoom = gizmoBusy || (drag && drag.mode === 'pan');
+        if (isPanOrZoom) {
+          const gt = gizmoTarget();
+          if (gt) {
+            const pl = place(gt.im, gt.br, gt.obj.zoom, gt.obj.fx, gt.obj.fy);
+            out.push(`<g pointer-events="none">` +
+              `<image href="${imUrl(gt.im)}" x="${pl.x}" y="${pl.y}" width="${pl.w}" height="${pl.h}" preserveAspectRatio="none" opacity="0.32"/>` +
+              `<rect x="${pl.x}" y="${pl.y}" width="${pl.w}" height="${pl.h}" fill="none" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="6 4" vector-effect="non-scaling-stroke"/>` +
+              imgMarkup(gt.im, gt.br, pl, 'ghost-fg') +
+              (Math.abs(gt.obj.fx - 0.5) < 0.02 && gt.br.w - pl.w < -1 ? `<line x1="${gt.r.x + gt.r.w / 2}" y1="${Math.min(gt.r.y, pl.y)}" x2="${gt.r.x + gt.r.w / 2}" y2="${Math.max(gt.r.y + gt.r.h, pl.y + pl.h)}" stroke="#247A4B" stroke-width="1.5" vector-effect="non-scaling-stroke"/>` : '') +
+              (Math.abs(gt.obj.fy - 0.5) < 0.02 && gt.br.h - pl.h < -1 ? `<line x1="${Math.min(gt.r.x, pl.x)}" y1="${gt.r.y + gt.r.h / 2}" x2="${Math.max(gt.r.x + gt.r.w, pl.x + pl.w)}" y2="${gt.r.y + gt.r.h / 2}" stroke="#247A4B" stroke-width="1.5" vector-effect="non-scaling-stroke"/>` : '') +
+              `</g>`);
+          }
+        }
         if (r && ((sb && sb.type === 'image' && IMGS.get(sb.img)) || (sel.kind === 'photo' && S.profile.photo && IMGS.get(S.profile.photo.img)))) out.push(`<g pointer-events="none">${sizeTag(r, bleedRect(r))}</g>`);
         if (r) {
           out.push(`<rect class="sel" x="${r.x + 1.5}" y="${r.y + 1.5}" width="${r.w - 3}" height="${r.h - 3}" pointer-events="none"/>`);
@@ -641,8 +655,10 @@ function renderInspector() {
 function ppiBadge(ppi) { const v = Math.round(Math.min(ppi, 999)); return `<span class="badge ${ppi < PPI_WARN ? 'warn' : 'ok'}">${v}${ppi >= 999 ? '+' : ''} ppi</span>`; }
 function bindZoom(obj) {
   const z = $('iZoom'); if (!z || !obj) return;
+  z.onpointerdown = () => { gizmoBusy = true; render(); };
   z.oninput = () => { obj.zoom = +z.value; render(); updatePpiBadge(); };
-  z.onchange = () => { renderInspector(); record(); persistSoon(); };
+  z.onchange = () => { gizmoBusy = false; render(); renderInspector(); record(); persistSoon(); };
+  z.onpointerup = () => { if (gizmoBusy) { gizmoBusy = false; render(); } };
   const rs = $('iReset'); if (rs) rs.onclick = () => { obj.zoom = 1; obj.fx = .5; obj.fy = .5; commit(); };
 }
 function updatePpiBadge() {
@@ -1031,10 +1047,10 @@ function ensureGizmo() {
     if (t.br.h - pl.h < -0.01) t.obj.fy = clamp(t.obj.fy + dy / (t.br.h - pl.h), 0, 1);
     render();
   });
-  const endG = () => { if (!gDrag) return; gDrag = null; gizmoBusy = false; mv.classList.remove('grabbing'); record(); persistSoon(); };
+  const endG = () => { if (!gDrag) return; gDrag = null; gizmoBusy = false; mv.classList.remove('grabbing'); render(); record(); persistSoon(); };
   mv.addEventListener('pointerup', endG); mv.addEventListener('pointercancel', endG);
 
-  zIn.addEventListener('pointerdown', e => { e.stopPropagation(); gizmoBusy = true; });
+  zIn.addEventListener('pointerdown', e => { e.stopPropagation(); gizmoBusy = true; render(); });
   zIn.addEventListener('input', () => {
     const t = gizmoTarget(); if (!t) return;
     t.obj.zoom = +zIn.value;
@@ -1042,9 +1058,9 @@ function ensureGizmo() {
     const iz = $('iZoom'); if (iz) iz.value = t.obj.zoom;
     render(); updatePpiBadge();
   });
-  const endZ = () => { gizmoBusy = false; renderInspector(); record(); persistSoon(); };
+  const endZ = () => { gizmoBusy = false; render(); renderInspector(); record(); persistSoon(); };
   zIn.addEventListener('change', endZ);
-  zIn.addEventListener('pointerup', () => { gizmoBusy = false; });
+  zIn.addEventListener('pointerup', () => { if (gizmoBusy) { gizmoBusy = false; render(); } });
 
   rst.addEventListener('click', e => {
     e.stopPropagation();
