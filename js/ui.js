@@ -292,7 +292,7 @@ function makeSwatches(host, get, set) {
   });
 }
 const fields = {
-  fName:    {key: 'name',    fits: v => tw(fkBold, v.trim().replace(/\s+/g, ' ').toUpperCase(), TY.nameSize) <= TY.nameMaxW, msg: 'Your name has to fit on the name bar, before the sticker. Try a shorter form (e.g. drop a middle name).'},
+  fName:    {key: 'name',    fits: v => tw(fkBold, v.trim().replace(/\s+/g, ' ').toUpperCase(), TY.nameSize) <= TY.nameMaxW, msg: 'Name limit reached. Keep it short enough to clear the sticker.'},
   fBio:     {key: 'bio',     fits: v => layoutBody(v, S.profile.web).fits, msg: 'Text limit reached. The template’s font size and spacing are fixed, so keep it concise.'},
   fWeb:     {key: 'web',     fits: v => layoutBody(S.profile.bio, v).fits, msg: 'No room left for the website line. Shorten your text above.'},
 };
