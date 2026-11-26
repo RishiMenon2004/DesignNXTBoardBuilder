@@ -1247,17 +1247,6 @@ svg.addEventListener('dblclick', e => {
 });
 svg.addEventListener('pointerup', e => { if (drag) drag.lastUp = toPt(e); endDrag(); });
 svg.addEventListener('pointercancel', endDrag);
-svg.addEventListener('wheel', e => {
-  if (e.ctrlKey || e.metaKey) return;                  // Ctrl/⌘ + wheel (and trackpad pinch) zooms the board instead
-  const t = panTarget(); if (!t) return;
-  const p = toPt(e);
-  if (!inR(p, sel.kind === 'photo' ? PHOTO() : blockRect(t.obj))) return;
-  e.preventDefault();
-  t.obj.zoom = clamp(t.obj.zoom * Math.exp(-e.deltaY * 0.0015), 1, 4);
-  render(); const z = $('iZoom'); if (z) z.value = t.obj.zoom; updatePpiBadge();
-  clearTimeout(wheelT); wheelT = setTimeout(() => { record(); persistSoon(); }, 400);
-}, {passive: false});
-let wheelT;
 function deleteSelected() {
   if (!sel || sel.kind !== 'block') return;
   S.blocks = S.blocks.filter(b => b.id !== sel.id); sel = null; commit();
