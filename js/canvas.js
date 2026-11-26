@@ -68,9 +68,19 @@ document.addEventListener('selectionchange', () => {
   if (inlineEd && inlineEd.kind === 'bio' && inlineEd.el.isConnected) { markBlankParas(inlineEd.el); syncFmtBar(); positionInlineEdit(); render(); }
 });
 function syncFmtBar() {
-  const btn = inlineEd && inlineEd.bar && inlineEd.bar.querySelector('button'); if (!btn) return;
+  const bar = inlineEd && inlineEd.bar, btn = bar && bar.querySelector('button'); if (!btn) return;
+  const s = window.getSelection(), range = s && s.rangeCount ? s.getRangeAt(0) : null;
+  const inside = range && !range.collapsed && inlineEd.el.contains(range.commonAncestorContainer);
+  const rects = inside ? [...range.getClientRects()].filter(r => r.width > 0) : [];
+  if (!rects.length) { bar.hidden = true; return; }
   let on = false; try { on = document.queryCommandState('bold'); } catch (e) {}
   btn.classList.toggle('on', on); btn.setAttribute('aria-pressed', on);
+  // centre over the first line of the selection, just above it
+  const first = rects[0], lr = $('inlineLayer').getBoundingClientRect();
+  bar.hidden = false;
+  const bw = bar.offsetWidth, bh = bar.offsetHeight;
+  bar.style.left = (first.left + first.width / 2 - lr.left - bw / 2) + 'px';
+  bar.style.top = (first.top - lr.top - bh - 6) + 'px';
 }
 function toggleBoldCE() {
   if (!inlineEd || inlineEd.kind !== 'bio') return;
@@ -144,10 +154,8 @@ function positionInlineEdit() {
     el.style.fontSize = (TY.bodySize * scale) + 'px';
     el.style.lineHeight = linePx + 'px';
     el.style.setProperty('--para-gap', (TY.paraGap * scale) + 'px');
-    if (inlineEd.bar) {   // just right of the profile column, level with the first line of text
-      inlineEd.bar.style.left = ((PANEL_R.x + PANEL_R.w + BL) * scale + 8) + 'px';
-      inlineEd.bar.style.top = ((topY + BL) * scale) + 'px';
-    }
+    syncFmtBar();   // keep the B button on the selection when zooming/panning
+
     el.style.maxHeight = maxH + 'px';
     el.style.height = 'auto';
     const sh = Math.min(maxH, Math.max(linePx, el.scrollHeight));
@@ -250,6 +258,7 @@ function startInlineEdit(kind, pt) {
     // small floating format bar above the editor; pressing it must not steal focus or the selection
     const bar = document.createElement('div');
     bar.className = 'fmt-bar';
+    bar.hidden = true;
     bar.innerHTML = '<button type="button" class="fmt-btn" title="Bold (Ctrl+B)" aria-label="Bold" aria-pressed="false"><b>B</b></button>';
     ['pointerdown', 'mousedown'].forEach(t => bar.addEventListener(t, e => { e.preventDefault(); e.stopPropagation(); }));
     bar.querySelector('button').addEventListener('click', () => toggleBoldCE());
