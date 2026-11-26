@@ -612,13 +612,19 @@ svg.addEventListener('dblclick', e => {
 });
 svg.addEventListener('pointerup', e => { if (drag) drag.lastUp = toPt(e); endDrag(); });
 svg.addEventListener('pointercancel', endDrag);
+function removeProfilePhoto() {
+  if (!S.profile.photo) return;
+  S.profile.photo = null; commit();
+  toast('Profile photo removed. Press Ctrl + Z to undo.');
+}
 function deleteSelected() {
+  if (sel && sel.kind === 'photo') return removeProfilePhoto();
   if (!sel || sel.kind !== 'block') return;
   S.blocks = S.blocks.filter(b => b.id !== sel.id); sel = null; commit();
 }
 document.addEventListener('keydown', e => {
   if (/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName) || document.activeElement.isContentEditable) return;
-  if ((e.key === 'Delete' || e.key === 'Backspace') && sel && sel.kind === 'block') { e.preventDefault(); deleteSelected(); }
+  if ((e.key === 'Delete' || e.key === 'Backspace') && sel && (sel.kind === 'block' || (sel.kind === 'photo' && S.profile.photo))) { e.preventDefault(); deleteSelected(); }
   if (e.key === 'Escape' && sel) { sel = null; render(); renderInspector(); renderLibrary(); }
 });
 
@@ -720,11 +726,17 @@ document.addEventListener('keydown', e => {
 let spaceDown = false, panDrag = null;
 let overStage = false;
 stage.addEventListener('pointerenter', () => { overStage = true; }); stage.addEventListener('pointerleave', () => { overStage = false; });
+// pointerenter never fires if the cursor was already over the board on load, so track it on every move too
+document.addEventListener('pointermove', e => { if (!panDrag) overStage = stage.contains(e.target); }, {passive: true});
+// only real text entry keeps Space; checkboxes, radios, ranges and buttons give it up to panning
+const isTextEntry = el => !!el && (el.isContentEditable || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' ||
+  (el.tagName === 'INPUT' && !/^(checkbox|radio|range|button|submit|reset|color|file)$/i.test(el.type)));
 document.addEventListener('keydown', e => {
-  if (e.code !== 'Space' || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) || document.activeElement.isContentEditable) return;
+  if (e.code !== 'Space' || isTextEntry(document.activeElement)) return;
   if (!overStage && !spaceDown) return;               // Space keeps its normal meaning elsewhere
   e.preventDefault();
-  if (document.activeElement.tagName === 'BUTTON') document.activeElement.blur();   // don't "press" a focused button
+  const ae = document.activeElement;
+  if (ae && ae !== document.body && !stage.contains(ae)) ae.blur();   // don't "press" a focused button or toggle a checkbox
   if (!spaceDown) { spaceDown = true; stage.classList.add('panmode'); }
 });
 document.addEventListener('keyup', e => { if (e.code === 'Space' && spaceDown) { e.preventDefault(); spaceDown = false; stage.classList.remove('panmode'); } });

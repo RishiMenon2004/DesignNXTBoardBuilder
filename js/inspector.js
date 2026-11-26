@@ -76,7 +76,7 @@ function renderInspector() {
       <label class="row" style="margin:0 0 10px;cursor:pointer"><input type="checkbox" id="iTall" ${S.profile.photoTall ? 'checked' : ''}> Extend photo into the top row</label>` + (ph ? `
       <div class="row"><span>Zoom</span><input type="range" id="iZoom" min="1" max="4" step="0.01" value="${S.profile.photo.zoom}"></div>
       <div class="row">${ppiBadge(ppiOf(ph, bleedRect(PHOTO()), S.profile.photo.zoom))}<button class="small ghost" id="iReset">Reset crop</button></div>` : `<p class="hint">No photo yet.</p>`) +
-      `<label class="btn small" for="photoInput" style="margin-top:6px">${ph ? 'Replace photo' : 'Upload photo'}</label>
+      `<div class="row" style="margin-top:6px;gap:8px;justify-content:flex-start"><label class="btn small" for="photoInput">${ph ? 'Replace photo' : 'Upload photo'}</label>${ph ? '<button class="small danger" id="iRemovePhoto">Remove photo</button>' : ''}</div>
       <details class="guide" style="margin-top:12px"><summary>Face-shot guidelines</summary>
         <ul>
           <li>Professional, eye contact with the camera, up to mid-chest.</li>
@@ -86,6 +86,7 @@ function renderInspector() {
         </ul>
       </details>`;
     bindZoom(S.profile.photo);
+    if ($('iRemovePhoto')) $('iRemovePhoto').onclick = () => removeProfilePhoto();
     $('iTall').onchange = e => { if (!setPhotoTall(e.target.checked)) e.target.checked = !!S.profile.photoTall; };
     return;
   }
