@@ -1737,13 +1737,22 @@ function cmykEngine() {
       const open = b => lc.cmsOpenProfileFromMem(b, b.byteLength);
       const pSrgb = open(b64u8(ICC_SRGB_B64)), pCmyk = open(b64u8(ICC_FOGRA39_B64));
       const trToCmyk = lc.cmsCreateTransform(pSrgb, LCMS.TYPE_RGBA_8, pCmyk, LCMS.TYPE_CMYK_8, LCMS.INTENT_PERCEPTUAL, LCMS.cmsFLAGS_BLACKPOINTCOMPENSATION);
-      const trToSrgb = lc.cmsCreateTransform(pCmyk, LCMS.TYPE_CMYK_8, pSrgb, LCMS.TYPE_RGBA_8, LCMS.INTENT_RELATIVE_COLORIMETRIC, LCMS.cmsFLAGS_BLACKPOINTCOMPENSATION);
-      if (!trToCmyk || !trToSrgb) throw new Error('profile transform failed');
+      const trToSrgb = lc.cmsCreateTransform(pCmyk, LCMS.TYPE_CMYK_8, pSrgb, LCMS.TYPE_RGB_8, LCMS.INTENT_RELATIVE_COLORIMETRIC, LCMS.cmsFLAGS_BLACKPOINTCOMPENSATION);
+      const trProof = lc.cmsCreateProofingTransform(pSrgb, LCMS.TYPE_RGBA_8, pSrgb, LCMS.TYPE_RGBA_8, pCmyk, LCMS.INTENT_PERCEPTUAL, LCMS.INTENT_RELATIVE_COLORIMETRIC, LCMS.cmsFLAGS_SOFTPROOFING | LCMS.cmsFLAGS_BLACKPOINTCOMPENSATION);
+      if (!trToCmyk || !trToSrgb || !trProof) throw new Error('profile transform failed');
       const convert = (px, n) => lc.cmsDoTransform(trToCmyk, px, n).subarray(0, n * 4);
       const cmykToRgba = (cmykBytes, n) => {
-        const out = lc.cmsDoTransform(trToSrgb, cmykBytes, n).subarray(0, n * 4);
         const res = new Uint8ClampedArray(n * 4);
-        for (let i = 0; i < n * 4; i += 4) { res[i] = out[i]; res[i + 1] = out[i + 1]; res[i + 2] = out[i + 2]; res[i + 3] = 255; }
+        const CHUNK = 131072;
+        for (let off = 0; off < n; off += CHUNK) {
+          const cnt = Math.min(CHUNK, n - off);
+          const slice = new Uint8Array(cmykBytes.buffer, cmykBytes.byteOffset + off * 4, cnt * 4);
+          const rgb = lc.cmsDoTransform(trToSrgb, slice, cnt);
+          const base = off * 4;
+          for (let i = 0, j = 0; i < cnt * 4; i += 4, j += 3) {
+            res[base + i] = rgb[j]; res[base + i + 1] = rgb[j + 1]; res[base + i + 2] = rgb[j + 2]; res[base + i + 3] = 255;
+          }
+        }
         return res;
       };
       const cmykTupleToHex = c => {
@@ -1756,8 +1765,7 @@ function cmykEngine() {
         for (let off = 0; off < n; off += CHUNK) {
           const cnt = Math.min(CHUNK, n - off);
           const slice = new Uint8Array(rgba.buffer, rgba.byteOffset + off * 4, cnt * 4);
-          const cmykBytes = lc.cmsDoTransform(trToCmyk, slice, cnt).subarray(0, cnt * 4);
-          const proof = lc.cmsDoTransform(trToSrgb, cmykBytes, cnt).subarray(0, cnt * 4);
+          const proof = lc.cmsDoTransform(trProof, slice, cnt);
           const base = off * 4;
           for (let i = 0; i < cnt * 4; i += 4) {
             rgba[base + i] = proof[i];
