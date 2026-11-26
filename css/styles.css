@@ -432,35 +432,40 @@ details.guide ul{margin:6px 0 0;padding-left:16px}
 .img-gizmo{
   position:absolute;pointer-events:none;z-index:5;
   display:flex;flex-direction:column;align-items:center;justify-content:center;
-  transition:opacity .08s;
+  transition:opacity .12s;
 }
 .img-gizmo[hidden]{display:none}
-.img-gizmo.panning{opacity:0}
+.img-gizmo.panning,.img-gizmo.idle{opacity:0}
+.img-gizmo.idle .gizmo-move,.img-gizmo.idle .gizmo-zoombar{pointer-events:none}
 .gizmo-move{
   pointer-events:auto;
   width:42px;height:42px;padding:0;
-  background:rgba(17,17,17,.74);
-  border:1px solid #ffffffcc;
+  background:rgba(17,17,17,.54);
+  backdrop-filter:blur(4px);
+  border:1px solid #ffffff99;
   color:#fff;
   display:flex;align-items:center;justify-content:center;
   cursor:grab;
-  box-shadow:0 2px 10px #00000044;
-  transition:background .1s,transform .1s;
+  box-shadow:0 2px 10px #00000030;
+  transition:background .12s,transform .1s,border-color .12s;
 }
-.gizmo-move:hover{background:rgba(17,17,17,.92);border-color:var(--highlight)}
-.gizmo-move:active,.gizmo-move.grabbing{cursor:grabbing;background:var(--ink);border-color:var(--highlight);transform:scale(.96)}
+.gizmo-move:hover{background:rgba(17,17,17,.78);border-color:var(--highlight)}
+.gizmo-move:active,.gizmo-move.grabbing{cursor:grabbing;background:rgba(17,17,17,.85);border-color:var(--highlight);transform:scale(.96)}
 .gizmo-move svg{width:24px;height:24px;display:block}
 .gizmo-zoombar{
   position:absolute;left:50%;bottom:10px;transform:translateX(-50%);
   pointer-events:auto;
   display:flex;align-items:center;gap:8px;
   padding:6px 9px;
-  background:rgba(17,17,17,.88);
-  border:1px solid #ffffff66;
+  background:rgba(17,17,17,.58);
+  backdrop-filter:blur(4px);
+  border:1px solid #ffffff55;
   color:#fff;
   width:min(176px,calc(100% - 16px));
-  box-shadow:0 2px 10px #00000044;
+  box-shadow:0 2px 10px #00000030;
+  transition:background .12s;
 }
+.gizmo-zoombar:hover{background:rgba(17,17,17,.78)}
 .gizmo-zoombar input[type=range]{
   -webkit-appearance:none;appearance:none;
   flex:1;min-width:40px;margin:0;height:14px;

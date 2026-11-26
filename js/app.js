@@ -1031,7 +1031,7 @@ function startInlineEdit(kind) {
 }
 
 /* ============================== Affinity-style selected image gizmo ============================== */
-let gizmoBusy = false, gizmoPanning = false, gizmoEl = null;
+let gizmoBusy = false, gizmoPanning = false, gizmoHover = false, gizmoEl = null;
 function gizmoTarget() {
   if (!sel) return null;
   if (sel.kind === 'photo') {
@@ -1109,7 +1109,7 @@ function ensureGizmo() {
   gizmoEl = g;
   return g;
 }
-function hideImgGizmo() { gizmoBusy = false; if (gizmoEl) gizmoEl.hidden = true; }
+function hideImgGizmo() { gizmoBusy = false; gizmoHover = false; if (gizmoEl) gizmoEl.hidden = true; }
 function updateImgGizmo() {
   const g = ensureGizmo(); if (!g) return;
   if (view.preview || (drag && drag.mode !== 'pan') || inlineEd) { g.hidden = true; return; }
@@ -1124,9 +1124,14 @@ function updateImgGizmo() {
   if (zIn && !gizmoBusy) zIn.value = t.obj.zoom;
   if (rst) rst.textContent = Math.round(t.obj.zoom * 100) + '%';
   g.querySelector('#gZoomBar').hidden = (t.r.w * scale < 96 || t.r.h * scale < 84);
-  g.classList.toggle('panning', gizmoPanning || !!(drag && drag.mode === 'pan' && drag.moved));
+  const panning = gizmoPanning || !!(drag && drag.mode === 'pan' && drag.moved);
+  g.classList.toggle('panning', panning);
+  g.classList.toggle('idle', !panning && !gizmoBusy && !gizmoHover);
   g.hidden = false;
 }
+$('boardWrap').addEventListener('pointerleave', () => {
+  if (!gizmoBusy && gizmoHover) { gizmoHover = false; updateImgGizmo(); }
+});
 
 svg.addEventListener('pointerdown', e => {
   if (e.button !== 0 || view.preview) return;
@@ -1145,7 +1150,7 @@ svg.addEventListener('pointerdown', e => {
   }
   if (inR(p, PHOTO())) {
     const changed = !(sel && sel.kind === 'photo');
-    sel = {kind: 'photo'};
+    sel = {kind: 'photo'}; gizmoHover = true;
     if (!changed) { drag = {mode: 'pan', last: p, startX: e.clientX, startY: e.clientY, moved: false}; svg.setPointerCapture(e.pointerId); }
     openRightTab('design'); render(); renderInspector(); renderLibrary();
     return;
@@ -1167,7 +1172,7 @@ svg.addEventListener('pointerdown', e => {
   const b = blockAtPt(p);
   if (b) {
     const changed = !(sel && sel.kind === 'block' && sel.id === b.id);
-    sel = {kind: 'block', id: b.id};
+    sel = {kind: 'block', id: b.id}; gizmoHover = true;
     if (!changed) { drag = {mode: 'pan', last: p, startX: e.clientX, startY: e.clientY, moved: false, blockId: b.id, start: p}; svg.setPointerCapture(e.pointerId); }
     if (changed) { openRightTab('design'); render(); renderInspector(); renderLibrary(); }
     return;
@@ -1184,6 +1189,9 @@ svg.addEventListener('pointermove', e => {
   if (!drag) {
     if (view.preview) { svg.style.cursor = 'default'; return; }
     const p = toPt(e);
+    const gt = gizmoTarget();
+    const overSel = !!(gt && !inSticker(p) && inR(p, gt.r));
+    if (overSel !== gizmoHover && !gizmoBusy) { gizmoHover = overSel; updateImgGizmo(); }
     if (inSticker(p) || inR(p, PHOTO())) svg.style.cursor = 'pointer';
     else if (inR(p, PANEL_R)) { const t = panelFocusAt(p); svg.style.cursor = (t === 'name' || t === 'bio') ? 'text' : 'pointer'; }
     else if (blockAtPt(p)) svg.style.cursor = 'pointer';
