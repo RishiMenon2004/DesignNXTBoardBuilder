@@ -1235,6 +1235,11 @@ button.danger-solid:hover{background:#a52619;border-color:#a52619}
   background:var(--surface2);color:var(--ink);border-color:var(--line);
 }
 [data-theme="dark"] .rail-btn.on .rail-badge{background:var(--highlight);color:#111113}
+[data-theme="dark"] .rail-badge{color:#111113}
+[data-theme="dark"] .box-hover-ring span,
+[data-theme="dark"] .photo-tall-btn:hover{color:#111113}
+[data-theme="dark"] .thumb.used::after,
+[data-theme="dark"] .thumb .x{background:#111113;color:#F2F0EB}
 [data-theme="dark"] .fmode.on,
 [data-theme="dark"] .ftoggle:has(input:checked){
   background:#303037;color:#F4F4F6;
