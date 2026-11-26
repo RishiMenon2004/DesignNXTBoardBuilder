@@ -341,9 +341,9 @@ function render() {
   out.push(`<text x="${TY.nameX}" y="${TY.nameY}" font-size="${TY.nameSize}" font-weight="700" fill="${nm ? INK_RGB : '#b5b0a8'}">${esc(nm || 'YOUR NAME')}</text>`);
   out.push(`<text x="${TY.lookX}" y="${TY.lookY}" font-size="${TY.lookSize}" font-weight="700" fill="#fff">LOOKING FOR</text>`);
   out.push(`<text x="${TY.valX}" y="${TY.lookY}" font-size="${TY.lookSize}" font-weight="700" fill="#fff">${esc(lookText())}</text>`);
-  const body = (p.bio.trim() || cleanWeb(p.web)) ? layoutBody(p.bio, p.web) : layoutBody('Short descriptive text about your expertise, interests, projects in general and internship experience.\nClick here to type directly on the board.', 'yourwebsite.com');
-  const bodyFill = (p.bio.trim() || cleanWeb(p.web)) ? INK_RGB : '#9b968e';
-  body.lines.forEach(l => out.push(`<text x="${TY.bodyX}" y="${l.y}" font-size="${TY.bodySize}" fill="${bodyFill}">${esc(l.t)}</text>`));
+  const hasBody = !!(p.bio.trim() || cleanWeb(p.web));
+  const body = hasBody ? layoutBody(p.bio, p.web) : layoutBody('Short descriptive text about your expertise, interests, projects in general and internship experience.\nClick here to type directly on the board.', 'yourwebsite.com');
+  body.lines.forEach(l => out.push(`<text x="${TY.bodyX}" y="${l.y}" font-size="${TY.bodySize}" fill="${INK_RGB}"${hasBody ? '' : ' fill-opacity=".55"'}>${esc(l.t)}</text>`));
 
   // QR
   out.push(R({x: TY.qr.x, y: TY.qr.y, w: TY.qr.s, h: TY.qr.s}, '#fff'));

@@ -407,6 +407,7 @@ details.guide ul{margin:6px 0 0;padding-left:16px}
 }
 .inline-ed.name{font-weight:700;text-transform:uppercase;background:#fff;padding:0}
 .inline-ed.bio{font-weight:400;padding:0;white-space:pre-wrap}
+.inline-ed::placeholder{color:rgba(17,17,17,.55);opacity:1}
 #board{
   display:block;
   box-shadow:0 12px 32px #00000022, 0 0 0 1px #00000018;
