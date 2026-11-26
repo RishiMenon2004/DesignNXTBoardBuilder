@@ -371,8 +371,11 @@ let hoverCell = null, hoverHintEl = null, hoverBox = null, hoverRingEl = null, p
 // what each part of the profile block does when clicked, outlined with a tip while hovering
 function panelHintRegion(t) {
   const bioTop = TY.look.y + TY.look.h, qrTop = TY.qr.y - 10, x = PANEL_R.x, w = PANEL_R.w;
-  if (t === 'name') return {r: TY.bar, tip: S.profile.name.trim() ? 'Click to edit your name' : 'Click to type your name'};
-  if (t === 'looking') return {r: TY.look, tip: 'Click to choose placement or internship'};
+  // the black rule overlaps the bottom of the white bar, so frame what is actually visible
+  const nameR = {x: TY.bar.x, y: TY.bar.y, w: TY.bar.w, h: TY.rule.y - TY.bar.y};
+  const lookR = {x: TY.look.x, y: TY.rule.y, w: TY.look.w, h: TY.look.y + TY.look.h - TY.rule.y};
+  if (t === 'name') return {r: nameR, tip: S.profile.name.trim() ? 'Click to edit your name' : 'Click to type your name'};
+  if (t === 'looking') return {r: lookR, tip: 'Click to choose placement or internship'};
   if (t === 'bio') return {r: {x, y: bioTop, w, h: qrTop - bioTop}, tip: S.profile.bio.trim() ? 'Click to edit your text' : 'Click to write about yourself'};
   if (t === 'qr') return {r: {x, y: qrTop, w, h: PANEL_R.y + PANEL_R.h - qrTop}, tip: S.profile.phone ? 'Click to change your WhatsApp number' : 'Click to add your WhatsApp number for the QR'};
   return null;
