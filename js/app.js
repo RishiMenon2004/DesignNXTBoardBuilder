@@ -511,8 +511,8 @@ function renderRules(ev) {
   if (oks.length) {
     if (errs.length || warns.length) html += '<li class="sep"></li>';
     html += (!errs.length && !warns.length)
-      ? `<li class="ok"><span class="ic">✓</span><div>All good!<small>Every template rule &amp; check passed.</small></div></li>`
-      : `<li class="ok"><span class="ic">✓</span><div>${oks.length} other check${oks.length > 1 ? 's' : ''} all good<small>Passing rules are hidden to keep this tidy.</small></div></li>`;
+      ? `<li class="ok"><span class="ic">✓</span><div>All checks passed</div></li>`
+      : `<li class="ok"><span class="ic">✓</span><div>${oks.length} other check${oks.length > 1 ? 's' : ''} passed</div></li>`;
   }
   $('rules').innerHTML = html;
 
