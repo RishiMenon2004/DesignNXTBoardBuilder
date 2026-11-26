@@ -398,6 +398,7 @@ details.guide ul{margin:6px 0 0;padding-left:16px}
 .preview-banner button:hover{background:var(--paper);border-color:var(--paper)}
 
 .help-anchor{position:absolute;right:14px;bottom:14px;z-index:14;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+body.preview-mode .help-anchor{display:none}
 .help-fab{
   width:32px;height:32px;padding:0;
   background:var(--paper);border:1px solid var(--ink);color:var(--ink);
@@ -405,25 +406,25 @@ details.guide ul{margin:6px 0 0;padding-left:16px}
   display:flex;align-items:center;justify-content:center;
   box-shadow:2px 2px 0 var(--ink);
 }
+.help-fab[hidden]{display:none}
 .help-fab:hover{background:var(--highlight)}
-.help-fab.on{background:var(--ink);color:var(--paper);box-shadow:2px 2px 0 var(--highlight)}
 .help-pop{
-  width:310px;max-width:calc(100vw - 28px);
+  width:258px;max-width:calc(100vw - 28px);
   background:var(--paper);border:1px solid var(--ink);
-  box-shadow:4px 4px 0 #11111124;
+  box-shadow:3px 3px 0 #1111111e;
 }
 .help-pop[hidden]{display:none}
 .help-head{
   display:flex;align-items:center;justify-content:space-between;
-  padding:9px 10px 9px 12px;
+  padding:7px 8px 7px 11px;
   background:var(--surface);border-bottom:1px solid var(--line);
 }
-.help-group{padding:11px 12px;border-bottom:1px solid var(--line)}
-.help-group:last-child{border-bottom:0}
-.help-list{margin:0;display:flex;flex-direction:column;gap:7px}
-.help-list>div{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12px}
-.help-list dt{color:var(--ink2)}
-.help-list dd{margin:0;color:var(--ink);font-weight:600;text-align:right;font-size:11.5px}
+.help-group{padding:10px 11px}
+.help-list{margin:0;display:flex;flex-direction:column;gap:6px}
+.help-list>div{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px}
+.help-list dt{color:var(--ink2);font-weight:500}
+.help-list dd{margin:0;color:var(--ink);font-weight:700;text-align:right;font-size:11.5px;display:flex;align-items:center;gap:3px}
+.help-sep{border-top:1px solid var(--line);margin:2px 0}
 
 /* ---------- Board SVG styles ---------- */
 #board text{font-family:'EIL Sans',sans-serif;font-kerning:none;font-feature-settings:"kern" 0}

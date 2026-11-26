@@ -1096,22 +1096,15 @@ function setHelp(open) {
   const pop = $('helpPop'), fab = $('btnHelp');
   if (!pop || !fab) return;
   const on = open == null ? pop.hidden : !!open;
-  pop.hidden = !on; fab.classList.toggle('on', on); fab.setAttribute('aria-expanded', on);
+  pop.hidden = !on; fab.hidden = on; fab.setAttribute('aria-expanded', on);
 }
-if ($('btnHelp')) $('btnHelp').onclick = e => { e.stopPropagation(); setHelp(); };
+if ($('btnHelp')) $('btnHelp').onclick = () => setHelp(true);
 if ($('btnHelpClose')) $('btnHelpClose').onclick = () => setHelp(false);
-document.addEventListener('click', e => {
-  const pop = $('helpPop'), fab = $('btnHelp');
-  if (pop && !pop.hidden && !pop.contains(e.target) && e.target !== fab) setHelp(false);
-});
 document.addEventListener('keydown', e => {
   if (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) || e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.key === 'p' || e.key === 'P') { e.preventDefault(); setPreview(!view.preview); }
   else if (e.key === '?') { e.preventDefault(); setHelp(); }
-  else if (e.key === 'Escape') {
-    if ($('helpPop') && !$('helpPop').hidden) { e.preventDefault(); setHelp(false); }
-    else if (view.preview) { e.preventDefault(); setPreview(false); }
-  }
+  else if (e.key === 'Escape' && view.preview) { e.preventDefault(); setPreview(false); }
 });
 $('btnAutofill').onclick = () => { autofill(false); commit(); };
 
