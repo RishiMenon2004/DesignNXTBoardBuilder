@@ -78,8 +78,10 @@ function renderInspector() {
       <div class="pxline">Image size: <b>${pxAt(bleedRect(PHOTO()), 300).join(' × ')} px</b> at 300 ppi<span>Minimum ${pxAt(bleedRect(PHOTO()), 150).join(' × ')} px (150 ppi) · includes 3 mm bleed</span></div>
       <label class="row" style="margin:0 0 10px;cursor:pointer"><input type="checkbox" id="iTall" ${S.profile.photoTall ? 'checked' : ''}> Extend photo into the top row</label>` + (ph ? `
       <div class="row"><span>Zoom</span><input type="range" id="iZoom" min="1" max="4" step="0.01" value="${S.profile.photo.zoom}"></div>
-      <div class="row">${ppiBadge(ppiOf(ph, bleedRect(PHOTO()), S.profile.photo.zoom))}<button class="small ghost" id="iReset">Reset crop</button></div>` : `<p class="hint">No photo yet.</p>`) +
-      `<div class="row" style="margin-top:6px;gap:8px;justify-content:flex-start"><label class="btn small" for="photoInput">${ph ? 'Replace photo' : 'Upload photo'}</label>${ph ? '<button class="small danger" id="iRemovePhoto">Remove photo</button>' : ''}</div>
+      <div class="insp-status-row">${ppiBadge(ppiOf(ph, bleedRect(PHOTO()), S.profile.photo.zoom))}<button class="small ghost" id="iReset">Reset crop</button></div>` : `<p class="hint">No photo yet.</p>`) +
+      (ph
+        ? `<div class="insp-actions"><label class="btn small" for="photoInput">Replace photo</label><button class="small danger" id="iRemovePhoto">Remove photo</button></div>`
+        : `<div style="margin-top:10px"><label class="btn small wide" for="photoInput">Upload photo</label></div>`) + `
       <details class="guide" style="margin-top:12px"><summary>Face-shot guidelines</summary>
         <ul>
           <li>Professional, eye contact with the camera, up to mid-chest.</li>
@@ -100,7 +102,7 @@ function renderInspector() {
     <div class="seg"><button data-t="image" class="${b.type === 'image' ? 'on' : ''}">Image</button><button data-t="color" class="${b.type === 'color' ? 'on' : ''}">Colour</button></div>
     ${b.type === 'image' ? `<div class="pxline">Image size: <b>${pxAt(bleedRect(r), 300).join(' × ')} px</b> at 300 ppi<span>Minimum ${pxAt(bleedRect(r), 150).join(' × ')} px (150 ppi)${bleedRect(r).w !== r.w || bleedRect(r).h !== r.h ? ' · includes 3 mm bleed' : ''}</span></div>` : ''}
     <div id="iBody"></div>
-    <button class="small danger" id="iDel" style="margin-top:12px">Delete block</button>`;
+    <div class="insp-footer"><button class="small danger wide" id="iDel">Delete block</button></div>`;
   const body = $('iBody');
   if (b.type === 'color') {
     body.innerHTML = `<div class="swatches" id="iSw"></div>`;
@@ -119,9 +121,9 @@ function renderInspector() {
           <button type="button" class="small primary btn-up" id="iUploadNew">+ Upload new image</button>
         </div>
       </div>` + (im ? `<div class="row"><span>Zoom</span><input type="range" id="iZoom" min="1" max="4" step="0.01" value="${b.zoom}"></div>
-      <div class="row">${ppiBadge(ppiOf(im, bleedRect(r), b.zoom))}<button class="small ghost" id="iReset">Reset crop</button></div>
-      <div class="row"><button class="small" id="iReplace">Replace file</button><button class="small ghost" id="iRemove">Remove image</button></div>`
-      : `<button class="small" id="iUpload">Upload image for this block</button>`);
+      <div class="insp-status-row">${ppiBadge(ppiOf(im, bleedRect(r), b.zoom))}<button class="small ghost" id="iReset">Reset crop</button></div>
+      <div class="insp-actions"><button class="small" id="iReplace">Replace file</button><button class="small ghost" id="iRemove">Remove image</button></div>`
+      : `<button class="small wide" id="iUpload">Upload image for this block</button>`);
     if (im) $('iImgTh').appendChild(thumbCanvas(im, 80));
     const grid = $('iImgGrid');
     if (grid) {

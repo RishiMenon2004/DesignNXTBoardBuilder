@@ -223,6 +223,7 @@ button.wide{width:100%;padding:10px 12px}
 }
 .btn:hover{background:var(--accent);border-color:var(--accent)}
 .btn.small,button.small{padding:6px 10px;font-size:11px}
+.btn.wide{width:100%}
 button.xs{padding:4px 8px;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em}
 .btn.ghost{background:var(--paper);color:var(--ink);border:1px solid var(--line2)}
 .btn.ghost:hover{background:var(--surface);border-color:var(--ink);color:var(--ink)}
@@ -881,6 +882,10 @@ body.resizing-right *{
   background:var(--ink);border:1px solid var(--ink);cursor:ew-resize;
 }
 #inspector .dim{font-size:11px;color:var(--muted);margin:-4px 0 10px}
+.insp-status-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0 12px}
+.insp-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+.insp-actions button,.insp-actions .btn{width:100%;justify-content:center}
+.insp-footer{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
 .sel-img-wrap{margin:0 0 12px}
 .sel-img-btn{
   width:100%;display:flex;align-items:center;gap:10px;
