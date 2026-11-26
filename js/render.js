@@ -3,7 +3,7 @@
 const svg = $('board');
 svg.setAttribute('viewBox', `${-BL} ${-BL} ${PW} ${PH}`);
 const hatch = (id, col, op = .55) => `<pattern id="${id}" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="14" height="14" fill="${col}" fill-opacity=".10"/><line x1="0" y1="0" x2="0" y2="14" stroke="${col}" stroke-width="5" stroke-opacity="${op}"/></pattern>`;
-const R = (r, fill, extra = '') => `<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" fill="${fill}" ${extra}/>`;
+const R = (r, fill, extra = '') => `<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" fill="${fill}" shape-rendering="crispEdges" ${extra}/>`;
 
 function panelTextMarkup() {
   const p = S.profile, tOut = [];
@@ -175,7 +175,7 @@ function render() {
 }
 // On-board image: <image> with a data:/blob: URL, or: where a preview blocks image URLs: a canvas in a foreignObject
 function imgMarkup(im, r, pl, key) {
-  if (IMG_MODE !== 'canvas') return `<clipPath id="cp-${key}"><rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}"/></clipPath><image href="${imUrl(im)}" x="${pl.x}" y="${pl.y}" width="${pl.w}" height="${pl.h}" preserveAspectRatio="none" clip-path="url(#cp-${key})"/>`;
+  if (IMG_MODE !== 'canvas') return `<clipPath id="cp-${key}"><rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" shape-rendering="crispEdges"/></clipPath><image href="${imUrl(im)}" x="${pl.x}" y="${pl.y}" width="${pl.w}" height="${pl.h}" preserveAspectRatio="none" clip-path="url(#cp-${key})"/>`;
   return `<foreignObject x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}"><canvas xmlns="http://www.w3.org/1999/xhtml" style="width:100%;height:100%;display:block" data-img="${im.id}" data-r="${[r.x, r.y, r.w, r.h].join(',')}" data-p="${[pl.x, pl.y, pl.w, pl.h].join(',')}"></canvas></foreignObject>`;
 }
 function paintCanvases() {
