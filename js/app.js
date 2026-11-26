@@ -500,16 +500,25 @@ let hasStarted = false;
 function markStarted() { if (!hasStarted) { hasStarted = true; if (lastEval) renderRules(lastEval); } }
 function renderRules(ev) {
   const ic = {ok: '✓', warn: '!', err: '×'};
-  let html = '', lastG = null;
-  ev.list.forEach(r => {
-    if (lastG && r.group !== lastG) html += '<li class="sep"></li>';
-    lastG = r.group;
-    html += `<li class="${r.level}"><span class="ic">${ic[r.level]}</span><div>${esc(r.title)}<small>${esc(r.detail)}</small></div></li>`;
-  });
+  const errs = ev.list.filter(r => r.level === 'err');
+  const warns = ev.list.filter(r => r.level === 'warn');
+  const oks = ev.list.filter(r => r.level === 'ok');
+  const row = r => `<li class="${r.level}"><span class="ic">${ic[r.level]}</span><div>${esc(r.title)}<small>${esc(r.detail)}</small></div></li>`;
+
+  let html = errs.map(row).join('');
+  if (errs.length && warns.length) html += '<li class="sep"></li>';
+  html += warns.map(row).join('');
+  if (oks.length) {
+    if (errs.length || warns.length) html += '<li class="sep"></li>';
+    html += (!errs.length && !warns.length)
+      ? `<li class="ok"><span class="ic">✓</span><div>All good!<small>Every template rule &amp; check passed.</small></div></li>`
+      : `<li class="ok"><span class="ic">✓</span><div>${oks.length} other check${oks.length > 1 ? 's' : ''} all good<small>Passing rules are hidden to keep this tidy.</small></div></li>`;
+  }
   $('rules').innerHTML = html;
+
   const st = $('status');
   if (ev.errors) { st.textContent = `${ev.errors} issue${ev.errors > 1 ? 's' : ''} to fix before export.`; st.classList.add('bad'); }
-  else { st.textContent = ev.warns ? `Ready to export (${ev.warns} note${ev.warns > 1 ? 's' : ''}).` : 'Ready to export. 15 × 30 in + 3 mm bleed, CMYK, EIL fonts embedded, no marks.'; st.classList.remove('bad'); }
+  else { st.textContent = ev.warns ? `Ready to export (${ev.warns} note${ev.warns > 1 ? 's' : ''}).` : 'All good — ready to export. 15 × 30 in + 3 mm bleed, EIL fonts embedded.'; st.classList.remove('bad'); }
   const rb = $('rulesBadge');
   if (rb) {
     rb.hidden = false;
@@ -518,20 +527,14 @@ function renderRules(ev) {
   }
   const ci = $('canvasIssues'), ciList = $('ciList'), ciTitle = $('ciTitle');
   if (ci && ciList && ciTitle) {
-    ci.hidden = !hasStarted;
-    if (!hasStarted) return;
-    const errs = ev.list.filter(r => r.level === 'err'), warns = ev.list.filter(r => r.level === 'warn');
-    if (!errs.length && !warns.length) {
-      ciTitle.textContent = '✓ Ready to export';
-      ciList.innerHTML = '<li class="ok"><span class="ic">✓</span><div>All template rules &amp; checks passed.</div></li>';
-    } else {
-      const parts = [];
-      if (errs.length) parts.push(`${errs.length} error${errs.length > 1 ? 's' : ''}`);
-      if (warns.length) parts.push(`${warns.length} note${warns.length > 1 ? 's' : ''}`);
-      ciTitle.textContent = parts.join(' · ');
-      const row = r => `<li class="${r.level}"><span class="ic">${ic[r.level]}</span><div>${esc(r.title)}<small>${esc(r.detail)}</small></div></li>`;
-      ciList.innerHTML = errs.map(row).join('') + (errs.length && warns.length ? '<li class="sep"></li>' : '') + warns.map(row).join('');
-    }
+    const show = hasStarted && (errs.length > 0 || warns.length > 0);
+    ci.hidden = !show;
+    if (!show) return;
+    const parts = [];
+    if (errs.length) parts.push(`${errs.length} error${errs.length > 1 ? 's' : ''}`);
+    if (warns.length) parts.push(`${warns.length} note${warns.length > 1 ? 's' : ''}`);
+    ciTitle.textContent = parts.join(' · ');
+    ciList.innerHTML = errs.map(row).join('') + (errs.length && warns.length ? '<li class="sep"></li>' : '') + warns.map(row).join('');
   }
 }
 if ($('btnCiToggle') && $('canvasIssues')) {
