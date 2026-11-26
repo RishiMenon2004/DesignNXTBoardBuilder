@@ -7,9 +7,9 @@ function renderInspector() {
     el.innerHTML = `<h2>Inspector</h2><p class="hint" style="margin:0 0 12px">Select anything on the board to edit it, or drag empty cells to draw a block.</p>
       <div class="sec-label">Quick edit</div>
       <div class="insp-quick">
-        <button type="button" data-qsel="panel"><span>Profile text &amp; QR</span>${icon('chevR')}</button>
-        <button type="button" data-qsel="photo"><span>Profile photo</span>${icon('chevR')}</button>
-        <button type="button" data-qsel="sticker"><span>Programme sticker</span>${icon('chevR')}</button>
+        <button type="button" data-qsel="panel"><span>Profile Text &amp; QR</span>${icon('chevR')}</button>
+        <button type="button" data-qsel="photo"><span>Profile Photo</span>${icon('chevR')}</button>
+        <button type="button" data-qsel="sticker"><span>Programme Sticker</span>${icon('chevR')}</button>
       </div>`;
     el.querySelectorAll('[data-qsel]').forEach(btn => {
       btn.onclick = () => { sel = {kind: btn.dataset.qsel}; render(); renderInspector(); };
