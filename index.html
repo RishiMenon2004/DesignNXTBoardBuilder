@@ -271,11 +271,9 @@
 
       <!-- RTAB: Checks & Export -->
       <div class="rtab-pane" data-rpane="export" role="tabpanel" hidden>
-        <div class="pane-section">
-          <div class="sec-label">Template rules</div>
-          <ul class="rules" id="rules"></ul>
-        </div>
         <div class="pane-section exportCard">
+          <button class="primary wide" id="btnExport" style="margin-bottom:8px">Export print PDF</button>
+          <div class="status" id="status" style="margin:0 0 14px">PDF is built in your browser: 15 × 30 in + 3 mm bleed, CMYK, EIL fonts embedded, no marks. Nothing is uploaded.</div>
           <div class="sec-label">Image colour space</div>
           <div class="expopt" role="radiogroup" aria-label="Image colour space">
             <label><input type="radio" name="colormode" value="cmyk" checked><span><b>Convert to CMYK (FOGRA39)</b><i>Strict 4-ink offset · soft-proofed on board</i></span></label>
@@ -286,9 +284,11 @@
             <label><input type="radio" name="pdfmode" value="raw" checked><span><b>Uncompressed</b><i>Largest file · raw image data</i></span></label>
             <label><input type="radio" name="pdfmode" value="lossless"><span><b>Lossless compressed</b><i>Identical pixels · smaller file</i></span></label>
           </div>
-          <p class="hint expinfo" id="expInfo">CMYK only · FOGRA39 print profile · photos at original resolution (up to 600 ppi) · CMYK JPEG/TIFF kept as-is</p>
-          <button class="primary wide" id="btnExport">Export print PDF</button>
-          <div class="status" id="status">PDF is built in your browser: 15 × 30 in + 3 mm bleed, CMYK, EIL fonts embedded, no marks. Nothing is uploaded.</div>
+          <p class="hint expinfo" id="expInfo" style="margin-bottom:0">CMYK only · FOGRA39 print profile · photos at original resolution (up to 600 ppi) · CMYK JPEG/TIFF kept as-is</p>
+        </div>
+        <div class="pane-section">
+          <div class="sec-label">Template rules</div>
+          <ul class="rules" id="rules"></ul>
         </div>
       </div>
     </div>
