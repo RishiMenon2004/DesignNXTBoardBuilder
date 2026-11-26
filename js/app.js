@@ -161,6 +161,16 @@ function place(img, r, zoom, fx, fy) {
   const w = img.w * s, h = img.h * s;
   return {x: r.x + (r.w - w) * fx, y: r.y + (r.h - h) * fy, w, h, s};
 }
+function setImgZoom(obj, img, r, newZoom) {
+  const p0 = place(img, r, obj.zoom, obj.fx, obj.fy);
+  const ux = (r.x + r.w / 2 - p0.x) / p0.w;
+  const uy = (r.y + r.h / 2 - p0.y) / p0.h;
+  obj.zoom = clamp(newZoom, 1, 4);
+  const s1 = Math.max(r.w / img.w, r.h / img.h) * obj.zoom;
+  const w1 = img.w * s1, h1 = img.h * s1;
+  if (r.w - w1 < -0.01) obj.fx = clamp((r.w / 2 - ux * w1) / (r.w - w1), 0, 1);
+  if (r.h - h1 < -0.01) obj.fy = clamp((r.h / 2 - uy * h1) / (r.h - h1), 0, 1);
+}
 const pxAt = (r, ppi) => [Math.round(r.w / 72 * ppi), Math.round(r.h / 72 * ppi)];   // image size needed for a box (bleed included)
 const ppiOf = (img, r, zoom) => 72 / (Math.max(r.w / img.w, r.h / img.h) * zoom);
 const bandAt = y => { for (let b = 0; b < NB; b++) if (y < BY[b + 1]) return b; return NB - 1; };
@@ -684,10 +694,15 @@ function renderInspector() {
 function ppiBadge(ppi) { const v = Math.round(Math.min(ppi, 999)); return `<span class="badge ${ppi < PPI_WARN ? 'warn' : 'ok'}">${v}${ppi >= 999 ? '+' : ''} ppi</span>`; }
 function bindZoom(obj) {
   const z = $('iZoom'); if (!z || !obj) return;
-  z.onpointerdown = () => { gizmoBusy = true; render(); };
-  z.oninput = () => { obj.zoom = +z.value; render(); updatePpiBadge(); };
-  z.onchange = () => { gizmoBusy = false; render(); renderInspector(); record(); persistSoon(); };
-  z.onpointerup = () => { if (gizmoBusy) { gizmoBusy = false; render(); } };
+  z.onpointerdown = () => { gizmoBusy = true; gizmoZooming = true; render(); };
+  z.oninput = () => {
+    const t = gizmoTarget();
+    if (t) setImgZoom(t.obj, t.im, t.br, +z.value);
+    else obj.zoom = +z.value;
+    render(); updatePpiBadge();
+  };
+  z.onchange = () => { gizmoBusy = false; gizmoZooming = false; render(); renderInspector(); record(); persistSoon(); };
+  z.onpointerup = () => { if (gizmoBusy) { gizmoBusy = false; gizmoZooming = false; render(); } };
   const rs = $('iReset'); if (rs) rs.onclick = () => { obj.zoom = 1; obj.fx = .5; obj.fy = .5; commit(); };
 }
 function updatePpiBadge() {
@@ -1031,7 +1046,7 @@ function startInlineEdit(kind) {
 }
 
 /* ============================== Affinity-style selected image gizmo ============================== */
-let gizmoBusy = false, gizmoPanning = false, gizmoHover = false, gizmoEl = null;
+let gizmoBusy = false, gizmoPanning = false, gizmoZooming = false, gizmoHover = false, gizmoEl = null;
 function gizmoTarget() {
   if (!sel) return null;
   if (sel.kind === 'photo') {
@@ -1088,17 +1103,17 @@ function ensureGizmo() {
   };
   mv.addEventListener('pointerup', endG); mv.addEventListener('pointercancel', endG);
 
-  zIn.addEventListener('pointerdown', e => { e.stopPropagation(); gizmoBusy = true; render(); });
+  zIn.addEventListener('pointerdown', e => { e.stopPropagation(); gizmoBusy = true; gizmoZooming = true; render(); });
   zIn.addEventListener('input', () => {
     const t = gizmoTarget(); if (!t) return;
-    t.obj.zoom = +zIn.value;
+    setImgZoom(t.obj, t.im, t.br, +zIn.value);
     rst.textContent = Math.round(t.obj.zoom * 100) + '%';
     const iz = $('iZoom'); if (iz) iz.value = t.obj.zoom;
     render(); updatePpiBadge();
   });
-  const endZ = () => { gizmoBusy = false; render(); renderInspector(); record(); persistSoon(); };
+  const endZ = () => { gizmoBusy = false; gizmoZooming = false; render(); renderInspector(); record(); persistSoon(); };
   zIn.addEventListener('change', endZ);
-  zIn.addEventListener('pointerup', () => { if (gizmoBusy) { gizmoBusy = false; render(); } });
+  zIn.addEventListener('pointerup', () => { if (gizmoBusy) { gizmoBusy = false; gizmoZooming = false; render(); } });
 
   rst.addEventListener('click', e => {
     e.stopPropagation();
@@ -1126,7 +1141,7 @@ function updateImgGizmo() {
   g.querySelector('#gZoomBar').hidden = false;
   const panning = gizmoPanning || !!(drag && drag.mode === 'pan' && drag.moved);
   g.classList.toggle('panning', panning);
-  g.classList.toggle('idle', !panning && !gizmoBusy && !gizmoHover);
+  g.classList.toggle('idle', !gizmoHover || gizmoZooming);
   g.hidden = false;
 }
 $('boardWrap').addEventListener('pointerleave', () => {
