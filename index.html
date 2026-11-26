@@ -106,46 +106,50 @@
 
   <!-- CENTRE: distraction-free canvas -->
   <main class="canvas-area">
-    <div class="canvas-bar-left" aria-label="History and zoom">
-      <div class="float-group">
-        <button type="button" class="fbtn" id="btnUndo" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button>
-        <button type="button" class="fbtn" id="btnRedo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo">↷</button>
+    <div class="canvas-topbar">
+      <div class="canvas-bar-left" aria-label="History and zoom">
+        <div class="float-group">
+          <button type="button" class="fbtn" id="btnUndo" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button>
+          <button type="button" class="fbtn" id="btnRedo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo">↷</button>
+        </div>
+        <div class="float-group" role="group" aria-label="Board zoom">
+          <button type="button" class="fbtn" id="zOut" title="Zoom out (Ctrl −)" aria-label="Zoom out">−</button>
+          <button type="button" class="fbtn zval" id="zFit" title="Fit whole board (Ctrl 0)">100%</button>
+          <button type="button" class="fbtn" id="zIn" title="Zoom in (Ctrl +)" aria-label="Zoom in">+</button>
+        </div>
+        <button type="button" class="fclear-btn" id="btnClear" title="Remove all shape blocks">Clear blocks</button>
       </div>
-      <div class="float-group" role="group" aria-label="Board zoom">
-        <button type="button" class="fbtn" id="zOut" title="Zoom out (Ctrl −)" aria-label="Zoom out">−</button>
-        <button type="button" class="fbtn zval" id="zFit" title="Fit whole board (Ctrl 0)">100%</button>
-        <button type="button" class="fbtn" id="zIn" title="Zoom in (Ctrl +)" aria-label="Zoom in">+</button>
+
+      <div class="canvas-right-col">
+        <div class="canvas-bar-right" aria-label="Overlays, colour mode and preview">
+          <div class="float-group" id="colorModeQuick" role="radiogroup" aria-label="Image colour space">
+            <button type="button" class="fmode on" data-cmode="cmyk" aria-checked="true" title="Convert images to CMYK (FOGRA39) · soft-proofed">CMYK</button>
+            <button type="button" class="fmode" data-cmode="rgb" aria-checked="false" title="Keep images in sRGB (wider digital-print gamut)">RGB</button>
+          </div>
+          <div class="float-group view-pills" id="viewPills" role="group" aria-label="Canvas overlays">
+            <label class="ftoggle" title="Toggle grid &amp; block numbers"><input type="checkbox" id="tGrid" checked><span>Grid</span></label>
+            <label class="ftoggle" title="Show the 4 required Rule 01 zones: at least one block must touch each area"><input type="checkbox" id="tZones"><span>Zones</span></label>
+            <label class="ftoggle" title="Toggle trim line &amp; punch holes"><input type="checkbox" id="tTrim" checked><span>Trim</span></label>
+          </div>
+          <button type="button" class="preview-btn" id="btnPreview" aria-pressed="false" title="Clean print preview without overlays or bleed (P)">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.2 10s3-5.2 7.8-5.2S17.8 10 17.8 10s-3 5.2-7.8 5.2S2.2 10 2.2 10z"/><circle cx="10" cy="10" r="2.4"/></svg>
+            <span>Preview</span>
+          </button>
+        </div>
+
+        <div class="canvas-issues" id="canvasIssues" aria-live="polite" hidden>
+          <div class="ci-head">
+            <span id="ciTitle">Checks</span>
+            <button type="button" class="iconbtn" id="btnCiToggle" title="Minimize checks" aria-label="Minimize checks">−</button>
+          </div>
+          <ul class="rules ci-list" id="ciList"></ul>
+        </div>
       </div>
-      <button type="button" class="fclear-btn" id="btnClear" title="Remove all shape blocks">Clear blocks</button>
     </div>
 
     <div class="preview-banner" id="previewBanner" hidden>
       <span><b>Print preview</b> · 15 × 30 in trimmed</span>
       <button type="button" class="xs" id="btnExitPreview">Exit (Esc)</button>
-    </div>
-
-    <div class="canvas-bar-right" aria-label="Overlays, colour mode and preview">
-      <div class="float-group" id="colorModeQuick" role="radiogroup" aria-label="Image colour space">
-        <button type="button" class="fmode on" data-cmode="cmyk" aria-checked="true" title="Convert images to CMYK (FOGRA39) · soft-proofed">CMYK</button>
-        <button type="button" class="fmode" data-cmode="rgb" aria-checked="false" title="Keep images in sRGB (wider digital-print gamut)">RGB</button>
-      </div>
-      <div class="float-group view-pills" id="viewPills" role="group" aria-label="Canvas overlays">
-        <label class="ftoggle" title="Toggle grid &amp; block numbers"><input type="checkbox" id="tGrid" checked><span>Grid</span></label>
-        <label class="ftoggle" title="Show the 4 required Rule 01 zones: at least one block must touch each area"><input type="checkbox" id="tZones"><span>Zones</span></label>
-        <label class="ftoggle" title="Toggle trim line &amp; punch holes"><input type="checkbox" id="tTrim" checked><span>Trim</span></label>
-      </div>
-      <button type="button" class="preview-btn" id="btnPreview" aria-pressed="false" title="Clean print preview without overlays or bleed (P)">
-        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.2 10s3-5.2 7.8-5.2S17.8 10 17.8 10s-3 5.2-7.8 5.2S2.2 10 2.2 10z"/><circle cx="10" cy="10" r="2.4"/></svg>
-        <span>Preview</span>
-      </button>
-    </div>
-
-    <div class="canvas-issues" id="canvasIssues" aria-live="polite" hidden>
-      <div class="ci-head">
-        <span id="ciTitle">Checks</span>
-        <button type="button" class="iconbtn" id="btnCiToggle" title="Minimize checks" aria-label="Minimize checks">−</button>
-      </div>
-      <ul class="rules ci-list" id="ciList"></ul>
     </div>
 
     <div class="stage" id="stage">

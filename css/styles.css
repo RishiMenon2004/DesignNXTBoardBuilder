@@ -93,13 +93,23 @@ kbd{
 .iconbtn:disabled{opacity:.3;cursor:default;background:transparent;border-color:transparent}
 
 /* ---------- Floating canvas controls ---------- */
+.canvas-topbar{
+  position:absolute;top:12px;left:12px;right:12px;z-index:12;
+  display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:8px;
+  pointer-events:none;
+}
 .canvas-bar-left{
-  position:absolute;top:14px;left:14px;z-index:12;
-  display:flex;align-items:center;gap:8px;
+  display:flex;flex-wrap:wrap;align-items:center;gap:6px;
+  pointer-events:auto;
+}
+.canvas-right-col{
+  margin-left:auto;
+  display:flex;flex-direction:column;align-items:flex-end;gap:8px;
+  pointer-events:none;
 }
 .canvas-bar-right{
-  position:absolute;top:14px;right:14px;z-index:12;
-  display:flex;align-items:center;gap:8px;
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:6px;
+  pointer-events:auto;
 }
 .float-group{
   display:inline-flex;align-items:stretch;
@@ -644,9 +654,9 @@ details.guide ul{margin:6px 0 0;padding-left:16px}
 .preview-banner button:hover{background:var(--paper);border-color:var(--paper)}
 
 .canvas-issues{
-  position:absolute;top:56px;right:14px;z-index:11;
+  pointer-events:auto;
   width:258px;max-width:calc(100vw - 28px);
-  max-height:calc(100% - 340px);
+  max-height:calc(100vh - 390px);
   display:flex;flex-direction:column;
   background:var(--paper);border:1px solid var(--ink);
   box-shadow:3px 3px 0 #1111111e;
@@ -976,9 +986,20 @@ button.danger-solid:hover{background:#a52619;border-color:#a52619}
 .mobileNote{display:none}
 
 /* ---------- Responsive ---------- */
+@media (max-width:1360px){
+  :root{--left-w:252px;--right-w:252px;--rail-w:60px}
+  .fbtn{padding:0 6px;min-width:26px}
+  .fbtn.zval{min-width:44px}
+  .fmode,.ftoggle{padding:0 7px}
+  .fclear-btn,.preview-btn{padding:0 8px}
+  .canvas-issues,.help-pop{width:236px}
+}
 @media (max-width:1280px){
-  :root{--left-w:260px;--right-w:256px}
+  :root{--left-w:236px;--right-w:240px;--rail-w:56px}
   .brand .ver{display:none}
+  .topbar{padding:0 10px;gap:8px}
+  .top-actions{gap:4px}
+  .top-actions .small{padding:4px 8px}
 }
 @media (max-width:1024px){
   body{overflow:auto}
