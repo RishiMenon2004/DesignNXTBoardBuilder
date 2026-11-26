@@ -74,6 +74,7 @@ const PPI_WARN = 150, PPI_MAX = 600;   // images keep their original pixels; onl
 
 // Layout gallery: [c0, c1, b0, b1, 'c' = solid colour block]; columns 0–5, rows (bands) 0–7
 const PRESETS = [
+  {name: 'Blank',          blocks: []},
   {name: 'Split Rows',     blocks: [[0,5,0,0],[2,5,1,2],[2,3,3,4],[4,5,3,4],[0,1,5,5],[2,3,5,5],[4,5,5,5],[0,3,6,7],[4,5,6,7]]},
   {name: 'Banner Stack',   blocks: [[0,5,0,0],[2,3,1,1],[4,5,1,1],[2,5,2,2],[2,3,3,4],[4,5,3,4],[0,5,5,5],[0,2,6,7],[3,5,6,7]]},
   {name: 'Gallery Strip',  blocks: [[0,5,0,0],[2,3,1,2],[4,5,1,2],[2,5,3,3],[2,3,4,5],[4,5,4,5],[0,1,5,6],[2,5,6,6],[0,5,7,7]]},
@@ -1407,6 +1408,10 @@ function layoutThumb(L) {
   const panelHex = swRGB(S.profile.panel), bgHex = swRGB(S.bg);
   const stHex = STICKERS[S.profile.sticker] ? stRGB(STICKERS[S.profile.sticker]) : stRGB(STICKERS.VC);
   let o = `<svg viewBox="-6 -6 1092 2172" aria-hidden="true"><rect x="0" y="0" width="1080" height="2160" fill="${bgHex}"/>`;
+  if (!L.blocks.length) {
+    for (let c = 1; c < NC; c++) o += `<line x1="${c * CW}" y1="0" x2="${c * CW}" y2="${H}" stroke="#00000033" stroke-width="10" stroke-dasharray="28 18"/>`;
+    for (let b = 1; b < NB; b++) o += `<line x1="0" y1="${BY[b]}" x2="${W}" y2="${BY[b]}" stroke="#00000033" stroke-width="10" stroke-dasharray="28 18"/>`;
+  }
   L.blocks.forEach((b, k) => { const x = b[0] * CW, y = BY[b[2]], w = (b[1] - b[0] + 1) * CW, h = BY[b[3] + 1] - BY[b[2]]; o += `<rect x="${x + 8}" y="${y + 8}" width="${w - 16}" height="${h - 16}" fill="${b[4] === 'c' ? panelHex : sh[k % 5]}"/>`; });
   const py = L.tall ? 0 : 180, ph = 532 - py, pcy = py + 8 + ph * 0.38;
   o += `<rect x="8" y="${py + 8}" width="344" height="${ph}" fill="#DCDAD3"/>` +

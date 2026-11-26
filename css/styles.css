@@ -827,7 +827,7 @@ button.danger-solid:hover{background:#a52619;border-color:#a52619}
 .ob-desc{font-size:12px;color:var(--muted);margin:0 0 16px}
 .ob-stickers button svg{max-width:60px}
 .ob-colors{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
-.ob-layouts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.ob-layouts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
 .ob-layouts .lay{padding:6px;font-size:10px}
 .ob-layouts .lay.on{border-color:var(--ink);background:var(--highlight);box-shadow:2px 2px 0 var(--ink)}
 
