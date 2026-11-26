@@ -10,6 +10,7 @@
   --canvas:#ECEAE5;
   --accent:#1F6DB3;
   --accent-soft:#DCF0F6;
+  --board-accent:#0D99FF;
   --highlight:#FADF8C;
   --ok:#247A4B;
   --ok-soft:#E3F3EA;
@@ -461,7 +462,7 @@ details.guide ul{margin:6px 0 0;padding-left:16px}
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
   pointer-events:none;
 }
-.thumb.cur{border-color:var(--accent)}
+.thumb.cur{border-color:var(--board-accent)}
 .thumb .x{
   position:absolute;top:0;right:0;width:18px;height:18px;
   padding:0;font-size:12px;line-height:16px;background:var(--ink);color:var(--paper);
