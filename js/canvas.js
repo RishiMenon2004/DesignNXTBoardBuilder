@@ -615,7 +615,11 @@ stage.addEventListener('wheel', e => {
     zoomBy(Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.0025)), e.clientX, e.clientY);
   } else {
     const mult = e.deltaMode === 1 ? 24 : 1;
-    panX -= e.deltaX * mult; panY -= e.deltaY * mult;
+    if (e.shiftKey && Math.abs(e.deltaX) < Math.abs(e.deltaY)) {
+      panX -= e.deltaY * mult;
+    } else {
+      panX -= e.deltaX * mult; panY -= e.deltaY * mult;
+    }
     applyPan();
   }
 }, {passive: false});
