@@ -888,12 +888,12 @@ function onBoardDoublePress(e) {
 svg.addEventListener('pointerup', e => { if (drag) { drag.lastUp = toPt(e); drag.upX = e.clientX; drag.upY = e.clientY; } endDrag(); });
 svg.addEventListener('pointercancel', endDrag);
 svg.addEventListener('contextmenu', e => {
+  e.preventDefault();
   if (view.preview) return;
   const p = toPt(e);
   if (inSticker(p)) return;
   const b = blockAtPt(p);
   if (b && b.type === 'image') {
-    e.preventDefault();
     clearTimeout(popTimer);
     closeInlineEdit();
     sel = {kind: 'block', id: b.id};
