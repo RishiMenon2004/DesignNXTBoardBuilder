@@ -1193,14 +1193,7 @@ svg.addEventListener('pointerdown', e => {
   }
   if (inR(p, PANEL_R)) {
     const target = panelFocusAt(p);
-    if (target === 'looking') {
-      S.profile.looking = S.profile.looking === 'PLACEMENT' ? 'INTERNSHIP' : 'PLACEMENT';
-      sel = {kind: 'panel'};
-      openRightTab('design'); syncChoices(); commit();
-      toast(`Looking for: ${LOOKING[S.profile.looking]}`);
-      return;
-    }
-    sel = {kind: 'panel', focus: target === 'qr' ? 'qr' : null};
+    sel = {kind: 'panel', focus: (target === 'qr' || target === 'looking') ? target : null};
     openRightTab('design'); render(); renderInspector(); renderLibrary();
     if (target === 'name' || target === 'bio') startInlineEdit(target);
     return;
