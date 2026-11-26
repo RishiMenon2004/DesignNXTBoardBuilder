@@ -76,6 +76,62 @@ if (btnToggleLeft && leftDock) {
 }
 document.querySelectorAll('[data-rtab]').forEach(b => { b.onclick = () => openRightTab(b.dataset.rtab); });
 
+/* ---------- Resizable right sidebar ---------- */
+(function initRightResizer() {
+  const dock = $('rightDock'), handle = $('rightResizer');
+  if (!dock || !handle) return;
+  const KEY = 'eil_right_w_v1', MIN_W = 220, MAX_W = 560, MIN_CANVAS = 320;
+  const maxAllowed = () => {
+    const leftW = leftDock ? leftDock.getBoundingClientRect().width : 0;
+    return Math.max(MIN_W, Math.min(MAX_W, Math.floor(window.innerWidth - leftW - MIN_CANVAS)));
+  };
+  const applyWidth = (w, save) => {
+    const cw = clamp(Math.round(w), MIN_W, maxAllowed());
+    document.documentElement.style.setProperty('--right-w', cw + 'px');
+    handle.setAttribute('aria-valuenow', cw);
+    if (save) { try { localStorage.setItem(KEY, String(cw)); } catch (e) {} }
+    refitStage();
+  };
+  const resetWidth = () => {
+    document.documentElement.style.removeProperty('--right-w');
+    handle.removeAttribute('aria-valuenow');
+    try { localStorage.removeItem(KEY); } catch (e) {}
+    refitStage();
+  };
+  try {
+    const saved = parseInt(localStorage.getItem(KEY), 10);
+    if (saved && !isNaN(saved)) applyWidth(saved, false);
+  } catch (e) {}
+
+  let dragW = null;
+  handle.addEventListener('pointerdown', e => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    dragW = {x: e.clientX, w: dock.getBoundingClientRect().width, id: e.pointerId};
+    handle.setPointerCapture(e.pointerId);
+    document.body.classList.add('resizing-right');
+  });
+  handle.addEventListener('pointermove', e => {
+    if (!dragW) return;
+    applyWidth(dragW.w + (dragW.x - e.clientX), false);
+  });
+  const endResize = () => {
+    if (!dragW) return;
+    dragW = null;
+    document.body.classList.remove('resizing-right');
+    const cur = parseInt(getComputedStyle(dock).width, 10);
+    if (cur) { try { localStorage.setItem(KEY, String(cur)); } catch (e) {} }
+  };
+  handle.addEventListener('pointerup', endResize);
+  handle.addEventListener('pointercancel', endResize);
+  handle.addEventListener('dblclick', e => { e.preventDefault(); resetWidth(); });
+  window.addEventListener('resize', () => {
+    if (window.innerWidth <= 1024) return;
+    const inline = document.documentElement.style.getPropertyValue('--right-w');
+    if (inline) applyWidth(parseInt(inline, 10), false);
+  });
+})();
+
 function toggleGallery(open) { if (open) openLeftTab('layouts'); }
 function applyLayout(i) {
   const L = PRESETS[i];
