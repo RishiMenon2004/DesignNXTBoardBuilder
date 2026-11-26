@@ -466,15 +466,15 @@ details.guide ul{margin:6px 0 0;padding-left:16px}
   flex:1;min-width:40px;margin:0;height:14px;
   background:transparent;cursor:pointer;outline:none;
 }
-.gizmo-zoombar input[type=range]::-webkit-slider-runnable-track{height:2px;background:rgba(255,255,255,.38)}
+.gizmo-zoombar input[type=range]::-webkit-slider-runnable-track{height:2px;background:rgba(255,255,255,.38);border-radius:0}
 .gizmo-zoombar input[type=range]::-webkit-slider-thumb{
   -webkit-appearance:none;appearance:none;
-  width:10px;height:14px;margin-top:-6px;
+  width:12px;height:12px;margin-top:-5px;border-radius:0!important;
   background:var(--highlight);border:1px solid #111;cursor:ew-resize;
 }
-.gizmo-zoombar input[type=range]::-moz-range-track{height:2px;background:rgba(255,255,255,.38);border:0}
+.gizmo-zoombar input[type=range]::-moz-range-track{height:2px;background:rgba(255,255,255,.38);border:0;border-radius:0}
 .gizmo-zoombar input[type=range]::-moz-range-thumb{
-  width:10px;height:14px;
+  width:12px;height:12px;border-radius:0!important;
   background:var(--highlight);border:1px solid #111;cursor:ew-resize;
 }
 .gizmo-zval{
@@ -647,15 +647,15 @@ body.preview-mode .help-anchor{display:none}
   -webkit-appearance:none;appearance:none;
   flex:1;height:16px;background:transparent;cursor:pointer;outline:none;
 }
-#inspector input[type=range]::-webkit-slider-runnable-track{height:2px;background:var(--line2)}
+#inspector input[type=range]::-webkit-slider-runnable-track{height:2px;background:var(--line2);border-radius:0}
 #inspector input[type=range]::-webkit-slider-thumb{
   -webkit-appearance:none;appearance:none;
-  width:10px;height:14px;margin-top:-6px;
+  width:12px;height:12px;margin-top:-5px;border-radius:0!important;
   background:var(--ink);border:1px solid var(--ink);cursor:ew-resize;
 }
-#inspector input[type=range]::-moz-range-track{height:2px;background:var(--line2);border:0}
+#inspector input[type=range]::-moz-range-track{height:2px;background:var(--line2);border:0;border-radius:0}
 #inspector input[type=range]::-moz-range-thumb{
-  width:10px;height:14px;
+  width:12px;height:12px;border-radius:0!important;
   background:var(--ink);border:1px solid var(--ink);cursor:ew-resize;
 }
 #inspector .dim{font-size:11px;color:var(--muted);margin:-4px 0 10px}
