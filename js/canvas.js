@@ -498,6 +498,7 @@ svg.addEventListener('pointerdown', e => {
   if (inSticker(p)) {
     sel = {kind: 'sticker'};
     openRightTab('design'); render(); renderInspector(); renderLibrary();
+    openStickerPop(e.clientX, e.clientY);
     return;
   }
   if (inR(p, PHOTO())) {
@@ -509,9 +510,10 @@ svg.addEventListener('pointerdown', e => {
   }
   if (inR(p, PANEL_R)) {
     const target = panelFocusAt(p);
-    sel = {kind: 'panel', focus: (target === 'qr' || target === 'looking') ? target : null};
+    sel = {kind: 'panel', focus: target === 'qr' ? 'qr' : null};
     openRightTab('design'); render(); renderInspector(); renderLibrary();
     if (target === 'name' || target === 'bio') startInlineEdit(target, p);
+    else if (target === 'looking') openLookingPop(e.clientX, e.clientY);
     return;
   }
   const b = blockAtPt(p);
@@ -635,14 +637,45 @@ function closeQuickImgPop() {
   quickPopFor = null;
   if (quickPopEl) quickPopEl.hidden = true;
 }
-function openQuickImgPop(blockId, cx, cy) {
-  const b = blockById(blockId); if (!b || b.type !== 'image') return;
+function ensureQuickPop() {
   if (!quickPopEl) {
     quickPopEl = document.createElement('div');
     quickPopEl.className = 'quick-img-pop';
     quickPopEl.hidden = true;
     document.body.appendChild(quickPopEl);
   }
+  return quickPopEl;
+}
+function showQuickPopAt(cx, cy) {
+  quickPopEl.hidden = false;
+  const pw = quickPopEl.offsetWidth || 272, ph = quickPopEl.offsetHeight || 220;
+  quickPopEl.style.left = clamp(cx + 12, 12, window.innerWidth - pw - 12) + 'px';
+  quickPopEl.style.top = clamp(cy - 24, 56, window.innerHeight - ph - 12) + 'px';
+}
+// pick the programme sticker right where it sits on the board, instead of in the sidebar
+function openStickerPop(cx, cy) {
+  ensureQuickPop(); quickPopFor = 'sticker';
+  quickPopEl.innerHTML = `<div class="quick-img-head"><b>Programme sticker</b><button type="button" id="qpClose" aria-label="Close">×</button></div>` +
+    `<div class="quick-img-body"><div class="stickers" id="qpSticker" role="radiogroup" aria-label="Programme sticker"></div></div>`;
+  const host = quickPopEl.querySelector('#qpSticker');
+  buildStickerPicker(host);
+  host.querySelectorAll('button').forEach(btn => { const pick = btn.onclick; btn.onclick = () => { pick(); closeQuickImgPop(); }; });
+  syncChoices();
+  quickPopEl.querySelector('#qpClose').onclick = closeQuickImgPop;
+  showQuickPopAt(cx, cy);
+}
+function openLookingPop(cx, cy) {
+  ensureQuickPop(); quickPopFor = 'looking';
+  quickPopEl.innerHTML = `<div class="quick-img-head"><b>Looking for</b><button type="button" id="qpClose" aria-label="Close">×</button></div>` +
+    `<div class="quick-img-body"><div class="seg2" role="radiogroup" aria-label="Looking for"><button type="button" role="radio" data-look="PLACEMENT">Placement</button><button type="button" role="radio" data-look="INTERNSHIP">4 – 6 mo internship</button></div></div>`;
+  quickPopEl.querySelectorAll('[data-look]').forEach(c => c.onclick = () => { S.profile.looking = c.dataset.look; syncChoices(); commit(); closeQuickImgPop(); });
+  syncChoices();
+  quickPopEl.querySelector('#qpClose').onclick = closeQuickImgPop;
+  showQuickPopAt(cx, cy);
+}
+function openQuickImgPop(blockId, cx, cy) {
+  const b = blockById(blockId); if (!b || b.type !== 'image') return;
+  ensureQuickPop();
   quickPopFor = blockId;
   const idx = S.blocks.indexOf(b) + 1;
   const proj = S.library.map(id => IMGS.get(id)).filter(Boolean);
@@ -672,12 +705,7 @@ function openQuickImgPop(blockId, cx, cy) {
   quickPopEl.querySelector('#qpUpload').onclick = () => { closeQuickImgPop(); pickForBlock(blockId); };
   const rm = quickPopEl.querySelector('#qpRemove');
   if (rm) rm.onclick = () => { b.img = null; commit(); closeQuickImgPop(); };
-  quickPopEl.hidden = false;
-  const pw = quickPopEl.offsetWidth || 272, ph = quickPopEl.offsetHeight || 220;
-  const left = clamp(cx + 12, 12, window.innerWidth - pw - 12);
-  const top = clamp(cy - 24, 56, window.innerHeight - ph - 12);
-  quickPopEl.style.left = left + 'px';
-  quickPopEl.style.top = top + 'px';
+  showQuickPopAt(cx, cy);
 }
 document.addEventListener('pointerdown', e => {
   if (quickPopEl && !quickPopEl.hidden && !quickPopEl.contains(e.target)) closeQuickImgPop();
