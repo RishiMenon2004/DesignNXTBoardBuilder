@@ -98,14 +98,20 @@ async function exportPDF() {
       for (let y = 0; y < h; y++) { const o = y * w * ch; for (let i = o + w * ch - 1; i >= o + ch; i--) bytes[i] = bytes[i] - bytes[i - ch]; }   // TIFF predictor 2 (lossless)
       return doc.context.flateStream(bytes, {...dict, DecodeParms: {Predictor: 2, Colors: ch, BitsPerComponent: 8, Columns: w}});
     };
-    const place_ = (ref, x, y, w, h, r) => {
-      const name = page.node.newXObject('Im', ref);
+    const place_ = (ref, x, y, w, h, r, rot = 0) => {
+      const name = page.node.newXObject('Im', ref), deg = normRot(rot);
+      const bx = X(x), by = Y(y, h);
+      const ctm = deg === 90 ? [0, -h, w, 0, bx, by + h]
+        : deg === 180 ? [-w, 0, 0, -h, bx + w, by + h]
+        : deg === 270 ? [0, h, -w, 0, bx + w, by]
+        : [w, 0, 0, h, bx, by];
       page.pushOperators(pushGraphicsState(), rectangle(X(r.x), Y(r.y, r.h), r.w, r.h), clip(), endPath(),
-        concatTransformationMatrix(w, 0, 0, h, X(x), Y(y, h)), drawObject(name), popGraphicsState());
+        concatTransformationMatrix(...ctm), drawObject(name), popGraphicsState());
     };
-    const drawImg = async (im, r, zoom, fx, fy) => {
+    const drawImg = async (im, r, zoom, fx, fy, rot = 0) => {
       imgNo++;
-      const pl = place(im, r, zoom, fx, fy);
+      const deg = normRot(rot);
+      const pl = place(im, r, zoom, fx, fy, deg);
       // 1) CMYK JPEG → embedded byte-for-byte (no decode, no conversion, no resampling)
       if (im.cmyk && im.cmyk.kind === 'jpeg') {
         await say(`Image ${imgNo} of ${nImg}: CMYK JPEG, embedding original…`);
@@ -113,13 +119,31 @@ async function exportPDF() {
         const dict = {Type: 'XObject', Subtype: 'Image', Width: im.w, Height: im.h, ColorSpace: 'DeviceCMYK', BitsPerComponent: 8, Filter: 'DCTDecode'};
         if (im.cmyk.adobe) dict.Decode = [1, 0, 1, 0, 1, 0, 1, 0];
         bytesRaw += jb.length;
-        return place_(doc.context.register(doc.context.stream(jb, dict)), pl.x, pl.y, pl.w, pl.h, r);
+        return place_(doc.context.register(doc.context.stream(jb, dict)), pl.x, pl.y, pl.w, pl.h, r, deg);
       }
       // visible part of the source, snapped outward to whole pixels (cropping only: no resampling)
-      const ix0 = clamp(Math.floor((r.x - pl.x) / pl.s), 0, im.w - 1), iy0 = clamp(Math.floor((r.y - pl.y) / pl.s), 0, im.h - 1);
-      const ix1 = clamp(Math.ceil((r.x + r.w - pl.x) / pl.s), ix0 + 1, im.w), iy1 = clamp(Math.ceil((r.y + r.h - pl.y) / pl.s), iy0 + 1, im.h);
+      const u0 = (r.x - pl.x) / pl.s, u1 = (r.x + r.w - pl.x) / pl.s;
+      const v0 = (r.y - pl.y) / pl.s, v1 = (r.y + r.h - pl.y) / pl.s;
+      let ix0, ix1, iy0, iy1;
+      if (deg === 90) {
+        ix0 = clamp(Math.floor(v0), 0, im.w - 1); ix1 = clamp(Math.ceil(v1), ix0 + 1, im.w);
+        iy0 = clamp(Math.floor(im.h - u1), 0, im.h - 1); iy1 = clamp(Math.ceil(im.h - u0), iy0 + 1, im.h);
+      } else if (deg === 180) {
+        ix0 = clamp(Math.floor(im.w - u1), 0, im.w - 1); ix1 = clamp(Math.ceil(im.w - u0), ix0 + 1, im.w);
+        iy0 = clamp(Math.floor(im.h - v1), 0, im.h - 1); iy1 = clamp(Math.ceil(im.h - v0), iy0 + 1, im.h);
+      } else if (deg === 270) {
+        ix0 = clamp(Math.floor(im.w - v1), 0, im.w - 1); ix1 = clamp(Math.ceil(im.w - v0), ix0 + 1, im.w);
+        iy0 = clamp(Math.floor(u0), 0, im.h - 1); iy1 = clamp(Math.ceil(u1), iy0 + 1, im.h);
+      } else {
+        ix0 = clamp(Math.floor(u0), 0, im.w - 1); ix1 = clamp(Math.ceil(u1), ix0 + 1, im.w);
+        iy0 = clamp(Math.floor(v0), 0, im.h - 1); iy1 = clamp(Math.ceil(v1), iy0 + 1, im.h);
+      }
       const cw = ix1 - ix0, ch = iy1 - iy0, ppi = 72 / pl.s;
-      const gx = pl.x + ix0 * pl.s, gy = pl.y + iy0 * pl.s, gw = cw * pl.s, gh = ch * pl.s;
+      let gx, gy, gw, gh;
+      if (deg === 90) { gx = pl.x + (im.h - iy1) * pl.s; gy = pl.y + ix0 * pl.s; gw = ch * pl.s; gh = cw * pl.s; }
+      else if (deg === 180) { gx = pl.x + (im.w - ix1) * pl.s; gy = pl.y + (im.h - iy1) * pl.s; gw = cw * pl.s; gh = ch * pl.s; }
+      else if (deg === 270) { gx = pl.x + iy0 * pl.s; gy = pl.y + (im.w - ix1) * pl.s; gw = ch * pl.s; gh = cw * pl.s; }
+      else { gx = pl.x + ix0 * pl.s; gy = pl.y + iy0 * pl.s; gw = cw * pl.s; gh = ch * pl.s; }
       // 2) CMYK TIFF → original CMYK samples, cropped (no conversion)
       if (im.cmyk && im.cmyk.kind === 'tiff') {
         await say(`Image ${imgNo} of ${nImg}: CMYK TIFF, keeping original values…`);
@@ -128,7 +152,7 @@ async function exportPDF() {
         const src = new Uint8Array(ifd.data.buffer, ifd.data.byteOffset, ifd.data.length), out = new Uint8Array(cw * ch * 4);
         for (let y = 0; y < ch; y++) out.set(src.subarray(((iy0 + y) * im.w + ix0) * 4, ((iy0 + y) * im.w + ix0 + cw) * 4), y * cw * 4);
         bytesRaw += out.length;
-        return place_(doc.context.register(imageStream(out, cw, ch)), gx, gy, gw, gh, r);
+        return place_(doc.context.register(imageStream(out, cw, ch)), gx, gy, gw, gh, r, deg);
       }
       // 3) RGB image: either keep ICC-tagged sRGB (wider digital-print gamut) or convert to CMYK (FOGRA39), at native resolution (up to 600 ppi)
       let ow = cw, oh = ch;
@@ -174,7 +198,7 @@ async function exportPDF() {
       }
       cv.width = cv.height = 1;
       bytesRaw += out.length;
-      return place_(doc.context.register(imageStream(out, ow, oh, keepRgb)), gx, gy, gw, gh, r);
+      return place_(doc.context.register(imageStream(out, ow, oh, keepRgb)), gx, gy, gw, gh, r, deg);
     };
     nImg = S.blocks.filter(b => b.type === 'image').length + 1;
     // tell printers which CMYK condition the file was made for (PDF/X-style output intent)
@@ -185,9 +209,9 @@ async function exportPDF() {
     for (const b of S.blocks) {
       const r = bleedRect(blockRect(b));
       if (b.type === 'color') box(r, swC(b.color));
-      else await drawImg(IMGS.get(b.img), r, b.zoom, b.fx, b.fy);
+      else await drawImg(IMGS.get(b.img), r, b.zoom, b.fx, b.fy, b.rot);
     }
-    await drawImg(IMGS.get(p.photo.img), bleedRect(PHOTO()), p.photo.zoom, p.photo.fx, p.photo.fy);
+    await drawImg(IMGS.get(p.photo.img), bleedRect(PHOTO()), p.photo.zoom, p.photo.fx, p.photo.fy, p.photo.rot);
 
     box(bleedRect(PANEL_R), swC(p.panel));
     box(TY.bar, WHITE); box(TY.rule, BLK); box(TY.look, BLK);

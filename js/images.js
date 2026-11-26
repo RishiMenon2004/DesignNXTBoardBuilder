@@ -179,7 +179,7 @@ async function placeFileInBlock(f, id) {
   const b = blockById(id); if (!b) return;
   try {
     const o = await loadImage(f, f.name, 'project');
-    S.library.push(o.id); b.type = 'image'; b.img = o.id; b.zoom = 1; b.fx = .5; b.fy = .5;
+    S.library.push(o.id); b.type = 'image'; b.img = o.id; b.zoom = 1; b.fx = .5; b.fy = .5; b.rot = 0;
     sel = {kind: 'block', id}; commit();
     toast(`Placed “${f.name}” in block ${S.blocks.indexOf(b) + 1}.`);
   } catch (err) { toast(err.message); }
@@ -187,7 +187,7 @@ async function placeFileInBlock(f, id) {
 async function setPhotoFile(f) {
   try {
     const o = await loadImage(f, f.name, 'photo');
-    S.profile.photo = {img: o.id, zoom: 1, fx: .5, fy: .5};
+    S.profile.photo = {img: o.id, zoom: 1, fx: .5, fy: .5, rot: 0};
     sel = {kind: 'photo'}; commit();
   } catch (err) { toast(err.message); }
 }
@@ -219,7 +219,7 @@ $('photoInput').onchange = async e => {
   try {
     const old = S.profile.photo && IMGS.get(S.profile.photo.img);
     const o = await loadImage(f, f.name, 'photo');
-    S.profile.photo = {img: o.id, zoom: 1, fx: .5, fy: .5};
+    S.profile.photo = {img: o.id, zoom: 1, fx: .5, fy: .5, rot: 0};
     sel = {kind: 'photo'};
     commit();
   } catch (err) { toast(err.message); }

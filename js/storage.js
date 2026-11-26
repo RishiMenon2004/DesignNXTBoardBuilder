@@ -52,7 +52,17 @@ function boardThumb() {
   const k = 96 / 1080, cv = document.createElement('canvas'); cv.width = 96; cv.height = 192;
   const c = cv.getContext('2d'); c.scale(k, k);
   const fill = (r, col) => { c.fillStyle = col; c.fillRect(r.x, r.y, r.w, r.h); };
-  const img = (im, r, o) => { const pl = place(im, r, o.zoom, o.fx, o.fy); c.save(); c.beginPath(); c.rect(r.x, r.y, r.w, r.h); c.clip(); c.drawImage(im.prev, pl.x, pl.y, pl.w, pl.h); c.restore(); };
+  const img = (im, r, o) => {
+    const pl = place(im, r, o.zoom, o.fx, o.fy, o.rot);
+    c.save(); c.beginPath(); c.rect(r.x, r.y, r.w, r.h); c.clip();
+    if (!pl.rot) c.drawImage(im.prev, pl.x, pl.y, pl.w, pl.h);
+    else {
+      const swap = pl.rot === 90 || pl.rot === 270, uw = swap ? pl.h : pl.w, uh = swap ? pl.w : pl.h;
+      c.translate(pl.x + pl.w / 2, pl.y + pl.h / 2); c.rotate(pl.rot * Math.PI / 180);
+      c.drawImage(im.prev, -uw / 2, -uh / 2, uw, uh);
+    }
+    c.restore();
+  };
   fill({x: 0, y: 0, w: W, h: H}, swRGB(S.bg));
   S.blocks.forEach(b => { const r = blockRect(b); if (b.type === 'color') fill(r, swRGB(b.color)); else if (IMGS.get(b.img)) img(IMGS.get(b.img), r, b); else fill(r, '#e4e1da'); });
   const ph = S.profile.photo && IMGS.get(S.profile.photo.img); if (ph) img(ph, PHOTO(), S.profile.photo); else fill(PHOTO(), '#cfcac1');

@@ -693,6 +693,14 @@ details.guide ul{margin:6px 0 0;padding-left:16px}
   background:transparent;border:0;padding:0;
 }
 .gizmo-zval:hover{color:var(--highlight)}
+.gizmo-rot{
+  display:inline-flex;align-items:center;justify-content:center;
+  height:18px;padding:0 0 0 7px;margin-left:2px;
+  background:transparent;border:0;border-left:1px solid #ffffff33;
+  color:#fff;cursor:pointer;flex:none;
+}
+.gizmo-rot .ico{width:13px;height:13px;vertical-align:0}
+.gizmo-rot:hover{color:var(--highlight);background:transparent;border-color:#ffffff33}
 #board{
   display:block;
   overflow:visible;
@@ -902,6 +910,8 @@ body.resizing-right *{
 }
 #inspector .dim{font-size:11px;color:var(--muted);margin:-4px 0 10px}
 .insp-status-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0 12px}
+.insp-status-btns{display:flex;align-items:center;gap:6px}
+.insp-status-btns .ico{width:13px;height:13px;vertical-align:-2px}
 .insp-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
 .insp-actions button,.insp-actions .btn{width:100%;justify-content:center}
 .insp-footer{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}

@@ -63,7 +63,7 @@ function render() {
     if (b.type === 'color') { out.push(R(r, swRGB(b.color))); return; }
     const im = IMGS.get(b.img);
     if (im) {
-      const pl = place(im, r, b.zoom, b.fx, b.fy);
+      const pl = place(im, r, b.zoom, b.fx, b.fy, b.rot);
       out.push(imgMarkup(im, r, pl, b.id));
     } else if (pv) {
       out.push(R(r, '#f7f6f3'));
@@ -77,7 +77,7 @@ function render() {
   // profile photo
   const pr = bleedRect(PHOTO()), ph = p.photo && IMGS.get(p.photo.img);
   if (ph) {
-    const pl = place(ph, pr, p.photo.zoom, p.photo.fx, p.photo.fy);
+    const pl = place(ph, pr, p.photo.zoom, p.photo.fx, p.photo.fy, p.photo.rot);
     out.push(imgMarkup(ph, pr, pl, 'photo'));
   } else if (pv) {
     out.push(R(pr, '#e9e6e0'));
@@ -148,9 +148,9 @@ function render() {
         if (isPanOrZoom) {
           const gt = gizmoTarget();
           if (gt) {
-            const pl = place(gt.im, gt.br, gt.obj.zoom, gt.obj.fx, gt.obj.fy);
+            const pl = place(gt.im, gt.br, gt.obj.zoom, gt.obj.fx, gt.obj.fy, gt.obj.rot);
             out.push(`<g pointer-events="none">` +
-              `<image href="${imUrl(gt.im)}" x="${pl.x}" y="${pl.y}" width="${pl.w}" height="${pl.h}" preserveAspectRatio="none" opacity="0.32"/>` +
+              `${rotImgEl(imUrl(gt.im), pl, ' opacity="0.32"')}` +
               `<rect x="${pl.x}" y="${pl.y}" width="${pl.w}" height="${pl.h}" fill="none" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="6 4" vector-effect="non-scaling-stroke"/>` +
               imgMarkup(gt.im, gt.br, pl, 'ghost-fg') +
               (isPanning && Math.abs(gt.obj.fx - 0.5) < 1e-4 && gt.br.w - pl.w < -1 ? `<line x1="${gt.r.x + gt.r.w / 2}" y1="${Math.min(gt.r.y, pl.y)}" x2="${gt.r.x + gt.r.w / 2}" y2="${Math.max(gt.r.y + gt.r.h, pl.y + pl.h)}" stroke="#FF00FF" stroke-width="2" vector-effect="non-scaling-stroke"/>` : '') +
@@ -173,17 +173,34 @@ function render() {
   if (typeof updateImgGizmo === 'function') updateImgGizmo();
   renderRules(ev);
 }
+function rotImgEl(href, pl, extra = '') {
+  const deg = pl.rot || 0;
+  if (!deg) return `<image href="${href}" x="${pl.x}" y="${pl.y}" width="${pl.w}" height="${pl.h}" preserveAspectRatio="none"${extra}/>`;
+  const cx = pl.x + pl.w / 2, cy = pl.y + pl.h / 2;
+  const swap = deg === 90 || deg === 270, uw = swap ? pl.h : pl.w, uh = swap ? pl.w : pl.h;
+  return `<image href="${href}" x="${cx - uw / 2}" y="${cy - uh / 2}" width="${uw}" height="${uh}" transform="rotate(${deg} ${cx} ${cy})" preserveAspectRatio="none"${extra}/>`;
+}
 // On-board image: <image> with a data:/blob: URL, or: where a preview blocks image URLs: a canvas in a foreignObject
 function imgMarkup(im, r, pl, key) {
-  if (IMG_MODE !== 'canvas') return `<clipPath id="cp-${key}"><rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" shape-rendering="crispEdges"/></clipPath><image href="${imUrl(im)}" x="${pl.x}" y="${pl.y}" width="${pl.w}" height="${pl.h}" preserveAspectRatio="none" clip-path="url(#cp-${key})"/>`;
-  return `<foreignObject x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}"><canvas xmlns="http://www.w3.org/1999/xhtml" style="width:100%;height:100%;display:block" data-img="${im.id}" data-r="${[r.x, r.y, r.w, r.h].join(',')}" data-p="${[pl.x, pl.y, pl.w, pl.h].join(',')}"></canvas></foreignObject>`;
+  if (IMG_MODE !== 'canvas') {
+    const clip = `<clipPath id="cp-${key}"><rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" shape-rendering="crispEdges"/></clipPath>`;
+    if (!pl.rot) return clip + `<image href="${imUrl(im)}" x="${pl.x}" y="${pl.y}" width="${pl.w}" height="${pl.h}" preserveAspectRatio="none" clip-path="url(#cp-${key})"/>`;
+    return clip + `<g clip-path="url(#cp-${key})">${rotImgEl(imUrl(im), pl)}</g>`;
+  }
+  return `<foreignObject x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}"><canvas xmlns="http://www.w3.org/1999/xhtml" style="width:100%;height:100%;display:block" data-img="${im.id}" data-r="${[r.x, r.y, r.w, r.h].join(',')}" data-p="${[pl.x, pl.y, pl.w, pl.h].join(',')}" data-rot="${pl.rot || 0}"></canvas></foreignObject>`;
 }
 function paintCanvases() {
   svg.querySelectorAll('canvas[data-img]').forEach(cv => {
     const im = IMGS.get(cv.dataset.img); if (!im) return;
     const [x, y, w, h] = cv.dataset.r.split(',').map(Number), [px, py, pw, ph] = cv.dataset.p.split(',').map(Number);
+    const deg = normRot(cv.dataset.rot);
     const k = 1.2; cv.width = Math.round(w * k); cv.height = Math.round(h * k);
-    cv.getContext('2d').drawImage(imPrev(im), (px - x) * k, (py - y) * k, pw * k, ph * k);
+    const ctx = cv.getContext('2d');
+    if (!deg) { ctx.drawImage(imPrev(im), (px - x) * k, (py - y) * k, pw * k, ph * k); return; }
+    const cx = (px - x + pw / 2) * k, cy = (py - y + ph / 2) * k;
+    const swap = deg === 90 || deg === 270, uw = (swap ? ph : pw) * k, uh = (swap ? pw : ph) * k;
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(deg * Math.PI / 180);
+    ctx.drawImage(imPrev(im), -uw / 2, -uh / 2, uw, uh); ctx.restore();
   });
 }
 function thumbCanvas(im, size) {   // URL-free thumbnail
@@ -226,16 +243,18 @@ function updatePdfSizeEstimate() {
   if (!rawEl || !lossEl) return;
   const keepRgb = S.colorMode === 'rgb';
   let rawBytes = 260000, lossBytes = 260000; // embedded EIL fonts + FOGRA39 ICC + vector page
-  const addImg = (im, r, z, fx, fy) => {
+  const addImg = (im, r, z, fx, fy, rot = 0) => {
     if (!im) return;
     if (im.cmyk && im.cmyk.kind === 'jpeg') {
       const sz = im.blob ? im.blob.size : 0;
       rawBytes += sz; lossBytes += sz;
       return;
     }
-    const pl = place(im, r, z, fx, fy);
-    const ix0 = clamp(Math.floor((r.x - pl.x) / pl.s), 0, im.w - 1), iy0 = clamp(Math.floor((r.y - pl.y) / pl.s), 0, im.h - 1);
-    const ix1 = clamp(Math.ceil((r.x + r.w - pl.x) / pl.s), ix0 + 1, im.w), iy1 = clamp(Math.ceil((r.y + r.h - pl.y) / pl.s), iy0 + 1, im.h);
+    const deg = normRot(rot), swap = deg === 90 || deg === 270;
+    const iw = swap ? im.h : im.w, ih = swap ? im.w : im.h;
+    const pl = place(im, r, z, fx, fy, deg);
+    const ix0 = clamp(Math.floor((r.x - pl.x) / pl.s), 0, iw - 1), iy0 = clamp(Math.floor((r.y - pl.y) / pl.s), 0, ih - 1);
+    const ix1 = clamp(Math.ceil((r.x + r.w - pl.x) / pl.s), ix0 + 1, iw), iy1 = clamp(Math.ceil((r.y + r.h - pl.y) / pl.s), iy0 + 1, ih);
     let ow = ix1 - ix0, oh = iy1 - iy0;
     const ppi = 72 / pl.s;
     if (ppi > PPI_MAX) { const k = PPI_MAX / ppi; ow = Math.max(1, Math.round(ow * k)); oh = Math.max(1, Math.round(oh * k)); }
@@ -244,8 +263,8 @@ function updatePdfSizeEstimate() {
     rawBytes += bytes;
     lossBytes += bytes * 0.45;
   };
-  if (S.profile.photo) addImg(IMGS.get(S.profile.photo.img), bleedRect(PHOTO()), S.profile.photo.zoom, S.profile.photo.fx, S.profile.photo.fy);
-  S.blocks.forEach(b => { if (b.type === 'image') addImg(IMGS.get(b.img), bleedRect(blockRect(b)), b.zoom, b.fx, b.fy); });
+  if (S.profile.photo) addImg(IMGS.get(S.profile.photo.img), bleedRect(PHOTO()), S.profile.photo.zoom, S.profile.photo.fx, S.profile.photo.fy, S.profile.photo.rot);
+  S.blocks.forEach(b => { if (b.type === 'image') addImg(IMGS.get(b.img), bleedRect(blockRect(b)), b.zoom, b.fx, b.fy, b.rot); });
   const fmt = b => b < 1048576 ? `~${Math.max(1, Math.round(b / 1024))} KB` : `~${b >= 10485760 ? Math.round(b / 1048576) : (b / 1048576).toFixed(1)} MB`;
   rawEl.textContent = `Largest File Size · ${fmt(rawBytes)}`;
   lossEl.textContent = `Smaller File Size · ${fmt(lossBytes)}`;

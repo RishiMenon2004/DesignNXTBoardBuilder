@@ -127,6 +127,7 @@ const ICON_PATHS = {
   arrowDown: 'M10 4v12M5 11l5 5 5-5',
   undo: 'M7.5 5L4 8.5 7.5 12M4 8.5h8.5a3.75 3.75 0 0 1 0 7.5H10',
   redo: 'M12.5 5L16 8.5 12.5 12M16 8.5H7.5a3.75 3.75 0 0 0 0 7.5H10',
+  rotateCW: 'M15.5 10a5.5 5.5 0 1 1-1.6-3.9L16 8.2M16 4.5v3.7h-3.7',
 };
 const icon = name => `<svg class="ico" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICON_PATHS[name]}"/></svg>`;
 let toastT;
@@ -170,23 +171,32 @@ function bleedRect(r) {
   if (y + h >= H) h = H + BL - y;
   return {x, y, w, h};
 }
-function place(img, r, zoom, fx, fy) {
-  const s = Math.max(r.w / img.w, r.h / img.h) * zoom;
-  const w = img.w * s, h = img.h * s;
-  return {x: r.x + (r.w - w) * fx, y: r.y + (r.h - h) * fy, w, h, s};
+const normRot = r => (((Math.round((Number(r) || 0) / 90) * 90) % 360) + 360) % 360;
+function place(img, r, zoom, fx, fy, rot = 0) {
+  const deg = normRot(rot), swap = deg === 90 || deg === 270;
+  const iw = swap ? img.h : img.w, ih = swap ? img.w : img.h;
+  const s = Math.max(r.w / iw, r.h / ih) * zoom;
+  const w = iw * s, h = ih * s;
+  return {x: r.x + (r.w - w) * fx, y: r.y + (r.h - h) * fy, w, h, s, rot: deg};
 }
 function setImgZoom(obj, img, r, newZoom) {
-  const p0 = place(img, r, obj.zoom, obj.fx, obj.fy);
+  const deg = normRot(obj.rot), swap = deg === 90 || deg === 270;
+  const iw = swap ? img.h : img.w, ih = swap ? img.w : img.h;
+  const p0 = place(img, r, obj.zoom, obj.fx, obj.fy, deg);
   const ux = (r.x + r.w / 2 - p0.x) / p0.w;
   const uy = (r.y + r.h / 2 - p0.y) / p0.h;
   obj.zoom = clamp(newZoom, 1, 4);
-  const s1 = Math.max(r.w / img.w, r.h / img.h) * obj.zoom;
-  const w1 = img.w * s1, h1 = img.h * s1;
+  const s1 = Math.max(r.w / iw, r.h / ih) * obj.zoom;
+  const w1 = iw * s1, h1 = ih * s1;
   if (r.w - w1 < -0.01) obj.fx = clamp((r.w / 2 - ux * w1) / (r.w - w1), 0, 1);
   if (r.h - h1 < -0.01) obj.fy = clamp((r.h / 2 - uy * h1) / (r.h - h1), 0, 1);
 }
 const pxAt = (r, ppi) => [Math.round(r.w / 72 * ppi), Math.round(r.h / 72 * ppi)];   // image size needed for a box (bleed included)
-const ppiOf = (img, r, zoom) => 72 / (Math.max(r.w / img.w, r.h / img.h) * zoom);
+const ppiOf = (img, r, zoom, rot = 0) => {
+  const deg = normRot(rot), swap = deg === 90 || deg === 270;
+  const iw = swap ? img.h : img.w, ih = swap ? img.w : img.h;
+  return 72 / (Math.max(r.w / iw, r.h / ih) * zoom);
+};
 const bandAt = y => { for (let b = 0; b < NB; b++) if (y < BY[b + 1]) return b; return NB - 1; };
 const cellAt = p => (p.x < 0 || p.y < 0 || p.x >= W || p.y >= H) ? null : {c: clamp(Math.floor(p.x / CW), 0, NC - 1), b: bandAt(p.y)};
 const inProfile = (c, b) => c >= PROF().c0 && c <= PROF().c1 && b >= PROF().b0 && b <= PROF().b1;
@@ -210,7 +220,7 @@ function fitsFree(rect, ignoreId) {
 }
 function sortBlocks() { S.blocks.sort((a, b) => a.b0 - b.b0 || a.c0 - b.c0); }
 function newBlock(c0, c1, b0, b1, extra = {}) {
-  const b = {id: 'b' + (S.nextId++), c0, c1, b0, b1, type: 'image', img: null, zoom: 1, fx: .5, fy: .5, color: S.profile.panel, ...extra};
+  const b = {id: 'b' + (S.nextId++), c0, c1, b0, b1, type: 'image', img: null, zoom: 1, fx: .5, fy: .5, rot: 0, color: S.profile.panel, ...extra};
   return b;
 }
 
@@ -372,7 +382,7 @@ function evaluate() {
 
   // Content checks
   if (!p.photo || !IMGS.get(p.photo.img)) add('err', 'Profile photo', 'Upload your professional face shot.', 'content');
-  else { const ppi = ppiOf(IMGS.get(p.photo.img), bleedRect(PHOTO()), p.photo.zoom); add(ppi < PPI_WARN ? 'warn' : 'ok', 'Profile photo', ppi < PPI_WARN ? `Low resolution (~${Math.round(ppi)} ppi). Use a larger photo if you can.` : `~${Math.round(Math.min(ppi, 999))} ppi`, 'content'); }
+  else { const ppi = ppiOf(IMGS.get(p.photo.img), bleedRect(PHOTO()), p.photo.zoom, p.photo.rot); add(ppi < PPI_WARN ? 'warn' : 'ok', 'Profile photo', ppi < PPI_WARN ? `Low resolution (~${Math.round(ppi)} ppi). Use a larger photo if you can.` : `~${Math.round(Math.min(ppi, 999))} ppi`, 'content'); }
   const nameLong = tw(fkBold, nameText(), TY.nameSize) > TY.nameMaxW + .01;
   add(nameText() && !nameLong ? 'ok' : 'err', 'Name', !nameText() ? 'Add your name.' : nameLong ? 'Too long, it would run under the sticker. Use a shorter form.' : nameText(), 'content');
   add('ok', 'Looking for', lookText(), 'content');
@@ -383,7 +393,7 @@ function evaluate() {
   if (SPELL && cachedSpell.words.length) { const si = cachedSpell; add('warn', 'Spelling', `${si.words.length} possible typo${si.words.length > 1 ? 's' : ''}: ${si.words.slice(0, 4).map(x => x.w).join(', ')}. See About you.`, 'content'); }
   const empty = blocks.filter(b => b.type === 'image' && !IMGS.get(b.img));
   if (empty.length) add('err', 'Block images', `Block ${empty.map(b => num(b.id)).join(', ')} still need${empty.length === 1 ? 's' : ''} an image (or switch to colour).`, 'content');
-  const low = blocks.filter(b => b.type === 'image' && IMGS.get(b.img) && ppiOf(IMGS.get(b.img), bleedRect(blockRect(b)), b.zoom) < PPI_WARN);
+  const low = blocks.filter(b => b.type === 'image' && IMGS.get(b.img) && ppiOf(IMGS.get(b.img), bleedRect(blockRect(b)), b.zoom, b.rot) < PPI_WARN);
   if (low.length) add('warn', 'Image resolution', `Block ${low.map(b => num(b.id)).join(', ')} below ${PPI_WARN} ppi at print size, so it may look soft.`, 'content');
   return {list: R, holes, errors: R.filter(r => r.level === 'err').length, warns: R.filter(r => r.level === 'warn').length};
 }

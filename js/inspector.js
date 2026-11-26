@@ -77,7 +77,7 @@ function renderInspector() {
       <div class="pxline">Image size: <b>${pxAt(bleedRect(PHOTO()), 300).join(' × ')} px</b> at 300 ppi<span>Minimum ${pxAt(bleedRect(PHOTO()), 150).join(' × ')} px (150 ppi) · includes 3 mm bleed</span></div>
       <label class="row" style="margin:0 0 10px;cursor:pointer"><input type="checkbox" id="iTall" ${S.profile.photoTall ? 'checked' : ''}> Extend photo into the top row</label>` + (ph ? `
       <div class="row"><span>Zoom</span><input type="range" id="iZoom" min="1" max="4" step="0.01" value="${S.profile.photo.zoom}"></div>
-      <div class="insp-status-row">${ppiBadge(ppiOf(ph, bleedRect(PHOTO()), S.profile.photo.zoom))}<button class="small ghost" id="iReset">Reset crop</button></div>` : `<p class="hint">No photo yet.</p>`) +
+      <div class="insp-status-row">${ppiBadge(ppiOf(ph, bleedRect(PHOTO()), S.profile.photo.zoom, S.profile.photo.rot))}<div class="insp-status-btns"><button class="small ghost" id="iRot" title="Rotate 90°">${icon('rotateCW')}${normRot(S.profile.photo.rot) ? ` ${normRot(S.profile.photo.rot)}°` : ' Rotate'}</button><button class="small ghost" id="iReset">Reset crop</button></div></div>` : `<p class="hint">No photo yet.</p>`) +
       (ph
         ? `<div class="insp-actions"><label class="btn small" for="photoInput">Replace photo</label><button class="small danger" id="iRemovePhoto">Remove photo</button></div>`
         : `<div style="margin-top:10px"><label class="btn small wide" for="photoInput">Upload photo</label></div>`) + `
@@ -120,7 +120,7 @@ function renderInspector() {
           <button type="button" class="small primary btn-up" id="iUploadNew">+ Upload new image</button>
         </div>
       </div>` + (im ? `<div class="row"><span>Zoom</span><input type="range" id="iZoom" min="1" max="4" step="0.01" value="${b.zoom}"></div>
-      <div class="insp-status-row">${ppiBadge(ppiOf(im, bleedRect(r), b.zoom))}<button class="small ghost" id="iReset">Reset crop</button></div>
+      <div class="insp-status-row">${ppiBadge(ppiOf(im, bleedRect(r), b.zoom, b.rot))}<div class="insp-status-btns"><button class="small ghost" id="iRot" title="Rotate 90°">${icon('rotateCW')}${normRot(b.rot) ? ` ${normRot(b.rot)}°` : ' Rotate'}</button><button class="small ghost" id="iReset">Reset crop</button></div></div>
       <div class="insp-actions"><button class="small" id="iReplace">Replace file</button><button class="small ghost" id="iRemove">Remove image</button></div>`
       : `<button class="small wide" id="iUpload">Upload image for this block</button>`);
     if (im) $('iImgTh').appendChild(thumbCanvas(im, 80));
@@ -135,7 +135,7 @@ function renderInspector() {
         const nm = document.createElement('span'); nm.className = 'thumb-name'; nm.textContent = item.name;
         t.appendChild(nm);
         if (used.length) t.dataset.used = used.join(',');
-        t.onclick = () => { imgPickerOpenFor = b.id; b.type = 'image'; b.img = item.id; b.zoom = 1; b.fx = .5; b.fy = .5; commit(); };
+        t.onclick = () => { imgPickerOpenFor = b.id; b.type = 'image'; b.img = item.id; b.zoom = 1; b.fx = .5; b.fy = .5; b.rot = 0; commit(); };
         grid.appendChild(t);
       });
     }
@@ -173,12 +173,13 @@ function bindZoom(obj) {
   z.onchange = () => { gizmoBusy = false; gizmoZooming = false; render(); renderInspector(); record(); persistSoon(); };
   z.onpointerup = () => { if (gizmoBusy) { gizmoBusy = false; gizmoZooming = false; render(); } };
   const rs = $('iReset'); if (rs) rs.onclick = () => { obj.zoom = 1; obj.fx = .5; obj.fy = .5; commit(); };
+  const rt = $('iRot'); if (rt) rt.onclick = () => { obj.rot = normRot((obj.rot || 0) + 90); commit(); };
 }
 function updatePpiBadge() {
   const badge = $('inspector').querySelector('.badge'); if (!badge || !sel) return;
   let ppi;
-  if (sel.kind === 'photo') ppi = ppiOf(IMGS.get(S.profile.photo.img), bleedRect(PHOTO()), S.profile.photo.zoom);
-  else { const b = blockById(sel.id); ppi = ppiOf(IMGS.get(b.img), bleedRect(blockRect(b)), b.zoom); }
+  if (sel.kind === 'photo') ppi = ppiOf(IMGS.get(S.profile.photo.img), bleedRect(PHOTO()), S.profile.photo.zoom, S.profile.photo.rot);
+  else { const b = blockById(sel.id); ppi = ppiOf(IMGS.get(b.img), bleedRect(blockRect(b)), b.zoom, b.rot); }
   badge.outerHTML = ppiBadge(ppi);
 }
 
@@ -208,7 +209,7 @@ function assignImage(id) {
   let b = sel && sel.kind === 'block' ? blockById(sel.id) : null;
   if (!b) b = S.blocks.find(k => k.type === 'image' && !IMGS.get(k.img));
   if (!b) { toast('Select an image block first (or draw one on the board).'); return; }
-  b.type = 'image'; b.img = id; b.zoom = 1; b.fx = .5; b.fy = .5;
+  b.type = 'image'; b.img = id; b.zoom = 1; b.fx = .5; b.fy = .5; b.rot = 0;
   sel = {kind: 'block', id: b.id};
   commit();
 }

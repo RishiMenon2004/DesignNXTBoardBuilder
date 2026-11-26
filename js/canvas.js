@@ -333,7 +333,7 @@ function startInlineEdit(kind, pt) {
 
 const SNAP_PT = 10;
 function applyPanWithSnap(t, st, p) {
-  const pl = place(t.im, t.br || t.r, t.obj.zoom, st.rawFx, st.rawFy);
+  const pl = place(t.im, t.br || t.r, t.obj.zoom, st.rawFx, st.rawFy, t.obj.rot);
   const r = t.br || t.r;
   const dx = p.x - st.last.x, dy = p.y - st.last.y; st.last = p;
   if (r.w - pl.w < -0.01) {
@@ -370,10 +370,11 @@ function ensureGizmo() {
     </button>
     <div class="gizmo-zoombar" id="gZoomBar">
       <input type="range" id="gZoom" min="1" max="4" step="0.01" value="1" aria-label="Zoom image">
-      <button type="button" class="gizmo-zval" id="gReset" title="Click to reset zoom &amp; crop">100%</button>
+      <button type="button" class="gizmo-zval" id="gReset" title="Reset zoom &amp; crop">100%</button>
+      <button type="button" class="gizmo-rot" id="gRot" title="Rotate 90°" aria-label="Rotate image 90 degrees">${icon('rotateCW')}</button>
     </div>`;
   layer.appendChild(g);
-  const mv = g.querySelector('#gMove'), zIn = g.querySelector('#gZoom'), rst = g.querySelector('#gReset');
+  const mv = g.querySelector('#gMove'), zIn = g.querySelector('#gZoom'), rst = g.querySelector('#gReset'), rotBtn = g.querySelector('#gRot');
   let gDrag = null;
   mv.addEventListener('contextmenu', e => {
     if (view.preview || !sel || sel.kind !== 'block') return;
@@ -425,6 +426,13 @@ function ensureGizmo() {
     e.stopPropagation();
     const t = gizmoTarget(); if (!t) return;
     t.obj.zoom = 1; t.obj.fx = .5; t.obj.fy = .5;
+    commit();
+  });
+  rotBtn.addEventListener('pointerdown', e => e.stopPropagation());
+  rotBtn.addEventListener('click', e => {
+    e.stopPropagation();
+    const t = gizmoTarget(); if (!t) return;
+    t.obj.rot = normRot((t.obj.rot || 0) + 90);
     commit();
   });
   gizmoEl = g;
@@ -840,7 +848,7 @@ function openQuickImgPop(blockId, cx, cy) {
       t.appendChild(nm);
       if (used.length) t.dataset.used = used.join(',');
       t.onclick = () => {
-        b.type = 'image'; b.img = item.id; b.zoom = 1; b.fx = .5; b.fy = .5;
+        b.type = 'image'; b.img = item.id; b.zoom = 1; b.fx = .5; b.fy = .5; b.rot = 0;
         commit();
         openQuickImgPop(blockId, cx, cy);
       };
@@ -910,7 +918,7 @@ function deleteSelected(fromKey) {
   if (!sel || sel.kind !== 'block') return;
   const b = blockById(sel.id);
   if (fromKey && b && b.type === 'image' && IMGS.get(b.img)) {
-    b.img = null; b.zoom = 1; b.fx = .5; b.fy = .5;
+    b.img = null; b.zoom = 1; b.fx = .5; b.fy = .5; b.rot = 0;
     commit();
     return;
   }
