@@ -114,7 +114,7 @@ kbd{
 .float-group{
   display:inline-flex;align-items:stretch;
   background:var(--paper);border:1px solid var(--ink);
-  box-shadow:2px 2px 0 var(--ink);
+  box-shadow:0 4px 0 var(--ink);
 }
 .fbtn{
   height:30px;min-width:30px;padding:0 8px;
@@ -131,10 +131,10 @@ kbd{
   background:var(--paper);border:1px solid var(--ink);
   color:var(--ink);font-size:10.5px;font-weight:700;
   text-transform:uppercase;letter-spacing:.06em;
-  box-shadow:2px 2px 0 var(--ink);
+  box-shadow:0 4px 0 var(--ink);
 }
-.fclear-btn:hover{background:var(--err-soft);border-color:var(--err);color:var(--err);box-shadow:2px 2px 0 var(--err)}
-.fclear-btn:disabled{opacity:.35;cursor:default;background:var(--paper);border-color:var(--ink);color:var(--ink);box-shadow:2px 2px 0 var(--ink)}
+.fclear-btn:hover{background:var(--err-soft);border-color:var(--err);color:var(--err);box-shadow:0 4px 0 var(--err)}
+.fclear-btn:disabled{opacity:.35;cursor:default;background:var(--paper);border-color:var(--ink);color:var(--ink);box-shadow:0 4px 0 var(--ink)}
 body.preview-mode .fclear-btn{display:none}
 
 .view-pills.dimmed{opacity:.35;pointer-events:none}
@@ -166,11 +166,11 @@ body.preview-mode .fclear-btn{display:none}
   color:var(--ink);font-size:11px;font-weight:700;
   text-transform:uppercase;letter-spacing:.06em;
   display:inline-flex;align-items:center;gap:6px;
-  box-shadow:2px 2px 0 var(--ink);
+  box-shadow:0 4px 0 var(--ink);
 }
 .preview-btn svg{width:14px;height:14px;flex:none}
 .preview-btn:hover{background:var(--highlight)}
-.preview-btn.on{background:var(--ink);border-color:var(--ink);color:var(--paper);box-shadow:2px 2px 0 var(--highlight)}
+.preview-btn.on{background:var(--ink);border-color:var(--ink);color:var(--paper);box-shadow:0 4px 0 var(--highlight)}
 .preview-btn.on:hover{background:#2b2b2b}
 body.preview-mode #board{cursor:default;background:transparent;box-shadow:none}
 
@@ -671,7 +671,7 @@ details.guide ul{margin:6px 0 0;padding-left:16px}
   padding:5px 8px 5px 12px;
   background:var(--ink);color:var(--paper);border:1px solid var(--ink);
   font-size:11px;letter-spacing:.04em;text-transform:uppercase;
-  box-shadow:2px 2px 0 var(--highlight);
+  box-shadow:0 4px 0 var(--highlight);
 }
 .preview-banner[hidden]{display:none}
 .preview-banner button{background:var(--highlight);color:var(--ink);border-color:var(--highlight);padding:3px 7px}
@@ -712,7 +712,7 @@ body.preview-mode .help-anchor{display:none}
   background:var(--paper);border:1px solid var(--ink);color:var(--ink);
   font-size:14px;font-weight:700;
   display:flex;align-items:center;justify-content:center;
-  box-shadow:2px 2px 0 var(--ink);
+  box-shadow:0 4px 0 var(--ink);
 }
 .help-fab[hidden]{display:none}
 .help-fab:hover{background:var(--highlight)}
@@ -992,7 +992,7 @@ button.danger-solid:hover{background:#a52619;border-color:#a52619}
 .ob-colors{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
 .ob-layouts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
 .ob-layouts .lay{padding:6px;font-size:10px}
-.ob-layouts .lay.on{border-color:var(--ink);background:var(--highlight);box-shadow:2px 2px 0 var(--ink)}
+.ob-layouts .lay.on{border-color:var(--ink);background:var(--highlight);box-shadow:0 4px 0 var(--ink)}
 
 .ob-foot{
   display:flex;align-items:center;justify-content:space-between;gap:10px;
@@ -1046,7 +1046,7 @@ button.danger-solid:hover{background:#a52619;border-color:#a52619}
 /* bold in the bio: on-board format bar + inspector button */
 .inline-ed.bio b,.inline-ed.bio strong{font-weight:700}
 .fmt-bar[hidden]{display:none}
-.fmt-bar{position:absolute;z-index:17;pointer-events:auto;display:flex;gap:2px;padding:3px;background:var(--paper);border:1px solid var(--ink);box-shadow:2px 2px 0 var(--ink)}
+.fmt-bar{position:absolute;z-index:17;pointer-events:auto;display:flex;gap:2px;padding:3px;background:var(--paper);border:1px solid var(--ink);box-shadow:0 4px 0 var(--ink)}
 .fmt-btn{width:26px;height:24px;padding:0;display:inline-flex;align-items:center;justify-content:center;background:transparent;border:1px solid transparent;color:var(--ink);font-size:13px;line-height:1;cursor:pointer}
 .fmt-btn b{font-weight:800}
 .fmt-btn:hover{background:var(--surface);border-color:var(--line)}
