@@ -453,7 +453,7 @@ details.guide ul{margin:6px 0 0;padding-left:16px}
   position:absolute;pointer-events:auto;
   margin:0;border:0!important;outline:none!important;box-shadow:none!important;
   background:transparent!important;
-  font-family:'EIL Sans',sans-serif;font-kerning:none;font-feature-settings:"kern" 0;
+  font-family:'EIL Sans',sans-serif!important;font-kerning:none;font-feature-settings:"kern" 0;font-variant-ligatures:none;text-rendering:geometricPrecision;letter-spacing:0;
   color:#262422;resize:none;overflow:hidden;
   caret-color:#111111;
 }
@@ -711,7 +711,7 @@ body.preview-mode .help-anchor{display:none}
 .help-sep{border-top:1px solid var(--line);margin:2px 0}
 
 /* ---------- Board SVG styles ---------- */
-#board text{font-family:'EIL Sans',sans-serif;font-kerning:none;font-feature-settings:"kern" 0}
+#board text{font-family:'EIL Sans',sans-serif;font-kerning:none;font-feature-settings:"kern" 0;font-variant-ligatures:none;text-rendering:geometricPrecision}
 #board .ov-grid line{stroke:#00000038;stroke-width:1;stroke-dasharray:6 3;vector-effect:non-scaling-stroke}
 #board .ov-trim{fill:none;stroke:#e5322d;stroke-width:1.2;vector-effect:non-scaling-stroke}
 #board .ph-text{font-family:'EIL Sans',system-ui,sans-serif;font-size:20px;fill:#6B6B6B;font-weight:700;letter-spacing:.06em}

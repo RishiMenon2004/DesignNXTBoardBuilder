@@ -60,7 +60,46 @@ function positionInlineEdit() {
     inlineEd.lastBioY = TY.bodyY + (nLines - 1) * TY.lead;
   }
 }
-function startInlineEdit(kind) {
+function caretOffsetAt(kind, val, pt) {
+  if (!pt || !val) return val ? val.length : 0;
+  const closestChar = (str, font, size, dx) => {
+    if (dx <= 0) return 0;
+    let best = 0, bestD = dx;
+    for (let i = 1; i <= str.length; i++) {
+      const w = tw(font, str.slice(0, i), size), d = Math.abs(w - dx);
+      if (d < bestD) { bestD = d; best = i; }
+    }
+    return best;
+  };
+  if (kind === 'name') return closestChar(val.toUpperCase(), fkBold, TY.nameSize, pt.x - TY.nameX);
+  // map wrapped visual lines (matching layoutBody) back to exact character indices in val
+  const lines = [];
+  let y = TY.bodyY - TY.lead - TY.paraGap, offset = 0;
+  val.split('\n').forEach(rawPara => {
+    const trimmed = rawPara.trim();
+    if (trimmed) {
+      y += TY.paraGap;
+      let cursor = rawPara.indexOf(trimmed);
+      wrap(trimmed, fkBook, TY.bodySize, TY.bodyW).forEach(lineTxt => {
+        y += TY.lead;
+        const pos = rawPara.indexOf(lineTxt, cursor);
+        const start = pos >= 0 ? pos : cursor;
+        lines.push({y, start: offset + start, text: lineTxt});
+        cursor = start + lineTxt.length;
+      });
+    }
+    offset += rawPara.length + 1;
+  });
+  if (!lines.length) return val.length;
+  const targetY = pt.y + TY.bodySize * 0.35;
+  let bestLine = lines[0], bestDy = Math.abs(lines[0].y - targetY);
+  for (let i = 1; i < lines.length; i++) {
+    const dy = Math.abs(lines[i].y - targetY);
+    if (dy < bestDy) { bestDy = dy; bestLine = lines[i]; }
+  }
+  return clamp(bestLine.start + closestChar(bestLine.text, fkBook, TY.bodySize, pt.x - TY.bodyX), 0, val.length);
+}
+function startInlineEdit(kind, pt) {
   closeInlineEdit();
   const layer = $('inlineLayer'); if (!layer) return;
   const el = document.createElement(kind === 'name' ? 'input' : 'textarea');
@@ -81,7 +120,8 @@ function startInlineEdit(kind) {
     if (e.key === 'Escape' || (kind === 'name' && e.key === 'Enter')) { e.preventDefault(); el.blur(); }
   });
   el.addEventListener('blur', () => closeInlineEdit());
-  setTimeout(() => { el.focus(); const len = el.value.length; try { el.setSelectionRange(len, len); } catch (e) {} }, 0);
+  const caret = caretOffsetAt(kind, el.value, pt);
+  setTimeout(() => { el.focus(); try { el.setSelectionRange(caret, caret); } catch (e) {} }, 0);
 }
 
 const SNAP_PT = 10;
@@ -333,7 +373,7 @@ svg.addEventListener('pointerdown', e => {
     const target = panelFocusAt(p);
     sel = {kind: 'panel', focus: (target === 'qr' || target === 'looking') ? target : null};
     openRightTab('design'); render(); renderInspector(); renderLibrary();
-    if (target === 'name' || target === 'bio') startInlineEdit(target);
+    if (target === 'name' || target === 'bio') startInlineEdit(target, p);
     return;
   }
   const b = blockAtPt(p);
