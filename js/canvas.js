@@ -576,7 +576,6 @@ function updateBoxHover(target) {
   if (isSticker) {
     const half = r.w / 2;
     hoverRingEl.innerHTML = `<svg class="bhr-svg" viewBox="${-half} ${-half} ${r.w} ${r.h}" aria-hidden="true">` +
-      `<path d="${stickerPath(0, 0, r.w)}" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="4" vector-effect="non-scaling-stroke"/>` +
       `<path d="${stickerPath(0, 0, r.w)}" fill="none" stroke="var(--board-accent,var(--accent))" stroke-width="2" vector-effect="non-scaling-stroke"/></svg><span>${label}</span>`;
   } else {
     hoverRingEl.innerHTML = `<span>${label}</span>`;
