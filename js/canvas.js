@@ -906,14 +906,20 @@ function removeProfilePhoto() {
   S.profile.photo = null; commit();
   toast('Profile photo removed. Press Ctrl + Z to undo.');
 }
-function deleteSelected() {
+function deleteSelected(fromKey) {
   if (sel && sel.kind === 'photo') return removeProfilePhoto();
   if (!sel || sel.kind !== 'block') return;
-  S.blocks = S.blocks.filter(b => b.id !== sel.id); sel = null; commit();
+  const b = blockById(sel.id);
+  if (fromKey && b && b.type === 'image' && IMGS.get(b.img)) {
+    b.img = null; b.zoom = 1; b.fx = .5; b.fy = .5;
+    commit();
+    return;
+  }
+  S.blocks = S.blocks.filter(k => k.id !== sel.id); sel = null; commit();
 }
 document.addEventListener('keydown', e => {
   if (/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName) || document.activeElement.isContentEditable) return;
-  if ((e.key === 'Delete' || e.key === 'Backspace') && sel && (sel.kind === 'block' || (sel.kind === 'photo' && S.profile.photo))) { e.preventDefault(); deleteSelected(); }
+  if ((e.key === 'Delete' || e.key === 'Backspace') && sel && (sel.kind === 'block' || (sel.kind === 'photo' && S.profile.photo))) { e.preventDefault(); deleteSelected(true); }
   if (e.key === 'Escape' && sel) { sel = null; render(); renderInspector(); renderLibrary(); }
 });
 
