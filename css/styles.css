@@ -1025,7 +1025,7 @@ body.resizing-right *{
 
 .modalWrap{position:fixed;inset:0;background:#11111173;z-index:70;display:flex;align-items:center;justify-content:center;padding:20px}
 .modalWrap[hidden]{display:none}
-.modal{background:var(--paper);border:1px solid var(--ink);box-shadow:4px 4px 0 var(--ink);max-width:420px;width:100%;padding:20px 20px 16px}
+.modal{background:var(--paper);border:1px solid var(--ink);max-width:420px;width:100%;padding:20px 20px 16px}
 .modal h2{font-size:13px;margin:0 0 10px;line-height:1.3}.modal p{font-size:12.5px;line-height:1.5;color:var(--ink2);margin:0 0 10px}
 .mrow{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
 button.danger-solid{background:var(--err);border-color:var(--err);color:#fff;text-transform:uppercase;letter-spacing:.06em}
@@ -1078,7 +1078,13 @@ button.danger-solid:hover{background:#a52619;border-color:#a52619}
 .ob-colors{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
 .ob-layouts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
 .ob-layouts .lay{padding:6px;font-size:10px}
-.ob-layouts .lay.on{border-color:var(--ink);background:var(--highlight);box-shadow:0 4px 0 var(--ink)}
+.ob-layouts .lay.on{border-color:var(--ink);background:var(--highlight);box-shadow:inset 0 0 0 1px var(--ink)}
+.ob-custom-note{
+  margin-top:12px;padding:9px 11px;
+  background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--ink);
+  font-size:11.5px;line-height:1.45;color:var(--ink2);
+}
+.ob-custom-note b{color:var(--ink)}
 
 .ob-foot{
   display:flex;align-items:center;justify-content:space-between;gap:10px;
