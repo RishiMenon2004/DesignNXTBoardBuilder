@@ -89,9 +89,14 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const cmyk2rgb = c => { const [C,M,Y,K] = c; const f = v => Math.round(255 * (1 - v) * (1 - K)); return `rgb(${f(C)},${f(M)},${f(Y)})`; };
-const swRGB = i => (SWATCHES[i] || SWATCHES[0]).hex;
+const swRGB = i => { const s = SWATCHES[i] || SWATCHES[0]; return s.proofHex || s.hex; };
+const stRGB = st => st.proofHex || st.hex;
 const swC = i => (SWATCHES[i] || SWATCHES[0]).c;
-const INK_RGB = cmyk2rgb(INK), BLK_RGB = cmyk2rgb(BLK);
+let INK_RGB = cmyk2rgb(INK), BLK_RGB = cmyk2rgb(BLK);
+function srgbCtx(cv, opts) {
+  try { return cv.getContext('2d', Object.assign({colorSpace: 'srgb'}, opts || {})) || cv.getContext('2d'); }
+  catch (e) { return cv.getContext('2d'); }
+}
 function b64u8(b) { const s = atob(b); const u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
 let toastT;
 function toast(msg, ms = 2800) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms); }
@@ -441,7 +446,7 @@ function sizeTag(ir, r) {      // shown on a selected box that already has an im
 function stickerMarkup(key, hidePlaceholder) {
   const st = STICKERS[key], {cx, cy, d} = STICKER;
   if (!st) return hidePlaceholder ? '' : `<path d="${stickerPath(cx, cy, d)}" fill="#ffffff" fill-opacity=".55" stroke="#8a867f" stroke-width="2" stroke-dasharray="8 6"/><text class="ph-text" x="${cx}" y="${cy + 7}" text-anchor="middle">STICKER</text>`;
-  return `<path d="${stickerPath(cx, cy, d)}" fill="${st.hex}"/>` + st.lines.map(([t, by, ox]) => `<text x="${cx + ox * d}" y="${cy + by * d}" text-anchor="middle" font-size="${STICKER_FONT}" font-weight="700" fill="#000">${t}</text>`).join('');
+  return `<path d="${stickerPath(cx, cy, d)}" fill="${stRGB(st)}"/>` + st.lines.map(([t, by, ox]) => `<text x="${cx + ox * d}" y="${cy + by * d}" text-anchor="middle" font-size="${STICKER_FONT}" font-weight="700" fill="#000">${t}</text>`).join('');
 }
 const handlesOf = r => [{e: 't', x: r.x + r.w / 2, y: r.y}, {e: 'b', x: r.x + r.w / 2, y: r.y + r.h}, {e: 'l', x: r.x, y: r.y + r.h / 2}, {e: 'r', x: r.x + r.w, y: r.y + r.h / 2}];
 
@@ -714,13 +719,34 @@ async function decodeImage(blob, name) {
     const buf = await blob.arrayBuffer(), ifds = UTIF.decode(buf);
     const ifd = ifds.find(f => f.t256 && f.t257) || ifds[0];
     UTIF.decodeImage(buf, ifd);
-    const rgba = UTIF.toRGBA8(ifd);
+    let rgba;
+    if (tiffIsCmyk(ifd)) {
+      try {
+        const T = await cmykEngine(), n = ifd.width * ifd.height;
+        const src = new Uint8Array(ifd.data.buffer, ifd.data.byteOffset, n * 4);
+        rgba = T.cmykToRgba(src, n);
+      } catch (e) { rgba = UTIF.toRGBA8(ifd); }
+    } else {
+      rgba = UTIF.toRGBA8(ifd);
+    }
     return await createImageBitmap(new ImageData(new Uint8ClampedArray(rgba.buffer, rgba.byteOffset, rgba.length), ifd.width, ifd.height));
   }
+  const bmpOpts = {colorSpaceConversion: 'default'};
+  try { return await createImageBitmap(blob, bmpOpts); } catch (e) {}
+  try { return await createImageBitmap(new Blob([blob], {type: 'image/' + kind}), bmpOpts); } catch (e) {}
   try { return await createImageBitmap(blob); } catch (e) {}
-  try { return await createImageBitmap(new Blob([blob], {type: 'image/' + kind})); } catch (e) {}
   try { return await imgFromURL(await blobToDataURLp(blob)); } catch (e) {}
   return await imgFromURL(URL.createObjectURL(blob));
+}
+async function softProofCanvas(cv, isCmykTiff) {
+  if (isCmykTiff) return;   // CMYK TIFF already converted via FOGRA39 -> sRGB in decodeImage
+  try {
+    const T = await cmykEngine();
+    const cx = srgbCtx(cv, {willReadFrequently: true});
+    const imgData = cx.getImageData(0, 0, cv.width, cv.height);
+    T.proofRgbaInPlace(imgData.data, cv.width * cv.height);
+    cx.putImageData(imgData, 0, 0);
+  } catch (e) { console.warn('soft proof skipped', e); }
 }
 async function loadImage(blob, name, kind, id, fromDB) {
   let src;
@@ -731,16 +757,20 @@ async function loadImage(blob, name, kind, id, fromDB) {
     throw new Error(`Couldn’t read “${name}”${why}. Supported: JPG, PNG, HEIC, WEBP, SVG, TIFF, GIF, BMP, AVIF.`);
   }
   const w = src.naturalWidth || src.width, h = src.naturalHeight || src.height;
-  // small preview for the on-screen board; the full-resolution source is kept for the PDF
+  const cmykInfo = await detectCmyk(blob, name, w, h);
+  // small preview for the on-screen board, soft-proofed through Coated FOGRA39 CMYK;
+  // explicit sRGB canvas normalises Chrome vs Firefox colour management
   const k = Math.min(1, 1800 / Math.max(w, h)), cv = document.createElement('canvas');
   cv.width = Math.max(1, Math.round(w * k)); cv.height = Math.max(1, Math.round(h * k));
-  const cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height);
+  const cx = srgbCtx(cv, {willReadFrequently: true});
+  cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height);
   cx.imageSmoothingQuality = 'high'; cx.drawImage(src, 0, 0, cv.width, cv.height);
+  await softProofCanvas(cv, cmykInfo && cmykInfo.kind === 'tiff');
   await imgModeReady;
   let url = '';
-  if (IMG_MODE === 'data') url = cv.toDataURL('image/jpeg', 0.88);
-  else if (IMG_MODE === 'blob') url = URL.createObjectURL(await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.88)));
-  const o = {id: id || ('i' + (imgSeq++) + '_' + Date.now().toString(36)), name, url, w, h, blob, el: src, prev: cv, kind, cmyk: await detectCmyk(blob, name, w, h)};
+  if (IMG_MODE === 'data') url = cv.toDataURL('image/jpeg', 0.9);
+  else if (IMG_MODE === 'blob') url = URL.createObjectURL(await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.9)));
+  const o = {id: id || ('i' + (imgSeq++) + '_' + Date.now().toString(36)), name, url, w, h, blob, el: src, prev: cv, kind, cmyk: cmykInfo};
   IMGS.set(o.id, o);
   if (!fromDB) putImage(o);
   return o;
@@ -1223,7 +1253,7 @@ const swatchTip = $('swatchTip');
 function showSwatchTip(btn, s) {
   if (!swatchTip) return;
   const cmykTxt = `C${Math.round(s.c[0] * 100)} M${Math.round(s.c[1] * 100)} Y${Math.round(s.c[2] * 100)} K${Math.round(s.c[3] * 100)}`;
-  swatchTip.innerHTML = `<span class="st-chip" style="background:${s.hex}"></span><span class="st-txt"><b>${esc(s.name)} · ${esc(s.city)}</b><span>${cmykTxt}</span></span>`;
+  swatchTip.innerHTML = `<span class="st-chip" style="background:${s.proofHex || s.hex}"></span><span class="st-txt"><b>${esc(s.name)} · ${esc(s.city)}</b><span>${cmykTxt} · FOGRA39</span></span>`;
   swatchTip.hidden = false;
   const r = btn.getBoundingClientRect(), tw_ = swatchTip.offsetWidth;
   const cx = clamp(r.left + r.width / 2, tw_ / 2 + 8, window.innerWidth - tw_ / 2 - 8);
@@ -1301,7 +1331,7 @@ function buildStickerPicker(host) {
   host.innerHTML = '';
   Object.entries(STICKERS).forEach(([k, st]) => {
     const b = document.createElement('button'); b.type = 'button'; b.dataset.sticker = k; b.setAttribute('role', 'radio'); b.title = st.label;
-    b.innerHTML = `<svg viewBox="-82 -82 164 164" aria-hidden="true"><path d="${stickerPath(0, 0, 160)}" fill="${st.hex}"/>${st.lines.map(([t, by, ox]) => `<text x="${ox * 160}" y="${by * 160}" text-anchor="middle" font-size="23" font-weight="700" fill="#000" style="font-family:'EIL Sans',sans-serif">${t}</text>`).join('')}</svg><span>${k}</span>`;
+    b.innerHTML = `<svg viewBox="-82 -82 164 164" aria-hidden="true"><path d="${stickerPath(0, 0, 160)}" fill="${stRGB(st)}"/>${st.lines.map(([t, by, ox]) => `<text x="${ox * 160}" y="${by * 160}" text-anchor="middle" font-size="23" font-weight="700" fill="#000" style="font-family:'EIL Sans',sans-serif">${t}</text>`).join('')}</svg><span>${k}</span>`;
     b.onclick = () => { S.profile.sticker = k; syncChoices(); commit(); };
     host.appendChild(b);
   });
@@ -1669,21 +1699,65 @@ function slug() { return (nameText() || 'Student').replace(/[^A-Z0-9]+/gi, '_').
 function download(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); }
 
 /* ============================== PDF export (CMYK) ============================== */
-// ---- colour engine: LittleCMS (WASM) with sRGB → Coated FOGRA39, perceptual + black point compensation ----
+// ---- colour engine: LittleCMS (WASM) with sRGB ↔ Coated FOGRA39 (perceptual + BPC to CMYK, relative colorimetric + BPC soft-proof to sRGB) ----
 let cmykEnginePromise = null;
 function cmykEngine() {
   return cmykEnginePromise || (cmykEnginePromise = (async () => {
     try {
       const lc = await LCMS.instantiate({wasmBinary: b64u8(LCMS_WASM_B64)});
       const open = b => lc.cmsOpenProfileFromMem(b, b.byteLength);
-      const tr = lc.cmsCreateTransform(open(b64u8(ICC_SRGB_B64)), LCMS.TYPE_RGBA_8, open(b64u8(ICC_FOGRA39_B64)), LCMS.TYPE_CMYK_8, LCMS.INTENT_PERCEPTUAL, LCMS.cmsFLAGS_BLACKPOINTCOMPENSATION);
-      if (!tr) throw new Error('profile transform failed');
-      return {icc: true, convert: (px, n) => lc.cmsDoTransform(tr, px, n).subarray(0, n * 4)};
+      const pSrgb = open(b64u8(ICC_SRGB_B64)), pCmyk = open(b64u8(ICC_FOGRA39_B64));
+      const trToCmyk = lc.cmsCreateTransform(pSrgb, LCMS.TYPE_RGBA_8, pCmyk, LCMS.TYPE_CMYK_8, LCMS.INTENT_PERCEPTUAL, LCMS.cmsFLAGS_BLACKPOINTCOMPENSATION);
+      const trToSrgb = lc.cmsCreateTransform(pCmyk, LCMS.TYPE_CMYK_8, pSrgb, LCMS.TYPE_RGBA_8, LCMS.INTENT_RELATIVE_COLORIMETRIC, LCMS.cmsFLAGS_BLACKPOINTCOMPENSATION);
+      if (!trToCmyk || !trToSrgb) throw new Error('profile transform failed');
+      const convert = (px, n) => lc.cmsDoTransform(trToCmyk, px, n).subarray(0, n * 4);
+      const cmykToRgba = (cmykBytes, n) => {
+        const out = lc.cmsDoTransform(trToSrgb, cmykBytes, n).subarray(0, n * 4);
+        const res = new Uint8ClampedArray(n * 4);
+        for (let i = 0; i < n * 4; i += 4) { res[i] = out[i]; res[i + 1] = out[i + 1]; res[i + 2] = out[i + 2]; res[i + 3] = 255; }
+        return res;
+      };
+      const cmykTupleToHex = c => {
+        const u = new Uint8Array([Math.round(c[0] * 255), Math.round(c[1] * 255), Math.round(c[2] * 255), Math.round(c[3] * 255)]);
+        const out = lc.cmsDoTransform(trToSrgb, u, 1);
+        return '#' + [out[0], out[1], out[2]].map(v => v.toString(16).padStart(2, '0')).join('');
+      };
+      const proofRgbaInPlace = (rgba, n) => {
+        const CHUNK = 131072; // 128k px per pass keeps WASM heap low
+        for (let off = 0; off < n; off += CHUNK) {
+          const cnt = Math.min(CHUNK, n - off);
+          const slice = new Uint8Array(rgba.buffer, rgba.byteOffset + off * 4, cnt * 4);
+          const cmykBytes = lc.cmsDoTransform(trToCmyk, slice, cnt).subarray(0, cnt * 4);
+          const proof = lc.cmsDoTransform(trToSrgb, cmykBytes, cnt).subarray(0, cnt * 4);
+          const base = off * 4;
+          for (let i = 0; i < cnt * 4; i += 4) {
+            rgba[base + i] = proof[i];
+            rgba[base + i + 1] = proof[i + 1];
+            rgba[base + i + 2] = proof[i + 2];
+            rgba[base + i + 3] = 255;
+          }
+        }
+      };
+      return {icc: true, convert, cmykToRgba, cmykTupleToHex, proofRgbaInPlace};
     } catch (e) {
       cmykEnginePromise = null; console.error('colour engine', e);
       throw new Error('The colour engine could not start in this browser. Open the site directly in Chrome, Edge or Safari and try again.');
     }
   })());
+}
+async function initCmykSoftProof() {
+  try {
+    const T = await cmykEngine();
+    SWATCHES.forEach(s => { s.proofHex = T.cmykTupleToHex(s.c); });
+    Object.values(STICKERS).forEach(st => { st.proofHex = T.cmykTupleToHex(st.c); });
+    INK_RGB = T.cmykTupleToHex(INK);
+    BLK_RGB = T.cmykTupleToHex(BLK);
+    makeSwatches($('swPanel'), () => S.profile.panel, i => { S.profile.panel = i; commit(); });
+    makeSwatches($('swBg'), () => S.bg, i => { S.bg = i; commit(); });
+    buildStickerPicker($('segSticker'));
+    if ($('obSticker')) buildStickerPicker($('obSticker'));
+    syncChoices(); syncObSwatches(); render(); renderInspector();
+  } catch (e) { console.warn('soft-proof init failed', e); }
 }
 async function exportPDF() {
   const ev = evaluate();
@@ -1752,7 +1826,7 @@ async function exportPDF() {
       const out = new Uint8Array(ow * oh * 4);
       const rows = Math.max(1, Math.min(oh, Math.floor(6e6 / ow))), ky = ch / oh;
       const cv = document.createElement('canvas'); cv.width = ow; cv.height = rows;
-      const cx = cv.getContext('2d', {willReadFrequently: true});
+      const cx = srgbCtx(cv, {willReadFrequently: true});
       for (let y = 0; y < oh; y += rows) {
         const hh = Math.min(rows, oh - y); if (cv.height !== hh) cv.height = hh;
         cx.setTransform(1, 0, 0, 1, 0, 0); cx.fillStyle = '#fff'; cx.fillRect(0, 0, ow, hh);
@@ -1885,6 +1959,7 @@ document.addEventListener('keydown', e => {
 
 /* ============================== boot ============================== */
 hydrateForm();
+initCmykSoftProof();
 imgModeReady.then(m => { if (m !== 'data') { console.info('image display mode:', m); render(); } });
 (async () => {
   const saved = await kvGet('current');
