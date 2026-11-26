@@ -619,7 +619,7 @@ function renderInspector() {
       <div class="field"><label for="ipBio">About you</label>
         <textarea id="ipBio" rows="7" placeholder="Short descriptive text about your expertise, interests, projects, internship experience…"></textarea>
         <div class="meter"><div class="meterbar"><i id="ipBioBar"></i></div><span id="imBio"></span></div>
-        <div class="spell" id="ipSpellPop" hidden></div></div>
+        <div class="spellpop" id="ipSpellPop" role="status" aria-live="polite" hidden></div></div>
       <div class="field"><label for="ipWeb">Portfolio website</label>
         <input id="ipWeb" type="text" placeholder="yourname.com">
         <div class="meta" id="imWeb"></div></div>
