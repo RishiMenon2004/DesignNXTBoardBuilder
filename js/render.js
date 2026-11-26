@@ -204,15 +204,12 @@ function sizeTag(ir, r) {      // shown on a selected box that already has an im
   const [w, h] = pxAt(r, 300), t = `${w} × ${h} px · 300 ppi`, fs = 16, tw_ = t.length * fs * 0.56 + 18;
   return `<rect x="${ir.x + ir.w - 12 - tw_}" y="${ir.y + 12}" width="${tw_}" height="${fs * 1.9}" fill="#111111" fill-opacity=".88"/><text x="${ir.x + ir.w - 12 - tw_ + 9}" y="${ir.y + 12 + fs * 1.28}" font-family="'EIL Sans',system-ui,sans-serif" font-weight="700" font-size="${fs}" fill="#fff">${t}</text>`;
 }
-// block number badge sits top-left, but steps out from under the programme sticker when they would overlap
+// block number badge sits top-left, or in the top-right corner when the programme sticker would cover it
 function badgePos(r) {
   const S_ = 32, R_ = STICKER.d / 2 + 6, {cx, cy} = STICKER;
   const hits = (x, y) => Math.hypot(clamp(cx, x, x + S_) - cx, clamp(cy, y, y + S_) - cy) < R_;
-  const fits = (x, y) => x >= r.x + 4 && y >= r.y + 4 && x + S_ <= r.x + r.w - 4 && y + S_ <= r.y + r.h - 4;
   const def = {x: r.x + 10, y: r.y + 10};
-  if (!hits(def.x, def.y)) return def;
-  const tries = [{x: cx + R_, y: def.y}, {x: def.x, y: cy + R_}, {x: cx + R_, y: cy + R_}];
-  return tries.find(t => fits(t.x, t.y) && !hits(t.x, t.y)) || def;
+  return hits(def.x, def.y) ? {x: r.x + r.w - 10 - S_, y: r.y + 10} : def;
 }
 function stickerMarkup(key, hidePlaceholder) {
   const st = STICKERS[key], {cx, cy, d} = STICKER;
