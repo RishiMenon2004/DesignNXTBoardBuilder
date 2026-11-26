@@ -1212,7 +1212,7 @@ button.danger-solid:hover{background:#a52619;border-color:#a52619}
 [data-theme="dark"] .help-fab,
 [data-theme="dark"] .fmt-bar{
   background:var(--surface);
-  box-shadow:0 4px 14px #00000055;
+  box-shadow:0 4px 0 #09090B;
 }
 [data-theme="dark"] .fbtn,
 [data-theme="dark"] .fmode,
@@ -1222,10 +1222,10 @@ button.danger-solid:hover{background:#a52619;border-color:#a52619}
 [data-theme="dark"] .fbtn:hover,
 [data-theme="dark"] .preview-btn:hover,
 [data-theme="dark"] .help-fab:hover{
-  background:var(--surface2);color:var(--ink);border-color:#52525B;
+  background:var(--highlight);color:#111113;border-color:var(--line2);
 }
 [data-theme="dark"] .fclear-btn:hover{
-  background:var(--err-soft);border-color:var(--err);color:var(--err);box-shadow:0 4px 14px #00000055;
+  background:var(--err-soft);border-color:var(--err);color:var(--err);box-shadow:0 4px 0 var(--err);
 }
 [data-theme="dark"] #board{box-shadow:0 18px 44px #00000075, 0 0 0 1px #ffffff14}
 
@@ -1248,8 +1248,8 @@ button.danger-solid:hover{background:#a52619;border-color:#a52619}
 [data-theme="dark"] .fmode.on:hover,
 [data-theme="dark"] .ftoggle:has(input:checked):hover{background:#383840}
 [data-theme="dark"] .preview-btn.on{
-  background:#303037;border-color:var(--highlight);color:var(--highlight);
-  box-shadow:0 4px 14px #00000055;
+  background:#303037;border-color:var(--line2);color:var(--ink);
+  box-shadow:0 4px 0 var(--highlight);
 }
 [data-theme="dark"] .preview-btn.on:hover{background:#383840}
 [data-theme="dark"] .preview-banner{
