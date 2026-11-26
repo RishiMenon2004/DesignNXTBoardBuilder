@@ -114,6 +114,16 @@ kbd{
 .fbtn:hover{background:var(--highlight);border-color:var(--line)}
 .fbtn:disabled{opacity:.3;cursor:default;background:var(--paper)}
 .fbtn.zval{min-width:52px;font-size:11px;font-variant-numeric:tabular-nums;letter-spacing:.03em}
+.fclear-btn{
+  height:32px;padding:0 10px;
+  background:var(--paper);border:1px solid var(--ink);
+  color:var(--ink);font-size:10.5px;font-weight:700;
+  text-transform:uppercase;letter-spacing:.06em;
+  box-shadow:2px 2px 0 var(--ink);
+}
+.fclear-btn:hover{background:var(--err-soft);border-color:var(--err);color:var(--err);box-shadow:2px 2px 0 var(--err)}
+.fclear-btn:disabled{opacity:.35;cursor:default;background:var(--paper);border-color:var(--ink);color:var(--ink);box-shadow:2px 2px 0 var(--ink)}
+body.preview-mode .fclear-btn{display:none}
 
 .view-pills.dimmed{opacity:.35;pointer-events:none}
 .ftoggle{
@@ -602,9 +612,11 @@ body.preview-mode .help-anchor{display:none}
 
 .modalWrap{position:fixed;inset:0;background:#11111173;z-index:70;display:flex;align-items:center;justify-content:center;padding:20px}
 .modalWrap[hidden]{display:none}
-.modal{background:var(--paper);border:1px solid var(--ink);max-width:440px;padding:20px 20px 16px}
-.modal h2{font-size:14px;margin:0 0 10px;line-height:1.3}.modal p{font-size:12.5px;line-height:1.5;color:var(--ink2);margin:0 0 10px}
-.mrow{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+.modal{background:var(--paper);border:1px solid var(--ink);box-shadow:4px 4px 0 var(--ink);max-width:420px;width:100%;padding:20px 20px 16px}
+.modal h2{font-size:13px;margin:0 0 10px;line-height:1.3}.modal p{font-size:12.5px;line-height:1.5;color:var(--ink2);margin:0 0 10px}
+.mrow{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+button.danger-solid{background:var(--err);border-color:var(--err);color:#fff;text-transform:uppercase;letter-spacing:.06em}
+button.danger-solid:hover{background:#a52619;border-color:#a52619}
 
 .notice{background:var(--ink);color:var(--paper);font-size:12px;line-height:1.4;padding:8px 16px;text-align:center;flex:none}
 .mobileNote{display:none}

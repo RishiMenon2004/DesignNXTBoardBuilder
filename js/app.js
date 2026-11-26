@@ -402,6 +402,8 @@ function render() {
   }
   svg.innerHTML = out.join('');
   if (IMG_MODE === 'canvas') paintCanvases();
+  if ($('btnClear')) $('btnClear').disabled = !S.blocks.length;
+  if ($('btnClearLayout')) $('btnClearLayout').disabled = !S.blocks.length;
   renderRules(ev);
 }
 // On-board image: <image> with a data:/blob: URL, or: where a preview blocks image URLs: a canvas in a foreignObject
@@ -1144,7 +1146,46 @@ function applyLayout(i) {
   autofill(true); sel = null; toggleGallery(false); syncChoices(); commit();
   toast(`“${L.name}” applied · Ctrl+Z to undo`);
 }
-$('btnClear').onclick = () => { if (S.blocks.length && confirm('Remove all shape blocks?')) { S.blocks = []; sel = null; commit(); } };
+/* ============================== in-theme confirm dialog ============================== */
+let confirmRes = null;
+function askConfirm({title = 'Confirm', body = '', okText = 'Confirm', danger = false}) {
+  return new Promise(resolve => {
+    const wrap = $('confirmDlg'), okBtn = $('cfOk'), cancelBtn = $('cfCancel');
+    $('cfTitle').textContent = title;
+    $('cfBody').textContent = body;
+    okBtn.textContent = okText;
+    okBtn.className = danger ? 'danger-solid' : 'primary';
+    wrap.hidden = false;
+    const finish = val => {
+      wrap.hidden = true;
+      confirmRes = null;
+      resolve(val);
+    };
+    confirmRes = finish;
+    okBtn.onclick = () => finish(true);
+    cancelBtn.onclick = () => finish(false);
+    wrap.onclick = e => { if (e.target === wrap) finish(false); };
+    setTimeout(() => okBtn.focus(), 0);
+  });
+}
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && confirmRes) { e.preventDefault(); confirmRes(false); }
+});
+
+async function askClearBlocks() {
+  if (!S.blocks.length) return;
+  const ok = await askConfirm({
+    title: 'Clear all blocks?',
+    body: `This will remove all ${S.blocks.length} shape block${S.blocks.length === 1 ? '' : 's'} from the board. Your uploaded images stay in the Images tab, and you can undo anytime with Ctrl+Z.`,
+    okText: 'Clear blocks',
+    danger: true,
+  });
+  if (!ok) return;
+  S.blocks = []; sel = null; commit();
+  toast('All blocks cleared · Ctrl+Z to undo');
+}
+$('btnClear').onclick = askClearBlocks;
+if ($('btnClearLayout')) $('btnClearLayout').onclick = askClearBlocks;
 $('tGrid').onchange = e => { view.grid = e.target.checked; render(); };
 $('tZones').onchange = e => { view.zones = e.target.checked; render(); };
 $('tTrim').onchange = e => { view.trim = e.target.checked; render(); };
@@ -1454,7 +1495,11 @@ async function renderVersions() {
       closeVersions();
     };
     row.querySelector('[data-a=dup]').onclick = async () => { await putVersion({...v, id: 'v' + Date.now().toString(36), kind: 'named', label: 'Copy of ' + v.label, time: Date.now()}); renderVersions(); };
-    row.querySelector('[data-a=del]').onclick = async () => { if (!confirm(`Delete “${v.label}”?`)) return; await delVersion(v.id); await gcImages(); renderVersions(); };
+    row.querySelector('[data-a=del]').onclick = async () => {
+      const ok = await askConfirm({title: 'Delete version?', body: `Permanently delete “${v.label}” from this browser?`, okText: 'Delete', danger: true});
+      if (!ok) return;
+      await delVersion(v.id); await gcImages(); renderVersions();
+    };
     list.appendChild(row);
   });
 }

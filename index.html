@@ -132,7 +132,7 @@
       <div class="tab-pane" data-lpane="layouts" role="tabpanel" hidden>
         <div class="pane-head">
           <h2>Layouts</h2>
-          <button type="button" class="ghost xs" id="btnClear" title="Remove all shape blocks">Clear blocks</button>
+          <button type="button" class="ghost xs" id="btnClearLayout" title="Remove all shape blocks">Clear blocks</button>
         </div>
         <div class="pane-section">
           <p class="hint" style="margin:0 0 12px">Pick a starting grid. Uploaded images are kept and re-placed automatically.</p>
@@ -200,6 +200,7 @@
         <button type="button" class="fbtn zval" id="zFit" title="Fit whole board (Ctrl 0)">100%</button>
         <button type="button" class="fbtn" id="zIn" title="Zoom in (Ctrl +)" aria-label="Zoom in">+</button>
       </div>
+      <button type="button" class="fclear-btn" id="btnClear" title="Remove all shape blocks">Clear blocks</button>
     </div>
 
     <div class="preview-banner" id="previewBanner" hidden>
@@ -286,6 +287,14 @@
 </div>
 
 <div class="toast" id="toast"></div>
+
+<div class="modalWrap" id="confirmDlg" hidden>
+  <div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="cfTitle" aria-describedby="cfBody">
+    <h2 id="cfTitle">Confirm</h2>
+    <p id="cfBody"></p>
+    <div class="mrow"><button type="button" class="ghost" id="cfCancel">Cancel</button><button type="button" class="primary" id="cfOk">Confirm</button></div>
+  </div>
+</div>
 
 <div class="modalWrap" id="safariDlg" hidden>
   <div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="sfTitle" aria-describedby="sfBody">
