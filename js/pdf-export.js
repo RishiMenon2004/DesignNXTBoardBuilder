@@ -70,6 +70,9 @@ async function initCmykSoftProof() {
 async function exportPDF() {
   const ev = evaluate();
   if (ev.errors) { openRightTab('export'); renderRules(ev); toast(`Fix ${ev.errors} issue${ev.errors > 1 ? 's' : ''} in Checks & Export first.`); $('rules').scrollIntoView({behavior: 'smooth', block: 'center'}); return; }
+  const previewNum = await peekNextNumber('pdf');
+  const saveHandle = await pickSaveHandle(`${fileBase()}_v${previewNum}.pdf`, 'PDF Document', 'application/pdf', '.pdf');
+  if (saveHandle === 'ABORTED') return;
   if (SPELL) { const si = spellIssues(); if (si.words.length) { renderSpell(true); toast('Heads up: check the spelling note under “About you” before you upload.', 3800); } }
   const btns = [$('btnExport'), $('btnExportTop')]; btns.forEach(b => b.disabled = true);
   const st = $('status'); st.classList.remove('bad');
@@ -241,7 +244,7 @@ async function exportPDF() {
     await say(lossless ? 'Compressing (lossless)… large boards can take a minute' : 'Writing PDF…');
     const bytes = await doc.save({useObjectStreams: false});
     const vn = await nextNumber('pdf');
-    download(new Blob([bytes], {type: 'application/pdf'}), `${fileBase()}_v${vn}.pdf`);
+    await saveBlobToHandleOrDownload(saveHandle, new Blob([bytes], {type: 'application/pdf'}), `${fileBase()}_v${vn}.pdf`);
     addVersion('export', `Exported PDF v${vn}`);
     st.textContent = `Exported v${vn} · ${(bytes.length / 1048576).toFixed(0)} MB · ${lossless ? 'lossless compressed' : 'uncompressed'} · ${keepRgb ? 'sRGB images + CMYK vectors' : 'CMYK (FOGRA39)'} · 15.24 × 30.24 in incl. 3 mm bleed. Open it and proofread before uploading.`;
     toast(`PDF v${vn} exported. A copy of this board is in Versions.`);

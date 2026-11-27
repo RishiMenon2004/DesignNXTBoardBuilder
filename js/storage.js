@@ -143,11 +143,38 @@ function fileBase() {
   const st = S.profile.sticker;
   return st === 'PG' ? `LabProX_${n}` : st ? `LAB4_${st}_${n}` : `Board_${n}`;
 }
+async function peekNextNumber(kind) {
+  const key = 'count:' + kind + ':' + fileBase();
+  const cur = (await kvGet(key)) ?? memCounters[key] ?? 0;
+  return cur + 1;
+}
 async function nextNumber(kind) {
   const key = 'count:' + kind + ':' + fileBase();
   const cur = (await kvGet(key)) ?? memCounters[key] ?? 0, n = cur + 1;
   memCounters[key] = n; await kvSet(key, n);
   return n;
+}
+async function pickSaveHandle(suggestedName, description, mime, ext) {
+  if (typeof window.showSaveFilePicker !== 'function') return null;
+  try {
+    return await window.showSaveFilePicker({
+      suggestedName,
+      types: [{description, accept: {[mime]: [ext]}}],
+    });
+  } catch (e) {
+    if (e && e.name === 'AbortError') return 'ABORTED';
+    return null; // fallback to regular download if blocked/unsupported
+  }
+}
+async function saveBlobToHandleOrDownload(handle, blob, fallbackName) {
+  if (handle && handle !== 'ABORTED') {
+    const w = await handle.createWritable();
+    await w.write(blob);
+    await w.close();
+    return handle.name || fallbackName;
+  }
+  download(blob, fallbackName);
+  return fallbackName;
 }
 
 /* ---------- form hydrate ---------- */
@@ -283,11 +310,15 @@ setTimeout(() => { getSpeller(); renderSpell(false); render(); }, 1200);
 /* ---------- project files ---------- */
 const blobToDataURL = b => new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(b); });
 $('btnSave').onclick = async () => {
+  const vn = await peekNextNumber('project');
+  const suggested = `${fileBase()}_project_v${vn}.json`;
+  const handle = await pickSaveHandle(suggested, 'Board Builder Project', 'application/json', '.json');
+  if (handle === 'ABORTED') return;
   const ids = new Set(refIds(S)), images = [];
   for (const id of ids) { const im = IMGS.get(id); if (im) images.push({id: im.id, name: im.name, kind: im.kind, data: await blobToDataURL(im.blob)}); }
   const n = await nextNumber('project');
   const blob = new Blob([JSON.stringify({app: 'designxt-board-builder', v: 3, state: S, images})], {type: 'application/json'});
-  download(blob, `${fileBase()}_project_v${n}.json`);
+  await saveBlobToHandleOrDownload(handle, blob, `${fileBase()}_project_v${n}.json`);
   lastProjectSave = Date.now(); editsSinceSave = false; kvSet('lastProjectSave', lastProjectSave);
   toast(`Project saved as v${n}. Use “Open project” to continue on any computer.`);
 };
