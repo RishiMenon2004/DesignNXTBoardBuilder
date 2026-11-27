@@ -93,7 +93,7 @@ async function loadState(st) {
   await ensureImages(refIds(st));
   S = migrate(st);
   S.library = S.library.filter(id => IMGS.has(id));
-  sel = null; hydrateForm(); render(); renderInspector(); renderLibrary(); updateMeters(); renderQRBig(); persistSoon();
+  sel = null; hydrateForm(); render(); renderInspector(); renderLibrary(); updateMeters(); renderQRBig(); persistSoon(); preloadCounters();
 }
 
 /* ---------- Versions panel ---------- */
@@ -143,10 +143,15 @@ function fileBase() {
   const st = S.profile.sticker;
   return st === 'PG' ? `LabProX_${n}` : st ? `LAB4_${st}_${n}` : `Board_${n}`;
 }
-async function peekNextNumber(kind) {
+function peekNextNumberSync(kind) {
   const key = 'count:' + kind + ':' + fileBase();
-  const cur = (await kvGet(key)) ?? memCounters[key] ?? 0;
-  return cur + 1;
+  return (memCounters[key] ?? 0) + 1;
+}
+function preloadCounters() {
+  ['pdf', 'project'].forEach(kind => {
+    const key = 'count:' + kind + ':' + fileBase();
+    kvGet(key).then(v => { if (v != null && memCounters[key] == null) memCounters[key] = v; });
+  });
 }
 async function nextNumber(kind) {
   const key = 'count:' + kind + ':' + fileBase();
@@ -154,17 +159,17 @@ async function nextNumber(kind) {
   memCounters[key] = n; await kvSet(key, n);
   return n;
 }
-async function pickSaveHandle(suggestedName, description, mime, ext) {
-  if (typeof window.showSaveFilePicker !== 'function') return null;
-  try {
-    return await window.showSaveFilePicker({
-      suggestedName,
-      types: [{description, accept: {[mime]: [ext]}}],
-    });
-  } catch (e) {
+function pickSaveHandle(suggestedName, description, mime, ext) {
+  if (typeof window.showSaveFilePicker !== 'function') return Promise.resolve(null);
+  // Must be invoked synchronously inside the click handler (before any await) to keep transient user activation
+  return window.showSaveFilePicker({
+    suggestedName,
+    types: [{description, accept: {[mime]: [ext]}}],
+  }).catch(e => {
     if (e && e.name === 'AbortError') return 'ABORTED';
-    return null; // fallback to regular download if blocked/unsupported
-  }
+    console.warn('showSaveFilePicker fallback:', e);
+    return null;
+  });
 }
 async function saveBlobToHandleOrDownload(handle, blob, fallbackName) {
   if (handle && handle !== 'ABORTED') {
@@ -310,9 +315,8 @@ setTimeout(() => { getSpeller(); renderSpell(false); render(); }, 1200);
 /* ---------- project files ---------- */
 const blobToDataURL = b => new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(b); });
 $('btnSave').onclick = async () => {
-  const vn = await peekNextNumber('project');
-  const suggested = `${fileBase()}_project_v${vn}.json`;
-  const handle = await pickSaveHandle(suggested, 'Board Builder Project', 'application/json', '.json');
+  const vn = peekNextNumberSync('project');
+  const handle = await pickSaveHandle(`${fileBase()}_project_v${vn}.json`, 'Board Builder Project', 'application/json', '.json');
   if (handle === 'ABORTED') return;
   const ids = new Set(refIds(S)), images = [];
   for (const id of ids) { const im = IMGS.get(id); if (im) images.push({id: im.id, name: im.name, kind: im.kind, data: await blobToDataURL(im.blob)}); }

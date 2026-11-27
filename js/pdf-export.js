@@ -70,7 +70,7 @@ async function initCmykSoftProof() {
 async function exportPDF() {
   const ev = evaluate();
   if (ev.errors) { openRightTab('export'); renderRules(ev); toast(`Fix ${ev.errors} issue${ev.errors > 1 ? 's' : ''} in Checks & Export first.`); $('rules').scrollIntoView({behavior: 'smooth', block: 'center'}); return; }
-  const previewNum = await peekNextNumber('pdf');
+  const previewNum = peekNextNumberSync('pdf');
   const saveHandle = await pickSaveHandle(`${fileBase()}_v${previewNum}.pdf`, 'PDF Document', 'application/pdf', '.pdf');
   if (saveHandle === 'ABORTED') return;
   if (SPELL) { const si = spellIssues(); if (si.words.length) { renderSpell(true); toast('Heads up: check the spelling note under “About you” before you upload.', 3800); } }
