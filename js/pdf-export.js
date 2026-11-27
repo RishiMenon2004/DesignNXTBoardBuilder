@@ -89,12 +89,16 @@ async function exportPDF() {
 
     const lossless = S.pdfMode === 'lossless', keepRgb = S.colorMode === 'rgb';
     const T = keepRgb ? null : await cmykEngine();
+    // Embed Coated FOGRA39 once and reuse it for both OutputIntents and ICCBased CMYK image tagging
+    // (many PDF viewers & digital press RIPs ignore OutputIntents on untagged DeviceCMYK images and crush shadows)
+    const iccRef = doc.context.register(doc.context.flateStream(b64u8(ICC_FOGRA39_B64), {N: 4, Alternate: PDFName.of('DeviceCMYK')}));
+    const cmykCS = doc.context.obj([PDFName.of('ICCBased'), iccRef]);
     const srgbIccRef = keepRgb ? doc.context.register(doc.context.flateStream(b64u8(ICC_SRGB_B64), {N: 3, Alternate: PDFName.of('DeviceRGB')})) : null;
     const srgbCS = keepRgb ? doc.context.obj([PDFName.of('ICCBased'), srgbIccRef]) : null;
     let imgNo = 0, nImg = 0, bytesRaw = 0;
     const imageStream = (bytes, w, h, isRgb) => {
       const ch = isRgb ? 3 : 4;
-      const dict = {Type: 'XObject', Subtype: 'Image', Width: w, Height: h, ColorSpace: isRgb ? srgbCS : 'DeviceCMYK', BitsPerComponent: 8};
+      const dict = {Type: 'XObject', Subtype: 'Image', Width: w, Height: h, ColorSpace: isRgb ? srgbCS : cmykCS, BitsPerComponent: 8};
       if (!lossless) return doc.context.stream(bytes, dict);
       for (let y = 0; y < h; y++) { const o = y * w * ch; for (let i = o + w * ch - 1; i >= o + ch; i--) bytes[i] = bytes[i] - bytes[i - ch]; }   // TIFF predictor 2 (lossless)
       return doc.context.flateStream(bytes, {...dict, DecodeParms: {Predictor: 2, Colors: ch, BitsPerComponent: 8, Columns: w}});
@@ -203,7 +207,6 @@ async function exportPDF() {
     };
     nImg = S.blocks.filter(b => b.type === 'image').length + 1;
     // tell printers which CMYK condition the file was made for (PDF/X-style output intent)
-    const iccRef = doc.context.register(doc.context.flateStream(b64u8(ICC_FOGRA39_B64), {N: 4}));
     doc.catalog.set(PDFName.of('OutputIntents'), doc.context.obj([doc.context.obj({Type: 'OutputIntent', S: 'GTS_PDFX', OutputConditionIdentifier: PDFString.of('FOGRA39'), RegistryName: PDFString.of('http://www.color.org'), Info: PDFString.of('Coated FOGRA39 (ISO 12647-2:2004)'), DestOutputProfile: iccRef})]));
 
     box({x: -BL, y: -BL, w: PW, h: PH}, swC(S.bg));
