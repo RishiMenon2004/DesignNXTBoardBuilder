@@ -89,10 +89,12 @@ async function exportPDF() {
 
     const lossless = S.pdfMode === 'lossless', keepRgb = S.colorMode === 'rgb';
     const T = keepRgb ? null : await cmykEngine();
-    // Embed Coated FOGRA39 once and reuse it for both OutputIntents and ICCBased CMYK image tagging
-    // (many PDF viewers & digital press RIPs ignore OutputIntents on untagged DeviceCMYK images and crush shadows)
+    // Embed Coated FOGRA39 once and reuse it for OutputIntents, DefaultCMYK (vectors), and ICCBased CMYK images
+    // (many PDF viewers & digital press RIPs ignore OutputIntents on untagged DeviceCMYK and crush shadows/shift reds)
     const iccRef = doc.context.register(doc.context.flateStream(b64u8(ICC_FOGRA39_B64), {N: 4, Alternate: PDFName.of('DeviceCMYK')}));
     const cmykCS = doc.context.obj([PDFName.of('ICCBased'), iccRef]);
+    page.node.normalize();
+    page.node.Resources().set(PDFName.of('ColorSpace'), doc.context.obj({DefaultCMYK: cmykCS}));
     const srgbIccRef = keepRgb ? doc.context.register(doc.context.flateStream(b64u8(ICC_SRGB_B64), {N: 3, Alternate: PDFName.of('DeviceRGB')})) : null;
     const srgbCS = keepRgb ? doc.context.obj([PDFName.of('ICCBased'), srgbIccRef]) : null;
     let imgNo = 0, nImg = 0, bytesRaw = 0;
