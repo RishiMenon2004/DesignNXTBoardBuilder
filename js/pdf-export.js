@@ -1,8 +1,8 @@
 'use strict';
 /* ============================== PDF export (CMYK) ============================== */
-// Feature flag: true = simulate physical paper black ink in the CMYK soft-proof (matches Affinity Publisher);
-// false = apply Black Point Compensation on the soft-proof return leg (deeper monitor blacks).
-const CMYK_SOFTPROOF_PAPER_BLACK = true;
+// Feature flag: true = no BPC on soft-proof return leg (lifts darks to ~RGB 37 with our FOGRA39 profile);
+// false = apply Black Point Compensation on the soft-proof return leg (~RGB 22, closest match to Affinity Publisher's FOGRA39L Coated).
+const CMYK_SOFTPROOF_PAPER_BLACK = false;
 // ---- colour engine: LittleCMS (WASM) with sRGB ↔ Coated FOGRA39 (perceptual + BPC to CMYK, relative colorimetric soft-proof to sRGB) ----
 let cmykEnginePromise = null;
 function cmykEngine() {
