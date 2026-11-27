@@ -3,7 +3,7 @@
 // Feature flag: simulate coated-paper black ink reflectance in the CMYK soft-proof
 // (linear-light black floor calibrated to FOGRA39L Coated / Affinity Publisher, avoiding
 // both crushed screen blacks and the milky midtone wash-out of uncompensated FOGRA39).
-const CMYK_SOFTPROOF_PAPER_BLACK = true;
+const CMYK_SOFTPROOF_PAPER_BLACK = false;
 const PAPER_BLACK_Y = 0.0028; // linear sRGB black-floor lift (~L* 7 coated-paper ink)
 const PAPER_BLACK_LUT = (() => {
   const lut = new Uint8Array(256);
