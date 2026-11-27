@@ -1,6 +1,9 @@
 'use strict';
 /* ============================== PDF export (CMYK) ============================== */
-// ---- colour engine: LittleCMS (WASM) with sRGB ↔ Coated FOGRA39 (perceptual + BPC to CMYK, relative colorimetric + BPC soft-proof to sRGB) ----
+// Feature flag: true = simulate physical paper black ink in the CMYK soft-proof (matches Affinity Publisher);
+// false = apply Black Point Compensation on the soft-proof return leg (deeper monitor blacks).
+const CMYK_SOFTPROOF_PAPER_BLACK = true;
+// ---- colour engine: LittleCMS (WASM) with sRGB ↔ Coated FOGRA39 (perceptual + BPC to CMYK, relative colorimetric soft-proof to sRGB) ----
 let cmykEnginePromise = null;
 function cmykEngine() {
   return cmykEnginePromise || (cmykEnginePromise = (async () => {
@@ -10,7 +13,10 @@ function cmykEngine() {
       const pSrgb = open(b64u8(ICC_SRGB_B64)), pCmyk = open(b64u8(ICC_FOGRA39_B64));
       const trToCmyk = lc.cmsCreateTransform(pSrgb, LCMS.TYPE_RGBA_8, pCmyk, LCMS.TYPE_CMYK_8, LCMS.INTENT_PERCEPTUAL, LCMS.cmsFLAGS_BLACKPOINTCOMPENSATION);
       const trToSrgb = lc.cmsCreateTransform(pCmyk, LCMS.TYPE_CMYK_8, pSrgb, LCMS.TYPE_RGB_8, LCMS.INTENT_RELATIVE_COLORIMETRIC, LCMS.cmsFLAGS_BLACKPOINTCOMPENSATION);
-      if (!trToCmyk || !trToSrgb) throw new Error('profile transform failed');
+      const trProofReturn = CMYK_SOFTPROOF_PAPER_BLACK
+        ? lc.cmsCreateTransform(pCmyk, LCMS.TYPE_CMYK_8, pSrgb, LCMS.TYPE_RGB_8, LCMS.INTENT_RELATIVE_COLORIMETRIC, 0)
+        : trToSrgb;
+      if (!trToCmyk || !trToSrgb || !trProofReturn) throw new Error('profile transform failed');
       const convert = (px, n) => lc.cmsDoTransform(trToCmyk, px, n).subarray(0, n * 4);
       const cmykToRgba = (cmykBytes, n) => {
         const res = new Uint8ClampedArray(n * 4);
@@ -31,14 +37,14 @@ function cmykEngine() {
         const out = lc.cmsDoTransform(trToSrgb, u, 1);
         return '#' + [out[0], out[1], out[2]].map(v => v.toString(16).padStart(2, '0')).join('');
       };
-      // Round-trip through the exact export CMYK transform + BPC back to sRGB (avoids LittleCMS proofing transform's lifted milky blacks)
+      // Round-trip through the exact export CMYK transform and back to sRGB (controlled by CMYK_SOFTPROOF_PAPER_BLACK)
       const proofRgbaInPlace = (rgba, n) => {
         const CHUNK = 131072; // 128k px per pass keeps WASM heap low
         for (let off = 0; off < n; off += CHUNK) {
           const cnt = Math.min(CHUNK, n - off);
           const slice = new Uint8Array(rgba.buffer, rgba.byteOffset + off * 4, cnt * 4);
           const cmyk = lc.cmsDoTransform(trToCmyk, slice, cnt).subarray(0, cnt * 4);
-          const rgb = lc.cmsDoTransform(trToSrgb, cmyk, cnt);
+          const rgb = lc.cmsDoTransform(trProofReturn, cmyk, cnt);
           const base = off * 4;
           for (let i = 0, j = 0; i < cnt * 4; i += 4, j += 3) {
             rgba[base + i] = rgb[j];
