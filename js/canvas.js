@@ -1002,7 +1002,7 @@ function clampPan() {
   const bw = baseW * zoom, bh = baseH * zoom, sw = stage.clientWidth, sh = stage.clientHeight;
   const maxX = Math.max(0, (sw + bw) / 2 - MIN_VIS);
   const maxY = Math.max(0, (sh + bh) / 2 - MIN_VIS);
-  panX = clamp(panX, -maxX, maxX);
+  panX = clamp(panX, -maxX - viewOffX, maxX - viewOffX);
   panY = clamp(panY, -maxY, maxY);
 }
 function applyPan() { clampPan(); boardWrap.style.transform = `translate3d(${panX + viewOffX}px, ${panY}px, 0)`; }

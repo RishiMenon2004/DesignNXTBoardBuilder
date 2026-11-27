@@ -514,7 +514,7 @@ details.guide ul{margin:6px 0 0;padding-left:16px}
 }
 .stage-drop-overlay[hidden]{display:none}
 [data-theme="dark"] .stage-drop-overlay{background:#19191C;color:#F2F0EB;border-color:var(--board-accent)}
-.boardWrap{margin:auto;flex:none;line-height:0;position:relative}
+.boardWrap{margin:0;flex:none;line-height:0;position:relative}
 .inlineLayer{position:absolute;inset:0;pointer-events:none;z-index:4}
 .inline-ed{
   position:absolute;pointer-events:auto;
