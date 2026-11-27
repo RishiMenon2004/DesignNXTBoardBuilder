@@ -892,7 +892,7 @@ body.resizing-right *{
   gap:7px;
 }
 .rtab:last-child{border-right:0}
-.rtab:hover{background:var(--surface2);color:var(--ink)}
+.rtab:hover{background:var(--surface2);color:var(--ink);border-color:var(--line)}
 .rtab.on{background:var(--paper);color:var(--ink)}
 .rtab.on::after{
   content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;
@@ -1072,7 +1072,7 @@ button.danger-solid:hover{background:#a52619;border-color:#a52619}
   color:var(--muted);display:flex;align-items:center;justify-content:center;gap:6px;
 }
 .ob-step:last-child{border-right:0}
-.ob-step:hover{background:var(--surface2);color:var(--ink)}
+.ob-step:hover{background:var(--surface2);color:var(--ink);border-color:var(--line)}
 .ob-step span{font-family:ui-monospace,Menlo,monospace;font-size:10px;opacity:.75}
 .ob-step.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 .ob-step.on span{color:var(--highlight);opacity:1}
