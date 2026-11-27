@@ -1,8 +1,20 @@
 'use strict';
 /* ============================== PDF export (CMYK) ============================== */
-// Feature flag: true = no BPC on soft-proof return leg (lifts darks to ~RGB 37 with our FOGRA39 profile);
-// false = apply Black Point Compensation on the soft-proof return leg (~RGB 22, closest match to Affinity Publisher's FOGRA39L Coated).
-const CMYK_SOFTPROOF_PAPER_BLACK = false;
+// Feature flag: simulate coated-paper black ink reflectance in the CMYK soft-proof
+// (linear-light black floor calibrated to FOGRA39L Coated / Affinity Publisher, avoiding
+// both crushed screen blacks and the milky midtone wash-out of uncompensated FOGRA39).
+const CMYK_SOFTPROOF_PAPER_BLACK = true;
+const PAPER_BLACK_Y = 0.0028; // linear sRGB black-floor lift (~L* 7 coated-paper ink)
+const PAPER_BLACK_LUT = (() => {
+  const lut = new Uint8Array(256);
+  for (let i = 0; i < 256; i++) {
+    const c = i / 255;
+    const lin = c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+    const y = PAPER_BLACK_Y + (1 - PAPER_BLACK_Y) * lin;
+    lut[i] = Math.round(255 * (y <= 0.0031308 ? 12.92 * y : 1.055 * Math.pow(y, 1 / 2.4) - 0.055));
+  }
+  return lut;
+})();
 // ---- colour engine: LittleCMS (WASM) with sRGB ↔ Coated FOGRA39 (perceptual + BPC to CMYK, relative colorimetric soft-proof to sRGB) ----
 let cmykEnginePromise = null;
 function cmykEngine() {
@@ -13,10 +25,8 @@ function cmykEngine() {
       const pSrgb = open(b64u8(ICC_SRGB_B64)), pCmyk = open(b64u8(ICC_FOGRA39_B64));
       const trToCmyk = lc.cmsCreateTransform(pSrgb, LCMS.TYPE_RGBA_8, pCmyk, LCMS.TYPE_CMYK_8, LCMS.INTENT_PERCEPTUAL, LCMS.cmsFLAGS_BLACKPOINTCOMPENSATION);
       const trToSrgb = lc.cmsCreateTransform(pCmyk, LCMS.TYPE_CMYK_8, pSrgb, LCMS.TYPE_RGB_8, LCMS.INTENT_RELATIVE_COLORIMETRIC, LCMS.cmsFLAGS_BLACKPOINTCOMPENSATION);
-      const trProofReturn = CMYK_SOFTPROOF_PAPER_BLACK
-        ? lc.cmsCreateTransform(pCmyk, LCMS.TYPE_CMYK_8, pSrgb, LCMS.TYPE_RGB_8, LCMS.INTENT_RELATIVE_COLORIMETRIC, 0)
-        : trToSrgb;
-      if (!trToCmyk || !trToSrgb || !trProofReturn) throw new Error('profile transform failed');
+      if (!trToCmyk || !trToSrgb) throw new Error('profile transform failed');
+      const lut = CMYK_SOFTPROOF_PAPER_BLACK ? PAPER_BLACK_LUT : null;
       const convert = (px, n) => lc.cmsDoTransform(trToCmyk, px, n).subarray(0, n * 4);
       const cmykToRgba = (cmykBytes, n) => {
         const res = new Uint8ClampedArray(n * 4);
@@ -27,7 +37,10 @@ function cmykEngine() {
           const rgb = lc.cmsDoTransform(trToSrgb, slice, cnt);
           const base = off * 4;
           for (let i = 0, j = 0; i < cnt * 4; i += 4, j += 3) {
-            res[base + i] = rgb[j]; res[base + i + 1] = rgb[j + 1]; res[base + i + 2] = rgb[j + 2]; res[base + i + 3] = 255;
+            res[base + i] = lut ? lut[rgb[j]] : rgb[j];
+            res[base + i + 1] = lut ? lut[rgb[j + 1]] : rgb[j + 1];
+            res[base + i + 2] = lut ? lut[rgb[j + 2]] : rgb[j + 2];
+            res[base + i + 3] = 255;
           }
         }
         return res;
@@ -35,21 +48,30 @@ function cmykEngine() {
       const cmykTupleToHex = c => {
         const u = new Uint8Array([Math.round(c[0] * 255), Math.round(c[1] * 255), Math.round(c[2] * 255), Math.round(c[3] * 255)]);
         const out = lc.cmsDoTransform(trToSrgb, u, 1);
-        return '#' + [out[0], out[1], out[2]].map(v => v.toString(16).padStart(2, '0')).join('');
+        const ch = [out[0], out[1], out[2]].map(v => lut ? lut[v] : v);
+        return '#' + ch.map(v => v.toString(16).padStart(2, '0')).join('');
       };
-      // Round-trip through the exact export CMYK transform and back to sRGB (controlled by CMYK_SOFTPROOF_PAPER_BLACK)
+      // Round-trip through the exact export CMYK transform and back to sRGB (+ optional coated-paper black floor)
       const proofRgbaInPlace = (rgba, n) => {
         const CHUNK = 131072; // 128k px per pass keeps WASM heap low
         for (let off = 0; off < n; off += CHUNK) {
           const cnt = Math.min(CHUNK, n - off);
           const slice = new Uint8Array(rgba.buffer, rgba.byteOffset + off * 4, cnt * 4);
           const cmyk = lc.cmsDoTransform(trToCmyk, slice, cnt).subarray(0, cnt * 4);
-          const rgb = lc.cmsDoTransform(trProofReturn, cmyk, cnt);
+          const rgb = lc.cmsDoTransform(trToSrgb, cmyk, cnt);
           const base = off * 4;
-          for (let i = 0, j = 0; i < cnt * 4; i += 4, j += 3) {
-            rgba[base + i] = rgb[j];
-            rgba[base + i + 1] = rgb[j + 1];
-            rgba[base + i + 2] = rgb[j + 2];
+          if (lut) {
+            for (let i = 0, j = 0; i < cnt * 4; i += 4, j += 3) {
+              rgba[base + i] = lut[rgb[j]];
+              rgba[base + i + 1] = lut[rgb[j + 1]];
+              rgba[base + i + 2] = lut[rgb[j + 2]];
+            }
+          } else {
+            for (let i = 0, j = 0; i < cnt * 4; i += 4, j += 3) {
+              rgba[base + i] = rgb[j];
+              rgba[base + i + 1] = rgb[j + 1];
+              rgba[base + i + 2] = rgb[j + 2];
+            }
           }
         }
       };
