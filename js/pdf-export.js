@@ -10,8 +10,7 @@ function cmykEngine() {
       const pSrgb = open(b64u8(ICC_SRGB_B64)), pCmyk = open(b64u8(ICC_FOGRA39_B64));
       const trToCmyk = lc.cmsCreateTransform(pSrgb, LCMS.TYPE_RGBA_8, pCmyk, LCMS.TYPE_CMYK_8, LCMS.INTENT_PERCEPTUAL, LCMS.cmsFLAGS_BLACKPOINTCOMPENSATION);
       const trToSrgb = lc.cmsCreateTransform(pCmyk, LCMS.TYPE_CMYK_8, pSrgb, LCMS.TYPE_RGB_8, LCMS.INTENT_RELATIVE_COLORIMETRIC, LCMS.cmsFLAGS_BLACKPOINTCOMPENSATION);
-      const trProof = lc.cmsCreateProofingTransform(pSrgb, LCMS.TYPE_RGBA_8, pSrgb, LCMS.TYPE_RGBA_8, pCmyk, LCMS.INTENT_PERCEPTUAL, LCMS.INTENT_RELATIVE_COLORIMETRIC, LCMS.cmsFLAGS_SOFTPROOFING | LCMS.cmsFLAGS_BLACKPOINTCOMPENSATION);
-      if (!trToCmyk || !trToSrgb || !trProof) throw new Error('profile transform failed');
+      if (!trToCmyk || !trToSrgb) throw new Error('profile transform failed');
       const convert = (px, n) => lc.cmsDoTransform(trToCmyk, px, n).subarray(0, n * 4);
       const cmykToRgba = (cmykBytes, n) => {
         const res = new Uint8ClampedArray(n * 4);
@@ -32,17 +31,19 @@ function cmykEngine() {
         const out = lc.cmsDoTransform(trToSrgb, u, 1);
         return '#' + [out[0], out[1], out[2]].map(v => v.toString(16).padStart(2, '0')).join('');
       };
+      // Round-trip through the exact export CMYK transform + BPC back to sRGB (avoids LittleCMS proofing transform's lifted milky blacks)
       const proofRgbaInPlace = (rgba, n) => {
         const CHUNK = 131072; // 128k px per pass keeps WASM heap low
         for (let off = 0; off < n; off += CHUNK) {
           const cnt = Math.min(CHUNK, n - off);
           const slice = new Uint8Array(rgba.buffer, rgba.byteOffset + off * 4, cnt * 4);
-          const proof = lc.cmsDoTransform(trProof, slice, cnt);
+          const cmyk = lc.cmsDoTransform(trToCmyk, slice, cnt).subarray(0, cnt * 4);
+          const rgb = lc.cmsDoTransform(trToSrgb, cmyk, cnt);
           const base = off * 4;
-          for (let i = 0; i < cnt * 4; i += 4) {
-            rgba[base + i] = proof[i];
-            rgba[base + i + 1] = proof[i + 1];
-            rgba[base + i + 2] = proof[i + 2];
+          for (let i = 0, j = 0; i < cnt * 4; i += 4, j += 3) {
+            rgba[base + i] = rgb[j];
+            rgba[base + i + 1] = rgb[j + 1];
+            rgba[base + i + 2] = rgb[j + 2];
           }
         }
       };
