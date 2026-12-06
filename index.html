@@ -43,6 +43,7 @@
     <button class="top-link" id="btnOpen" title="Open a saved project file">Open</button>
     <button class="top-link" id="btnSave" title="Save everything (incl. images) to a project file">Save</button>
     <span class="top-sep" aria-hidden="true"></span>
+    <button class="ghost small top-cta" id="btnExportPngTop" title="Export trimmed board as PNG">Export PNG</button>
     <button class="primary small top-cta" id="btnExportTop">Export PDF</button>
   </div>
   <input type="file" id="openInput" accept=".json,application/json" hidden>
@@ -216,13 +217,22 @@
             <label><input type="radio" name="colormode" value="cmyk" checked><span><b>Convert to CMYK (FOGRA39)</b><i>Strict 4-ink offset · soft-proofed on board</i></span></label>
             <label><input type="radio" name="colormode" value="rgb"><span><b>Keep RGB images (sRGB)</b><i>Wider gamut for modern digital presses &amp; plotters</i></span></label>
           </div>
-          <div class="sec-label" style="margin-top:14px">Compression</div>
-          <div class="expopt" role="radiogroup" aria-label="Compression">
+          <div class="sec-label" style="margin-top:14px">PDF compression</div>
+          <div class="expopt" role="radiogroup" aria-label="PDF compression">
             <label><input type="radio" name="pdfmode" value="raw" checked><span><b>None</b><i id="pdfEstRaw">Largest File Size</i></span></label>
             <label><input type="radio" name="pdfmode" value="lossless"><span><b>Lossless</b><i id="pdfEstLossless">Smaller File Size</i></span></label>
           </div>
           <button class="primary wide" id="btnExport" style="margin-top:14px">Export print PDF</button>
           <div class="status" id="status" style="margin:8px 0 0">PDF is built in your browser: 15 × 30 in + 3 mm bleed, CMYK, EIL fonts embedded, no marks. Nothing is uploaded.</div>
+        </div>
+        <div class="pane-section exportCard">
+          <div class="sec-label">PNG image</div>
+          <div class="expopt" role="radiogroup" aria-label="PNG resolution">
+            <label><input type="radio" name="pngppi" value="150" checked><span><b>150 PPI</b><i>2250 × 4500 px · Fast &amp; shareable</i></span></label>
+            <label><input type="radio" name="pngppi" value="300"><span><b>300 PPI</b><i>4500 × 9000 px · Print resolution</i></span></label>
+          </div>
+          <button class="ghost wide" id="btnExportPng" style="margin-top:10px">Export PNG</button>
+          <div class="status" id="pngStatus" style="margin:8px 0 0">PNG is rendered in your browser: 15 × 30 in trimmed, no marks. Nothing is uploaded.</div>
         </div>
         <div class="pane-section">
           <div class="sec-label">Template rules</div>

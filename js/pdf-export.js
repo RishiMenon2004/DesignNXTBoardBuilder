@@ -102,7 +102,9 @@ async function exportPDF() {
   const saveHandle = await pickSaveHandle(`${fileBase()}_v${previewNum}.pdf`, 'PDF Document', 'application/pdf', '.pdf');
   if (saveHandle === 'ABORTED') return;
   if (SPELL) { const si = spellIssues(); if (si.words.length) { renderSpell(true); toast('Heads up: check the spelling note under “About you” before you upload.', 3800); } }
-  const btns = [$('btnExport'), $('btnExportTop')]; btns.forEach(b => b.disabled = true);
+  if (typeof closeInlineEdit === 'function') closeInlineEdit();
+  const btns = [$('btnExport'), $('btnExportTop'), $('btnExportPng'), $('btnExportPngTop')].filter(Boolean);
+  btns.forEach(b => b.disabled = true);
   const st = $('status'); st.classList.remove('bad');
   const say = async t => { st.textContent = t; btns[0].textContent = t; await tick(); };
   try {
@@ -282,5 +284,179 @@ async function exportPDF() {
     btns.forEach(b => b.disabled = false); btns[0].textContent = 'Export print PDF';
   }
 }
+/* ============================== PNG export ============================== */
+async function exportPNG() {
+  if (typeof closeInlineEdit === 'function') closeInlineEdit();
+  const previewNum = peekNextNumberSync('png');
+  const saveHandle = await pickSaveHandle(`${fileBase()}_v${previewNum}.png`, 'PNG Image', 'image/png', '.png');
+  if (saveHandle === 'ABORTED') return;
+  const btns = [$('btnExport'), $('btnExportTop'), $('btnExportPng'), $('btnExportPngTop')].filter(Boolean);
+  btns.forEach(b => b.disabled = true);
+  const pngBtn = $('btnExportPng'), st = $('pngStatus');
+  if (st) st.classList.remove('bad');
+  const say = async t => { if (st) st.textContent = t; if (pngBtn) pngBtn.textContent = t; await tick(); };
+  try {
+    const ppi = S.pngPpi === 300 ? 300 : 150;
+    const k = ppi / 72, cw = Math.round(W * k), ch = Math.round(H * k);
+    await say(`Rendering PNG (${cw} × ${ch} px)…`);
+    try {
+      await Promise.all([
+        document.fonts.load('400 20px "EIL Sans"'),
+        document.fonts.load('700 20px "EIL Sans"'),
+      ]);
+      await document.fonts.ready;
+    } catch (e) {}
+
+    const keepRgb = S.colorMode === 'rgb';
+    let T = null;
+    if (!keepRgb) {
+      try { T = await cmykEngine(); } catch (e) { console.warn('CMYK soft-proof unavailable for PNG, using sRGB', e); }
+    }
+
+    const cv = document.createElement('canvas');
+    cv.width = cw; cv.height = ch;
+    const ctx = srgbCtx(cv);
+    if (!ctx) throw new Error('Could not allocate canvas for PNG export (try 150 PPI).');
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.scale(k, k);
+
+    const fillR = (r, col) => { ctx.fillStyle = col; ctx.fillRect(r.x, r.y, r.w, r.h); };
+    const drawImageEl = (c, el, pl) => {
+      if (!pl.rot) { c.drawImage(el, pl.x, pl.y, pl.w, pl.h); return; }
+      const swap = pl.rot === 90 || pl.rot === 270;
+      const uw = swap ? pl.h : pl.w, uh = swap ? pl.w : pl.h;
+      c.save();
+      c.translate(pl.x + pl.w / 2, pl.y + pl.h / 2);
+      c.rotate(pl.rot * Math.PI / 180);
+      c.drawImage(el, -uw / 2, -uh / 2, uw, uh);
+      c.restore();
+    };
+    const imgCount = S.blocks.filter(b => b.type === 'image' && IMGS.get(b.img)).length + (S.profile.photo && IMGS.get(S.profile.photo.img) ? 1 : 0);
+    let imgNo = 0;
+    const drawRasterImg = async (im, r, zoom, fx, fy, rot = 0) => {
+      imgNo++;
+      const pl = place(im, r, zoom, fx, fy, rot);
+      const rx0 = Math.max(0, Math.floor(r.x * k)), ry0 = Math.max(0, Math.floor(r.y * k));
+      const rx1 = Math.min(cw, Math.ceil((r.x + r.w) * k)), ry1 = Math.min(ch, Math.ceil((r.y + r.h) * k));
+      const rw = rx1 - rx0, rh = ry1 - ry0;
+      if (rw <= 0 || rh <= 0) return;
+
+      if (T && !(im.cmyk && im.cmyk.kind === 'tiff')) {
+        await say(`Image ${imgNo} of ${imgCount}: soft-proofing CMYK…`);
+        const tmp = document.createElement('canvas'); tmp.width = rw; tmp.height = rh;
+        const tc = srgbCtx(tmp, {willReadFrequently: true});
+        tc.imageSmoothingEnabled = true; tc.imageSmoothingQuality = 'high';
+        tc.translate(-rx0, -ry0);
+        tc.scale(k, k);
+        drawImageEl(tc, im.el, pl);
+        const imgData = tc.getImageData(0, 0, rw, rh);
+        T.proofRgbaInPlace(imgData.data, rw * rh);
+        tc.putImageData(imgData, 0, 0);
+        ctx.save();
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.drawImage(tmp, rx0, ry0);
+        ctx.restore();
+        tmp.width = tmp.height = 1;
+      } else {
+        await say(`Image ${imgNo} of ${imgCount}: drawing…`);
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(r.x, r.y, r.w, r.h);
+        ctx.clip();
+        drawImageEl(ctx, im.el, pl);
+        ctx.restore();
+      }
+    };
+
+    const p = S.profile;
+    // Background
+    fillR({x: 0, y: 0, w: W, h: H}, swRGB(S.bg));
+
+    // Shape blocks
+    for (const b of S.blocks) {
+      const r = bleedRect(blockRect(b));
+      if (b.type === 'color') { fillR(r, swRGB(b.color)); continue; }
+      const im = IMGS.get(b.img);
+      if (im) await drawRasterImg(im, r, b.zoom, b.fx, b.fy, b.rot);
+      else fillR(r, '#f7f6f3');
+    }
+
+    // Profile photo
+    const pr = bleedRect(PHOTO()), ph = p.photo && IMGS.get(p.photo.img);
+    if (ph) await drawRasterImg(ph, pr, p.photo.zoom, p.photo.fx, p.photo.fy, p.photo.rot);
+    else fillR(pr, '#e9e6e0');
+
+    // Text panel & bars
+    fillR(bleedRect(PANEL_R), swRGB(p.panel));
+    fillR(TY.bar, '#ffffff');
+    fillR(TY.rule, BLK_RGB);
+    fillR(TY.look, BLK_RGB);
+
+    // Typography
+    ctx.fontKerning = 'none';
+    ctx.textBaseline = 'alphabetic';
+    ctx.textAlign = 'left';
+    const drawTxt = (s, x, y, size, bold, col) => {
+      ctx.font = `${bold ? 700 : 400} ${size}px "EIL Sans", sans-serif`;
+      ctx.fillStyle = col;
+      ctx.fillText(s, x, y);
+    };
+    const nm = nameText();
+    if (nm) drawTxt(nm, TY.nameX, TY.nameY, TY.nameSize, true, INK_RGB);
+    drawTxt('LOOKING FOR', TY.lookX, TY.lookY, TY.lookSize, true, '#ffffff');
+    drawTxt(lookText(), TY.valX, TY.lookY, TY.lookSize, true, '#ffffff');
+    layoutBody(p.bio, p.web).lines.forEach(l => {
+      let x = TY.bodyX;
+      l.runs.forEach(r => {
+        if (r.t.trim()) drawTxt(r.t, x, l.y, TY.bodySize, r.b, INK_RGB);
+        x += tw(r.b ? fkBold : fkBook, r.t, TY.bodySize);
+      });
+    });
+
+    // QR code
+    fillR({x: TY.qr.x, y: TY.qr.y, w: TY.qr.s, h: TY.qr.s}, '#ffffff');
+    const q = getQR();
+    if (q) {
+      const {n, runs} = qrRuns(q), m = (TY.qr.s - 2 * TY.qr.pad) / n;
+      const ox = TY.qr.x + TY.qr.pad, oy = TY.qr.y + TY.qr.pad;
+      ctx.fillStyle = '#000000';
+      runs.forEach(([c, r, len]) => ctx.fillRect(ox + c * m, oy + r * m, len * m, m));
+    }
+    drawTxt('Scan for an interview', TY.scanX, TY.scanY, TY.scanSize, false, INK_RGB);
+
+    // Programme sticker
+    const stk = STICKERS[p.sticker];
+    if (stk) {
+      const {cx, cy, d} = STICKER;
+      ctx.fillStyle = stRGB(stk);
+      ctx.fill(new Path2D(stickerPath(cx, cy, d, false)));
+      ctx.textAlign = 'center';
+      stk.lines.forEach(([t, by, ox]) => drawTxt(t, cx + ox * d, cy + by * d, STICKER_FONT, true, '#000000'));
+      ctx.textAlign = 'left';
+    }
+
+    await say('Encoding PNG…');
+    const blob = await new Promise(res => cv.toBlob(res, 'image/png'));
+    cv.width = cv.height = 1;
+    if (!blob) throw new Error('Could not encode PNG. Try 150 PPI if your browser ran out of memory.');
+
+    const vn = await nextNumber('png');
+    await saveBlobToHandleOrDownload(saveHandle, blob, `${fileBase()}_v${vn}.png`);
+    addVersion('exportPng', `Exported PNG v${vn}`);
+    const mb = blob.size < 1048576 ? `${Math.max(1, Math.round(blob.size / 1024))} KB` : `${(blob.size / 1048576).toFixed(1)} MB`;
+    if (st) st.textContent = `Exported PNG v${vn} · ${mb} · ${cw} × ${ch} px (${ppi} PPI) · ${keepRgb ? 'sRGB' : 'CMYK soft-proofed'} · 15 × 30 in trimmed.`;
+    toast(`PNG v${vn} exported (${cw} × ${ch} px).`);
+  } catch (err) {
+    console.error(err);
+    if (st) { st.textContent = 'PNG export failed: ' + err.message; st.classList.add('bad'); }
+    toast('PNG export failed: ' + err.message, 4000);
+  } finally {
+    btns.forEach(b => b.disabled = false);
+    if (pngBtn) pngBtn.textContent = 'Export PNG';
+  }
+}
 $('btnExport').onclick = exportPDF;
 $('btnExportTop').onclick = exportPDF;
+if ($('btnExportPng')) $('btnExportPng').onclick = exportPNG;
+if ($('btnExportPngTop')) $('btnExportPngTop').onclick = exportPNG;

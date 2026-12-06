@@ -113,4 +113,4 @@ imgModeReady.then(m => { if (m !== 'data') { console.info('image display mode:',
   if (!seen) openOnboard(0);
 })();
 render(); renderInspector(); renderLibrary(); updateMeters();
-window.__boardBuilder = {setZoom, getZoom: () => zoom, S: () => S, IMGS, evaluate, exportPDF, loadImage, commit, layoutBody, PRESETS, applyLayout, setPhotoTall, undo, redo, addVersion, allVersions, persist};
+window.__boardBuilder = {setZoom, getZoom: () => zoom, S: () => S, IMGS, evaluate, exportPDF, exportPNG, loadImage, commit, layoutBody, PRESETS, applyLayout, setPhotoTall, undo, redo, addVersion, allVersions, persist};

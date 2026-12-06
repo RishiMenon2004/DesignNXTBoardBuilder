@@ -86,7 +86,7 @@ function migrate(st) {
   const fix = i => (i >= 0 && i < SWATCHES.length) ? i : 0;
   p.panel = p.panel == null ? DEF_PANEL : fix(p.panel); st.bg = st.bg == null ? DEF_BG : fix(st.bg);
   (st.blocks || []).forEach(b => { if (b.color != null) b.color = fix(b.color); });
-  st.parked = st.parked || []; st.library = st.library || []; st.pdfMode = st.pdfMode === 'lossless' ? 'lossless' : 'raw'; st.colorMode = st.colorMode === 'rgb' ? 'rgb' : 'cmyk'; st.v = 3; st.profile = p;
+  st.parked = st.parked || []; st.library = st.library || []; st.pdfMode = st.pdfMode === 'lossless' ? 'lossless' : 'raw'; st.colorMode = st.colorMode === 'rgb' ? 'rgb' : 'cmyk'; st.pngPpi = st.pngPpi === 300 ? 300 : 150; st.v = 3; st.profile = p;
   return st;
 }
 async function loadState(st) {
@@ -98,7 +98,7 @@ async function loadState(st) {
 
 /* ---------- Versions panel ---------- */
 const fmtTime = t => new Date(t).toLocaleString(undefined, {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'});
-const KIND = {export: 'Exported PDF', named: 'Saved', auto: 'Autosave'};
+const KIND = {export: 'Exported PDF', exportPng: 'Exported PNG', named: 'Saved', auto: 'Autosave'};
 async function renderVersions() {
   const list = $('vList'), d = await dbReady;
   if (!d) { $('vNote').innerHTML = 'Versions aren’t available in this browser mode (for example a private window or an embedded preview). Use <b>Save project</b> to keep your work.'; list.innerHTML = ''; return; }
@@ -148,7 +148,7 @@ function peekNextNumberSync(kind) {
   return (memCounters[key] ?? 0) + 1;
 }
 function preloadCounters() {
-  ['pdf', 'project'].forEach(kind => {
+  ['pdf', 'png', 'project'].forEach(kind => {
     const key = 'count:' + kind + ':' + fileBase();
     kvGet(key).then(v => { if (v != null && memCounters[key] == null) memCounters[key] = v; });
   });
@@ -205,9 +205,11 @@ function hydrateForm() {
   makeSwatches($('swBg'), () => S.bg, i => { S.bg = i; commit(); });
   syncChoices();
   document.querySelectorAll('input[name=pdfmode]').forEach(r => { r.checked = r.value === (S.pdfMode || 'raw'); });
+  document.querySelectorAll('input[name=pngppi]').forEach(r => { r.checked = Number(r.value) === (S.pngPpi === 300 ? 300 : 150); });
   syncColorModeUI();
 }
 document.querySelectorAll('input[name=pdfmode]').forEach(r => r.onchange = () => { S.pdfMode = r.value; record(); persistSoon(); });
+document.querySelectorAll('input[name=pngppi]').forEach(r => r.onchange = () => { S.pngPpi = Number(r.value) === 300 ? 300 : 150; record(); persistSoon(); });
 document.querySelectorAll('input[name=colormode]').forEach(r => r.onchange = () => { S.colorMode = r.value === 'rgb' ? 'rgb' : 'cmyk'; syncColorModeUI(); commit(); });
 document.querySelectorAll('[data-cmode]').forEach(b => b.onclick = () => {
   const next = b.dataset.cmode === 'rgb' ? 'rgb' : 'cmyk';

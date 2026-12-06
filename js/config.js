@@ -163,7 +163,7 @@ const IMGS = new Map();   // id -> {id,name,url,w,h,blob,el,kind}
 let S = {
   v: 3,
   profile: {name: '', looking: 'PLACEMENT', sticker: null, bio: '', web: '', cc: '91', phone: '', panel: DEF_PANEL, photo: null, photoTall: false},
-  bg: DEF_BG, blocks: [], parked: [], library: [], nextId: 1, pdfMode: 'raw', colorMode: 'cmyk',
+  bg: DEF_BG, blocks: [], parked: [], library: [], nextId: 1, pdfMode: 'raw', colorMode: 'cmyk', pngPpi: 150,
 };
 const imUrl = im => S.colorMode === 'rgb' ? (im.urlRgb || im.url) : (im.urlCmyk || im.url);
 const imPrev = im => S.colorMode === 'rgb' ? (im.prevRgb || im.prev) : (im.prevCmyk || im.prev);
