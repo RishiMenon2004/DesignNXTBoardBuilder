@@ -333,18 +333,24 @@ function startInlineEdit(kind, pt) {
 
 const SNAP_PT = 10;
 let snapDisabled = false;
-function applyPanWithSnap(t, st, p, noSnap) {
+function applyPanWithSnap(t, st, p, noSnap, axisLock) {
   snapDisabled = !!noSnap;
-  const pl = place(t.im, t.br || t.r, t.obj.zoom, st.rawFx, st.rawFy, t.obj.rot);
   const r = t.br || t.r;
-  const dx = p.x - st.last.x, dy = p.y - st.last.y; st.last = p;
-  if (r.w - pl.w < -0.01) {
-    st.rawFx = clamp(st.rawFx + dx / (r.w - pl.w), 0, 1);
-    t.obj.fx = (!noSnap && Math.abs((st.rawFx - 0.5) * (pl.w - r.w)) < SNAP_PT) ? 0.5 : st.rawFx;
+  const pl = place(t.im, r, t.obj.zoom, st.startFx, st.startFy, t.obj.rot);
+  const canX = r.w - pl.w < -0.01, canY = r.h - pl.h < -0.01;
+  let dx = p.x - st.startPt.x, dy = p.y - st.startPt.y;
+  let lockX = false, lockY = false;
+  if (axisLock && canX && canY) {
+    if (Math.abs(dx) >= Math.abs(dy)) { dy = 0; lockY = true; }
+    else { dx = 0; lockX = true; }
   }
-  if (r.h - pl.h < -0.01) {
-    st.rawFy = clamp(st.rawFy + dy / (r.h - pl.h), 0, 1);
-    t.obj.fy = (!noSnap && Math.abs((st.rawFy - 0.5) * (pl.h - r.h)) < SNAP_PT) ? 0.5 : st.rawFy;
+  if (canX) {
+    st.rawFx = lockX ? st.startFx : clamp(st.startFx + dx / (r.w - pl.w), 0, 1);
+    t.obj.fx = (!lockX && !noSnap && Math.abs((st.rawFx - 0.5) * (pl.w - r.w)) < SNAP_PT) ? 0.5 : st.rawFx;
+  }
+  if (canY) {
+    st.rawFy = lockY ? st.startFy : clamp(st.startFy + dy / (r.h - pl.h), 0, 1);
+    t.obj.fy = (!lockY && !noSnap && Math.abs((st.rawFy - 0.5) * (pl.h - r.h)) < SNAP_PT) ? 0.5 : st.rawFy;
   }
 }
 
@@ -435,17 +441,18 @@ function ensureGizmo() {
     clearTimeout(popTimer);
     if (isDoublePress(e) && onBoardDoublePress(e)) return;
     mv.classList.add('grabbing');
-    gDrag = {startX: e.clientX, startY: e.clientY, last: toPt(e), rawFx: t.obj.fx, rawFy: t.obj.fy, active: false, id: e.pointerId};
+    gDrag = {startX: e.clientX, startY: e.clientY, startPt: toPt(e), startFx: t.obj.fx, startFy: t.obj.fy, rawFx: t.obj.fx, rawFy: t.obj.fy, active: false, id: e.pointerId};
     mv.setPointerCapture(e.pointerId);
   });
   mv.addEventListener('pointermove', e => {
     if (!gDrag) return;
     const t = gizmoTarget(); if (!t) return;
+    const pt = toPt(e);
     if (!gDrag.active) {
       if (Math.hypot(e.clientX - gDrag.startX, e.clientY - gDrag.startY) < 6) return;
-      gDrag.active = true; gDrag.last = toPt(e); gizmoBusy = true; gizmoPanning = true;
+      gDrag.active = true; gDrag.startPt = pt; gDrag.startFx = t.obj.fx; gDrag.startFy = t.obj.fy; gizmoBusy = true; gizmoPanning = true;
     }
-    applyPanWithSnap(t, gDrag, toPt(e), e.altKey);
+    applyPanWithSnap(t, gDrag, pt, e.altKey, e.shiftKey);
     render();
   });
   const endG = () => {
@@ -744,9 +751,9 @@ svg.addEventListener('pointermove', e => {
     const t = panTarget(); if (!t) return;
     if (!drag.moved) {
       if (Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) < 6) return;
-      drag.moved = true; drag.last = p; drag.rawFx = t.obj.fx; drag.rawFy = t.obj.fy;
+      drag.moved = true; drag.startPt = p; drag.startFx = t.obj.fx; drag.startFy = t.obj.fy; drag.rawFx = t.obj.fx; drag.rawFy = t.obj.fy;
     }
-    applyPanWithSnap(t, drag, p, e.altKey);
+    applyPanWithSnap(t, drag, p, e.altKey, e.shiftKey);
     render();
   } else if (drag.mode === 'move') {
     const b = blockById(drag.id); if (!b) return;

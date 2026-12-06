@@ -118,15 +118,6 @@ function render() {
       out.push(g + '</g>');
       S.blocks.forEach((b, i) => { const r = blockRect(b), q = badgePos(r); out.push(`<rect x="${q.x}" y="${q.y}" width="32" height="32" fill="#111111" fill-opacity=".86"/><text x="${q.x + 16}" y="${q.y + 22.5}" text-anchor="middle" font-family="'EIL Sans',system-ui,sans-serif" font-weight="700" font-size="18" fill="#fff">${i + 1}</text>`); });
     }
-    if (view.trim) {
-      out.push(`<rect class="ov-trim" x="0" y="0" width="${W}" height="${H}"/>`);
-      PUNCH_HOLES.forEach(h => out.push(
-        `<g class="ov-punch">` +
-        `<circle cx="${h.x}" cy="${h.y}" r="9.5" fill="none" stroke="#ffffff" stroke-opacity=".85" stroke-width="2.5" vector-effect="non-scaling-stroke"/>` +
-        `<circle cx="${h.x}" cy="${h.y}" r="8" fill="#ECEAE5" stroke="#111111" stroke-opacity=".75" stroke-width="1.5" vector-effect="non-scaling-stroke"/>` +
-        `</g>`
-      ));
-    }
     if (drag && drag.mode === 'draw') {
       const d = drawRectFrom(drag), ok = fitsFree(d);
       const r = {x: d.c0 * CW, y: BY[d.b0], w: (d.c1 - d.c0 + 1) * CW, h: BY[d.b1 + 1] - BY[d.b0]};
@@ -166,6 +157,17 @@ function render() {
           if (sel.kind === 'block') handlesOf(r).forEach(h => out.push(`<rect class="handle ${h.e === 't' || h.e === 'b' ? 'h' : 'v'}" x="${h.x - 9}" y="${h.y - 9}" width="18" height="18"/>`));
         }
       }
+    }
+    if (view.trim) {
+      out.push('<g pointer-events="none">');
+      out.push(`<rect class="ov-trim" x="0" y="0" width="${W}" height="${H}"/>`);
+      PUNCH_HOLES.forEach(h => out.push(
+        `<g class="ov-punch">` +
+        `<circle cx="${h.x}" cy="${h.y}" r="9.5" fill="none" stroke="#ffffff" stroke-opacity=".85" stroke-width="2.5" vector-effect="non-scaling-stroke"/>` +
+        `<circle cx="${h.x}" cy="${h.y}" r="8" fill="#ECEAE5" stroke="#111111" stroke-opacity=".75" stroke-width="1.5" vector-effect="non-scaling-stroke"/>` +
+        `</g>`
+      ));
+      out.push('</g>');
     }
   }
   svg.innerHTML = out.join('');
