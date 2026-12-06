@@ -17,7 +17,10 @@ function panelTextMarkup() {
   const phBio = 'Short descriptive text about your expertise, interests, projects in general and internship experience.\nClick here to type directly on the board.';
   if (!(inlineEd && inlineEd.kind === 'bio')) {
     const bioL = layoutBody(hasBio ? p.bio : phBio, '');
-    bioL.lines.forEach(l => tOut.push(`<text x="${TY.bodyX}" y="${l.y}" font-size="${TY.bodySize}" fill="${INK_RGB}"${hasBio ? '' : ' fill-opacity=".55"'} xml:space="preserve">${runsMarkup(l)}</text>`));
+    bioL.lines.forEach(l => {
+      if (l.rule) ruleRects(l).forEach(rr => tOut.push(R(rr, INK_RGB)));
+      else tOut.push(`<text x="${TY.bodyX}" y="${l.y}" font-size="${TY.bodySize}" fill="${INK_RGB}"${hasBio ? '' : ' fill-opacity=".55"'} xml:space="preserve">${runsMarkup(l)}</text>`);
+    });
     const showWeb = webTxt || (!hasBio ? 'yourwebsite.com' : '');
     if (showWeb) {
       let wy = bioL.lastY + TY.paraGap;

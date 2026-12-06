@@ -281,14 +281,22 @@ function syncSpellPops(force) {
   const pops = [$('spellPop'), $('ipSpellPop')].filter(Boolean);
   if (!pops.length) return;
   const iss = cachedSpell;
-  const sig = JSON.stringify(iss.words.map(x => x.w));
-  if (!iss.words.length || (!force && sig === spellDismissed)) {
+  const badChars = typeof unsupportedBoardChars === 'function' ? unsupportedBoardChars() : [];
+  const sig = JSON.stringify({w: iss.words.map(x => x.w), c: badChars});
+  if ((!iss.words.length && !badChars.length) || (!force && sig === spellDismissed)) {
     pops.forEach(p => { p.hidden = true; });
     return;
   }
-  const html = `<button class="x" aria-label="Dismiss">×</button><b>Check before printing</b><ul>` +
-    iss.words.slice(0, 5).map(x => `<li><span class="w">${esc(x.w)}</span>${x.sug && x.sug.length ? ' → ' + x.sug.map(s => `<button class="s" data-w="${esc(x.w)}" data-s="${esc(s)}">${esc(s)}</button>`).join('') : ' <span class="lite">no suggestions</span>'}<button class="ig" data-ig="${esc(x.w)}">Ignore</button></li>`).join('') +
-    (iss.words.length > 5 ? `<li class="lite">+${iss.words.length - 5} more</li>` : '') + '</ul>';
+  const items = [];
+  iss.words.slice(0, 5).forEach(x => {
+    items.push(`<li><span class="w">${esc(x.w)}</span>${x.sug && x.sug.length ? ' → ' + x.sug.map(s => `<button class="s" data-w="${esc(x.w)}" data-s="${esc(s)}">${esc(s)}</button>`).join('') : ' <span class="lite">no suggestions</span>'}<button class="ig" data-ig="${esc(x.w)}">Ignore</button></li>`);
+  });
+  if (iss.words.length > 5) items.push(`<li class="lite">+${iss.words.length - 5} more</li>`);
+  if (badChars.length) {
+    const sample = badChars.slice(0, 6).map(c => `<span class="w">${esc(c)}</span>`).join(' ');
+    items.push(`<li>${sample}${badChars.length > 6 ? ' <span class="lite">…</span>' : ''} <span class="lite">not in EIL Sans (boxes in PDF)</span></li>`);
+  }
+  const html = `<button class="x" aria-label="Dismiss">×</button><b>Check before printing</b><ul>${items.join('')}</ul>`;
   pops.forEach(pop => {
     pop.hidden = false;
     pop.innerHTML = html;

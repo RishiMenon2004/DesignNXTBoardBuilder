@@ -294,20 +294,61 @@ function wrapRuns(runs, size, maxW) {
   return lines.map(l => { const r = mergeRuns(l); return {runs: r, t: r.map(x => x.t).join('')}; });
 }
 const cleanWeb = s => s.trim().replace(/^https?:\/\//i, '').replace(/\/$/, '');
+const RULE_LINE_RE = /^[\u2500\u2501\u2504\u2505\u2508\u2509\u254C\u254D\u2550\u2574\u2576\u2578\u257A\u25AC\u2581-\u2584\u2015\u23AF\u23BA-\u23BD\u2E3A\u2E3B\u2796\uFE58\uFE63\uFF0D\uFF3F]+$/;
+const RULE_HEAVY_RE = /[\u2501\u2505\u2509\u254D\u2578\u257A\u25AC\u2582-\u2584\u2796]/;
+function detectRuleLine(plain, runs) {
+  const compact = plain.replace(/[\s\u200B-\u200D\uFEFF]+/g, '');
+  if (compact.length < 2 || !RULE_LINE_RE.test(compact)) return null;
+  const dbl = compact.includes('\u2550');
+  const heavy = !dbl && (RULE_HEAVY_RE.test(compact) || runs.some(x => x.b && x.t.trim()));
+  return {heavy, double: dbl};
+}
+function ruleRects(l) {
+  const cy = l.y - TY.bodySize * 0.33;
+  if (l.rule.double) {
+    return [
+      {x: TY.bodyX, y: cy - 2, w: TY.bodyW, h: 1},
+      {x: TY.bodyX, y: cy + 1, w: TY.bodyW, h: 1},
+    ];
+  }
+  const h = l.rule.heavy ? 2.2 : 1.2;
+  return [{x: TY.bodyX, y: cy - h / 2, w: TY.bodyW, h}];
+}
 function layoutBody(bio, web) {
   const paras = []; let bold = false;
   bio.split(/\n/).forEach(raw => {
     const r = bioRuns(raw.trim(), bold); bold = r.bold;
-    if (stripMarks(raw).trim()) paras.push(r.runs);
+    const plain = stripMarks(raw).trim();
+    if (plain) paras.push({runs: r.runs, rule: detectRuleLine(plain, r.runs), plain});
   });
-  if (cleanWeb(web)) paras.push([{t: cleanWeb(web), b: false}]);
+  if (cleanWeb(web)) paras.push({runs: [{t: cleanWeb(web), b: false}], rule: null, plain: cleanWeb(web)});
   const out = []; let y = TY.bodyY - TY.lead - TY.paraGap;
-  paras.forEach(runs => {
+  paras.forEach(p => {
     y += TY.paraGap;
-    wrapRuns(runs, TY.bodySize, TY.bodyW).forEach(l => { y += TY.lead; out.push({t: l.t, runs: l.runs, y}); });
+    if (p.rule) {
+      y += TY.lead;
+      out.push({t: p.plain, runs: p.runs, y, rule: p.rule});
+    } else {
+      wrapRuns(p.runs, TY.bodySize, TY.bodyW).forEach(l => { y += TY.lead; out.push({t: l.t, runs: l.runs, y}); });
+    }
   });
   const lastY = out.length ? out[out.length - 1].y : TY.bodyY - TY.lead;
   return {lines: out, lastY, fits: lastY <= TY.bodyMaxBase + .01};
+}
+function unsupportedBoardChars() {
+  const bad = new Set();
+  const scan = (str, font) => {
+    for (const ch of String(str || '')) {
+      if (/\s/.test(ch)) continue;
+      if (!font.hasGlyphForCodePoint(ch.codePointAt(0))) bad.add(ch);
+    }
+  };
+  scan(nameText(), fkBold);
+  layoutBody(S.profile.bio, S.profile.web).lines.forEach(l => {
+    if (l.rule) return;
+    l.runs.forEach(r => scan(r.t, r.b ? fkBold : fkBook));
+  });
+  return [...bad];
 }
 const nameText = () => S.profile.name.trim().replace(/\s+/g, ' ').toUpperCase();
 const lookText = () => LOOKING[S.profile.looking] || LOOKING.PLACEMENT;
@@ -401,6 +442,11 @@ function evaluate() {
   add(cleanWeb(p.web) ? 'ok' : 'warn', 'Portfolio website', cleanWeb(p.web) || 'Recommended. It appears under your text.', 'content');
   add(phoneValid() ? 'ok' : 'err', 'WhatsApp QR', phoneValid() ? `wa.me/${phoneDigits().cc}${phoneDigits().n}` : phoneProblem(), 'content');
   if (SPELL && cachedSpell.words.length) { const si = cachedSpell; add('warn', 'Spelling', `${si.words.length} possible typo${si.words.length > 1 ? 's' : ''}: ${si.words.slice(0, 4).map(x => x.w).join(', ')}. See About you.`, 'content'); }
+  const badChars = unsupportedBoardChars();
+  if (badChars.length) {
+    const sample = badChars.slice(0, 6).join(' ');
+    add('warn', 'Unsupported characters', `${badChars.length === 1 ? 'Character' : 'Characters'} not in EIL Sans (${sample}${badChars.length > 6 ? ' …' : ''}) will appear as boxes in the exported PDF. Replace or remove them.`, 'content');
+  }
   const empty = blocks.filter(b => b.type === 'image' && !IMGS.get(b.img));
   if (empty.length) add('err', 'Block images', `Block ${empty.map(b => num(b.id)).join(', ')} still need${empty.length === 1 ? 's' : ''} an image (or switch to colour).`, 'content');
   const low = blocks.filter(b => b.type === 'image' && IMGS.get(b.img) && ppiOf(IMGS.get(b.img), bleedRect(blockRect(b)), b.zoom, b.rot) < PPI_WARN);

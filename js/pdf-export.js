@@ -259,6 +259,7 @@ async function exportPDF() {
     text(lookText(), TY.valX, TY.lookY, TY.lookSize, fBold, WHITE);
     // bold runs use the bold face; x advances by the same fontkit widths the layout was measured with
     layoutBody(p.bio, p.web).lines.forEach(l => {
+      if (l.rule) { ruleRects(l).forEach(rr => box(rr, INK)); return; }
       let x = TY.bodyX;
       l.runs.forEach(r => { if (r.t.trim()) text(r.t, x, l.y, TY.bodySize, r.b ? fBold : fBook, INK); x += tw(r.b ? fkBold : fkBook, r.t, TY.bodySize); });
     });
@@ -407,6 +408,7 @@ async function exportPNG() {
     drawTxt('LOOKING FOR', TY.lookX, TY.lookY, TY.lookSize, true, '#ffffff');
     drawTxt(lookText(), TY.valX, TY.lookY, TY.lookSize, true, '#ffffff');
     layoutBody(p.bio, p.web).lines.forEach(l => {
+      if (l.rule) { ruleRects(l).forEach(rr => fillR(rr, INK_RGB)); return; }
       let x = TY.bodyX;
       l.runs.forEach(r => {
         if (r.t.trim()) drawTxt(r.t, x, l.y, TY.bodySize, r.b, INK_RGB);
