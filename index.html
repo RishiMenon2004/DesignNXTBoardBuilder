@@ -311,6 +311,17 @@
   </div>
 </div>
 
+<div class="modalWrap busyWrap" id="busyDlg" hidden>
+  <div class="modal busy-modal" role="status" aria-live="polite" aria-busy="true">
+    <div class="busy-head">
+      <span class="busy-spin" aria-hidden="true"></span>
+      <h2 id="busyTitle">Working…</h2>
+    </div>
+    <p id="busyDetail" class="busy-detail"></p>
+    <div class="busy-bar" aria-hidden="true"><i id="busyBarFill" class="indet"></i></div>
+  </div>
+</div>
+
 <div class="modalWrap" id="confirmDlg" hidden>
   <div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="cfTitle" aria-describedby="cfBody">
     <h2 id="cfTitle">Confirm</h2>

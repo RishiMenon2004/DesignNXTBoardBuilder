@@ -328,13 +328,34 @@ $('btnSave').onclick = async () => {
   const vn = peekNextNumberSync('project');
   const handle = await pickSaveHandle(`${fileBase()}_project_v${vn}.json`, 'Board Builder Project', 'application/json', '.json');
   if (handle === 'ABORTED') return;
-  const ids = new Set(refIds(S)), images = [];
-  for (const id of ids) { const im = IMGS.get(id); if (im) images.push({id: im.id, name: im.name, kind: im.kind, data: await blobToDataURL(im.blob)}); }
-  const n = await nextNumber('project');
-  const blob = new Blob([JSON.stringify({app: 'designxt-board-builder', v: 3, state: S, images})], {type: 'application/json'});
-  await saveBlobToHandleOrDownload(handle, blob, `${fileBase()}_project_v${n}.json`);
-  lastProjectSave = Date.now(); editsSinceSave = false; kvSet('lastProjectSave', lastProjectSave);
-  toast(`Project saved as v${n}. Use “Open project” to continue on any computer.`);
+  const btns = [$('btnSave'), $('btnExport'), $('btnExportTop'), $('btnExportPng'), $('btnExportPngTop')].filter(Boolean);
+  btns.forEach(b => b.disabled = true);
+  try {
+    showBusy('Saving project', 'Preparing project file…', 5);
+    await tick();
+    const ids = [...new Set(refIds(S))], images = [];
+    for (let i = 0; i < ids.length; i++) {
+      const im = IMGS.get(ids[i]);
+      if (im) {
+        updateBusy(`Packing image ${i + 1} of ${ids.length}…`, Math.round(10 + ((i + 1) / Math.max(1, ids.length)) * 75));
+        await tick();
+        images.push({id: im.id, name: im.name, kind: im.kind, data: await blobToDataURL(im.blob)});
+      }
+    }
+    updateBusy('Writing project file…', null);
+    await tick();
+    const n = await nextNumber('project');
+    const blob = new Blob([JSON.stringify({app: 'designxt-board-builder', v: 3, state: S, images})], {type: 'application/json'});
+    await saveBlobToHandleOrDownload(handle, blob, `${fileBase()}_project_v${n}.json`);
+    lastProjectSave = Date.now(); editsSinceSave = false; kvSet('lastProjectSave', lastProjectSave);
+    toast(`Project saved as v${n}. Use “Open project” to continue on any computer.`);
+  } catch (err) {
+    console.error(err);
+    toast('Could not save project: ' + err.message, 4000);
+  } finally {
+    hideBusy();
+    btns.forEach(b => b.disabled = false);
+  }
 };
 $('btnOpen').onclick = () => $('openInput').click();
 $('openInput').onchange = async e => {

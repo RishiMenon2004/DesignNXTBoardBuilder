@@ -143,6 +143,28 @@ const icon = name => `<svg class="ico" viewBox="0 0 20 20" fill="none" stroke="c
 let toastT;
 function toast(msg, ms = 2800) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms); }
 const tick = () => new Promise(r => setTimeout(r, 16));
+function setBusyBar(pct) {
+  const fill = $('busyBarFill'); if (!fill) return;
+  if (typeof pct === 'number' && !isNaN(pct)) {
+    fill.classList.remove('indet');
+    fill.style.width = clamp(Math.round(pct), 0, 100) + '%';
+  } else {
+    fill.classList.add('indet');
+    fill.style.width = '';
+  }
+}
+function showBusy(title, detail = '', pct = null) {
+  const dlg = $('busyDlg'); if (!dlg) return;
+  if ($('busyTitle')) $('busyTitle').textContent = title || 'Working…';
+  if ($('busyDetail')) $('busyDetail').textContent = detail || '';
+  setBusyBar(pct);
+  dlg.hidden = false;
+}
+function updateBusy(detail, pct = null) {
+  if ($('busyDetail') && detail != null) $('busyDetail').textContent = detail;
+  if (pct !== undefined) setBusyBar(pct);
+}
+function hideBusy() { const dlg = $('busyDlg'); if (dlg) dlg.hidden = true; }
 
 /* ============================== fonts ============================== */
 const FONT_BOOK = b64u8(FONT_BOOK_B64), FONT_BOLD = b64u8(FONT_BOLD_B64);

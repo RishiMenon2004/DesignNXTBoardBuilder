@@ -103,12 +103,14 @@ async function exportPDF() {
   if (saveHandle === 'ABORTED') return;
   if (SPELL) { const si = spellIssues(); if (si.words.length) { renderSpell(true); toast('Heads up: check the spelling note under “About you” before you upload.', 3800); } }
   if (typeof closeInlineEdit === 'function') closeInlineEdit();
-  const btns = [$('btnExport'), $('btnExportTop'), $('btnExportPng'), $('btnExportPngTop')].filter(Boolean);
+  const btns = [$('btnSave'), $('btnExport'), $('btnExportTop'), $('btnExportPng'), $('btnExportPngTop')].filter(Boolean);
   btns.forEach(b => b.disabled = true);
   const st = $('status'); st.classList.remove('bad');
-  const say = async t => { st.textContent = t; btns[0].textContent = t; await tick(); };
+  const pdfBtn = $('btnExport');
+  const say = async (t, pct) => { st.textContent = t; if (pdfBtn) pdfBtn.textContent = t; updateBusy(t, pct); await tick(); };
   try {
-    await say('Building PDF…');
+    showBusy('Exporting PDF', 'Building PDF…', 5);
+    await say('Building PDF…', 5);
     const p = S.profile;
     const doc = await PDFDocument.create();
     doc.registerFontkit(fontkit);
@@ -154,7 +156,7 @@ async function exportPDF() {
       const pl = place(im, r, zoom, fx, fy, deg);
       // 1) CMYK JPEG → embedded byte-for-byte (no decode, no conversion, no resampling)
       if (im.cmyk && im.cmyk.kind === 'jpeg') {
-        await say(`Image ${imgNo} of ${nImg}: CMYK JPEG, embedding original…`);
+        await say(`Image ${imgNo} of ${nImg}: CMYK JPEG, embedding original…`, Math.round(10 + (imgNo / Math.max(1, nImg)) * 75));
         const jb = new Uint8Array(await im.blob.arrayBuffer());
         const dict = {Type: 'XObject', Subtype: 'Image', Width: im.w, Height: im.h, ColorSpace: 'DeviceCMYK', BitsPerComponent: 8, Filter: 'DCTDecode'};
         if (im.cmyk.adobe) dict.Decode = [1, 0, 1, 0, 1, 0, 1, 0];
@@ -186,7 +188,7 @@ async function exportPDF() {
       else { gx = pl.x + ix0 * pl.s; gy = pl.y + iy0 * pl.s; gw = cw * pl.s; gh = ch * pl.s; }
       // 2) CMYK TIFF → original CMYK samples, cropped (no conversion)
       if (im.cmyk && im.cmyk.kind === 'tiff') {
-        await say(`Image ${imgNo} of ${nImg}: CMYK TIFF, keeping original values…`);
+        await say(`Image ${imgNo} of ${nImg}: CMYK TIFF, keeping original values…`, Math.round(10 + (imgNo / Math.max(1, nImg)) * 75));
         const buf = await im.blob.arrayBuffer(), ifds = UTIF.decode(buf), ifd = ifds.find(f => f.t256 && f.t257) || ifds[0];
         UTIF.decodeImage(buf, ifd);
         const src = new Uint8Array(ifd.data.buffer, ifd.data.byteOffset, ifd.data.length), out = new Uint8Array(cw * ch * 4);
@@ -211,10 +213,11 @@ async function exportPDF() {
         cx.imageSmoothingEnabled = ow !== cw; cx.imageSmoothingQuality = 'high';
         cx.drawImage(im.el, ix0, iy0 + y * ky, cw, hh * ky, 0, 0, ow, hh);
         const px = cx.getImageData(0, 0, ow, hh).data;
+        const imgPct = Math.round(10 + ((imgNo - 1 + (y + hh) / oh) / Math.max(1, nImg)) * 75);
         if (keepRgb) {
           let dst = y * ow * 3;
           for (let i = 0; i < px.length; i += 4) { out[dst++] = px[i]; out[dst++] = px[i + 1]; out[dst++] = px[i + 2]; }
-          await say(`Image ${imgNo} of ${nImg}: packing sRGB ${Math.round((y + hh) / oh * 100)}%…`);
+          await say(`Image ${imgNo} of ${nImg}: packing sRGB ${Math.round((y + hh) / oh * 100)}%…`, imgPct);
         } else if (im.hasAlpha) {
           const conv = T.convert(px, ow * hh);
           let dst = y * ow * 4;
@@ -230,10 +233,10 @@ async function exportPDF() {
               out[dst + 3] = Math.round(conv[i + 3] * f + bgCmyk[3] * inv);
             }
           }
-          await say(`Image ${imgNo} of ${nImg}: converting to CMYK (FOGRA39) ${Math.round((y + hh) / oh * 100)}%…`);
+          await say(`Image ${imgNo} of ${nImg}: converting to CMYK (FOGRA39) ${Math.round((y + hh) / oh * 100)}%…`, imgPct);
         } else {
           out.set(T.convert(px, ow * hh), y * ow * 4);
-          await say(`Image ${imgNo} of ${nImg}: converting to CMYK (FOGRA39) ${Math.round((y + hh) / oh * 100)}%…`);
+          await say(`Image ${imgNo} of ${nImg}: converting to CMYK (FOGRA39) ${Math.round((y + hh) / oh * 100)}%…`, imgPct);
         }
       }
       cv.width = cv.height = 1;
@@ -272,7 +275,7 @@ async function exportPDF() {
     page.drawSvgPath(stickerPath(0, 0, d, false), {x: X(cx), y: Y(cy), color: cmyk(...stk.c), borderWidth: 0});
     stk.lines.forEach(([t, by, ox]) => { const w = fBold.widthOfTextAtSize(t, STICKER_FONT); text(t, cx + ox * d - w / 2, cy + by * d, STICKER_FONT, fBold, [0, 0, 0, 1]); });
 
-    await say(lossless ? 'Compressing (lossless)… large boards can take a minute' : 'Writing PDF…');
+    await say(lossless ? 'Compressing (lossless)… large boards can take a minute' : 'Writing PDF…', null);
     const bytes = await doc.save({useObjectStreams: false});
     const vn = await nextNumber('pdf');
     await saveBlobToHandleOrDownload(saveHandle, new Blob([bytes], {type: 'application/pdf'}), `${fileBase()}_v${vn}.pdf`);
@@ -282,7 +285,8 @@ async function exportPDF() {
   } catch (err) {
     console.error(err); st.textContent = 'Export failed: ' + err.message; st.classList.add('bad');
   } finally {
-    btns.forEach(b => b.disabled = false); btns[0].textContent = 'Export print PDF';
+    hideBusy();
+    btns.forEach(b => b.disabled = false); if (pdfBtn) pdfBtn.textContent = 'Export print PDF';
   }
 }
 /* ============================== PNG export ============================== */
@@ -291,15 +295,16 @@ async function exportPNG() {
   const previewNum = peekNextNumberSync('png');
   const saveHandle = await pickSaveHandle(`${fileBase()}_v${previewNum}.png`, 'PNG Image', 'image/png', '.png');
   if (saveHandle === 'ABORTED') return;
-  const btns = [$('btnExport'), $('btnExportTop'), $('btnExportPng'), $('btnExportPngTop')].filter(Boolean);
+  const btns = [$('btnSave'), $('btnExport'), $('btnExportTop'), $('btnExportPng'), $('btnExportPngTop')].filter(Boolean);
   btns.forEach(b => b.disabled = true);
   const pngBtn = $('btnExportPng'), st = $('pngStatus');
   if (st) st.classList.remove('bad');
-  const say = async t => { if (st) st.textContent = t; if (pngBtn) pngBtn.textContent = t; await tick(); };
+  const say = async (t, pct) => { if (st) st.textContent = t; if (pngBtn) pngBtn.textContent = t; updateBusy(t, pct); await tick(); };
   try {
     const ppi = S.pngPpi === 300 ? 300 : 150;
     const k = ppi / 72, cw = Math.round(W * k), ch = Math.round(H * k);
-    await say(`Rendering PNG (${cw} × ${ch} px)…`);
+    showBusy('Exporting PNG', `Rendering PNG (${cw} × ${ch} px)…`, 5);
+    await say(`Rendering PNG (${cw} × ${ch} px)…`, 5);
     try {
       await Promise.all([
         document.fonts.load('400 20px "EIL Sans"'),
@@ -343,8 +348,9 @@ async function exportPNG() {
       const rw = rx1 - rx0, rh = ry1 - ry0;
       if (rw <= 0 || rh <= 0) return;
 
+      const imgPct = Math.round(10 + (imgNo / Math.max(1, imgCount)) * 75);
       if (T && !(im.cmyk && im.cmyk.kind === 'tiff')) {
-        await say(`Image ${imgNo} of ${imgCount}: soft-proofing CMYK…`);
+        await say(`Image ${imgNo} of ${imgCount}: soft-proofing CMYK…`, imgPct);
         const tmp = document.createElement('canvas'); tmp.width = rw; tmp.height = rh;
         const tc = srgbCtx(tmp, {willReadFrequently: true});
         tc.imageSmoothingEnabled = true; tc.imageSmoothingQuality = 'high';
@@ -360,7 +366,7 @@ async function exportPNG() {
         ctx.restore();
         tmp.width = tmp.height = 1;
       } else {
-        await say(`Image ${imgNo} of ${imgCount}: drawing…`);
+        await say(`Image ${imgNo} of ${imgCount}: drawing…`, imgPct);
         ctx.save();
         ctx.beginPath();
         ctx.rect(r.x, r.y, r.w, r.h);
@@ -438,7 +444,7 @@ async function exportPNG() {
       ctx.textAlign = 'left';
     }
 
-    await say('Encoding PNG…');
+    await say('Encoding PNG…', null);
     const blob = await new Promise(res => cv.toBlob(res, 'image/png'));
     cv.width = cv.height = 1;
     if (!blob) throw new Error('Could not encode PNG. Try 150 PPI if your browser ran out of memory.');
@@ -454,6 +460,7 @@ async function exportPNG() {
     if (st) { st.textContent = 'PNG export failed: ' + err.message; st.classList.add('bad'); }
     toast('PNG export failed: ' + err.message, 4000);
   } finally {
+    hideBusy();
     btns.forEach(b => b.disabled = false);
     if (pngBtn) pngBtn.textContent = 'Export PNG';
   }
